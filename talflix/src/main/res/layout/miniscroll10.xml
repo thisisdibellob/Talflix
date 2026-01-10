@@ -1,0 +1,721 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools">
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/basic"
+        android:scrollbars="none">
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent">
+
+
+            <!--1-->
+            <FrameLayout
+                android:layout_width="150dp"
+                android:layout_height="120dp"
+                android:layout_marginLeft="20dp">
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="84.375dp"
+                    android:background="@drawable/round"
+                    android:backgroundTint="@color/mid">
+                    <ImageView
+                        android:id="@+id/miniscroll10_img1"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/img_5010011"
+                        android:background="@drawable/round"
+                        android:clipToOutline="true"/>
+                    <Button
+                        android:id="@+id/miniscroll10_btn1"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@color/tumyeong"/>
+                </FrameLayout>
+                <TextView
+                    android:id="@+id/miniscroll10_text1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="33dp"
+                    android:layout_gravity="center|bottom"
+                    android:textColor="@color/minitext"
+                    android:text="The Cube Escapezzzzzzzzzzzzzzzzzzzzzzzzz"
+                    android:textSize="10dp"/>
+            </FrameLayout>
+
+
+            <!--2-->
+            <FrameLayout
+                android:layout_width="150dp"
+                android:layout_height="120dp"
+                android:layout_marginLeft="10dp">
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="84.375dp"
+                    android:background="@drawable/round"
+                    android:backgroundTint="@color/mid">
+                    <ImageView
+                        android:id="@+id/miniscroll10_img2"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/img_5010021"
+                        android:background="@drawable/round"
+                        android:clipToOutline="true"/>
+                    <Button
+                        android:id="@+id/miniscroll10_btn2"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@color/tumyeong"/>
+                </FrameLayout>
+                <TextView
+                    android:id="@+id/miniscroll10_text2"
+                    android:layout_width="wrap_content"
+                    android:layout_height="33dp"
+                    android:layout_gravity="center|bottom"
+                    android:textColor="@color/minitext"
+                    android:text="1 HP Heart"
+                    android:textSize="10dp"/>
+            </FrameLayout>
+
+
+
+            <!--3-->
+            <FrameLayout
+                android:layout_width="150dp"
+                android:layout_height="120dp"
+                android:layout_marginLeft="10dp">
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="84.375dp"
+                    android:background="@drawable/round"
+                    android:backgroundTint="@color/mid">
+                    <ImageView
+                        android:id="@+id/miniscroll10_img3"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/img_5010041"
+                        android:background="@drawable/round"
+                        android:clipToOutline="true"/>
+                    <Button
+                        android:id="@+id/miniscroll10_btn3"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@color/tumyeong"/>
+                </FrameLayout>
+                <TextView
+                    android:id="@+id/miniscroll10_text3"
+                    android:layout_width="wrap_content"
+                    android:layout_height="33dp"
+                    android:layout_gravity="center|bottom"
+                    android:textColor="@color/minitext"
+                    android:text="Find the Buttons"
+                    android:textSize="10dp"/>
+            </FrameLayout>
+
+
+            <!--4-->
+            <FrameLayout
+                android:layout_width="150dp"
+                android:layout_height="120dp"
+                android:layout_marginLeft="10dp">
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="84.375dp"
+                    android:background="@drawable/round"
+                    android:backgroundTint="@color/mid">
+                    <ImageView
+                        android:id="@+id/miniscroll10_img4"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/img_5010061"
+                        android:background="@drawable/round"
+                        android:clipToOutline="true"/>
+                    <Button
+                        android:id="@+id/miniscroll10_btn4"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@color/tumyeong"/>
+                </FrameLayout>
+                <TextView
+                    android:id="@+id/miniscroll10_text4"
+                    android:layout_width="wrap_content"
+                    android:layout_height="33dp"
+                    android:layout_gravity="center|bottom"
+                    android:textColor="@color/minitext"
+                    android:text="Parkour Paradise"
+                    android:textSize="10dp"/>
+            </FrameLayout>
+
+
+
+            <!--5-->
+            <FrameLayout
+                android:layout_width="150dp"
+                android:layout_height="120dp"
+                android:layout_marginLeft="10dp">
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="84.375dp"
+                    android:background="@drawable/round"
+                    android:backgroundTint="@color/mid">
+                    <ImageView
+                        android:id="@+id/miniscroll10_img5"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/img_5010071"
+                        android:background="@drawable/round"
+                        android:clipToOutline="true"/>
+                    <Button
+                        android:id="@+id/miniscroll10_btn5"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@color/tumyeong"/>
+                </FrameLayout>
+                <TextView
+                    android:id="@+id/miniscroll10_text5"
+                    android:layout_width="wrap_content"
+                    android:layout_height="33dp"
+                    android:layout_gravity="center|bottom"
+                    android:textColor="@color/minitext"
+                    android:text="Giant House 2"
+                    android:textSize="10dp"/>
+            </FrameLayout>
+
+
+
+            <!--6-->
+            <FrameLayout
+                android:layout_width="150dp"
+                android:layout_height="120dp"
+                android:layout_marginLeft="10dp">
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="84.375dp"
+                    android:background="@drawable/round"
+                    android:backgroundTint="@color/mid">
+                    <ImageView
+                        android:id="@+id/miniscroll10_img6"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/img_5010081"
+                        android:background="@drawable/round"
+                        android:clipToOutline="true"/>
+                    <Button
+                        android:id="@+id/miniscroll10_btn6"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@color/tumyeong"/>
+                </FrameLayout>
+                <TextView
+                    android:id="@+id/miniscroll10_text6"
+                    android:layout_width="wrap_content"
+                    android:layout_height="33dp"
+                    android:layout_gravity="center|bottom"
+                    android:textColor="@color/minitext"
+                    android:text="Escape From The Prison"
+                    android:textSize="10dp"/>
+            </FrameLayout>
+
+
+
+            <!--7-->
+            <FrameLayout
+                android:layout_width="150dp"
+                android:layout_height="120dp"
+                android:layout_marginLeft="10dp">
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="84.375dp"
+                    android:background="@drawable/round"
+                    android:backgroundTint="@color/mid">
+                    <ImageView
+                        android:id="@+id/miniscroll10_img7"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/img_5010091"
+                        android:background="@drawable/round"
+                        android:clipToOutline="true"/>
+                    <Button
+                        android:id="@+id/miniscroll10_btn7"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@color/tumyeong"/>
+                </FrameLayout>
+                <TextView
+                    android:id="@+id/miniscroll10_text7"
+                    android:layout_width="wrap_content"
+                    android:layout_height="33dp"
+                    android:layout_gravity="center|bottom"
+                    android:textColor="@color/minitext"
+                    android:text="Bedrock Prison"
+                    android:textSize="10dp"/>
+            </FrameLayout>
+
+
+
+
+            <!--8-->
+            <FrameLayout
+                android:layout_width="150dp"
+                android:layout_height="120dp"
+                android:layout_marginLeft="10dp">
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="84.375dp"
+                    android:background="@drawable/round"
+                    android:backgroundTint="@color/mid">
+                    <ImageView
+                        android:id="@+id/miniscroll10_img8"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/img_5010091"
+                        android:background="@drawable/round"
+                        android:clipToOutline="true"/>
+                    <Button
+                        android:id="@+id/miniscroll10_btn8"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@color/tumyeong"/>
+                </FrameLayout>
+                <TextView
+                    android:id="@+id/miniscroll10_text8"
+                    android:layout_width="wrap_content"
+                    android:layout_height="33dp"
+                    android:layout_gravity="center|bottom"
+                    android:textColor="@color/minitext"
+                    android:text="Bedrock Prison"
+                    android:textSize="10dp"/>
+            </FrameLayout>
+
+
+
+            <!--9-->
+            <FrameLayout
+                android:layout_width="150dp"
+                android:layout_height="120dp"
+                android:layout_marginLeft="10dp">
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="84.375dp"
+                    android:background="@drawable/round"
+                    android:backgroundTint="@color/mid">
+                    <ImageView
+                        android:id="@+id/miniscroll10_img9"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/img_5010091"
+                        android:background="@drawable/round"
+                        android:clipToOutline="true"/>
+                    <Button
+                        android:id="@+id/miniscroll10_btn9"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@color/tumyeong"/>
+                </FrameLayout>
+                <TextView
+                    android:id="@+id/miniscroll10_text9"
+                    android:layout_width="wrap_content"
+                    android:layout_height="33dp"
+                    android:layout_gravity="center|bottom"
+                    android:textColor="@color/minitext"
+                    android:text="Bedrock Prison"
+                    android:textSize="10dp"/>
+            </FrameLayout>
+
+
+
+            <!--10-->
+            <FrameLayout
+                android:layout_width="150dp"
+                android:layout_height="120dp"
+                android:layout_marginLeft="10dp">
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="84.375dp"
+                    android:background="@drawable/round"
+                    android:backgroundTint="@color/mid">
+                    <ImageView
+                        android:id="@+id/miniscroll10_img10"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/img_5010091"
+                        android:background="@drawable/round"
+                        android:clipToOutline="true"/>
+                    <Button
+                        android:id="@+id/miniscroll10_btn10"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@color/tumyeong"/>
+                </FrameLayout>
+                <TextView
+                    android:id="@+id/miniscroll10_text10"
+                    android:layout_width="wrap_content"
+                    android:layout_height="33dp"
+                    android:layout_gravity="center|bottom"
+                    android:textColor="@color/minitext"
+                    android:text="Bedrock Prison"
+                    android:textSize="10dp"/>
+            </FrameLayout>
+
+
+
+            <!--11-->
+            <FrameLayout
+                android:layout_width="150dp"
+                android:layout_height="120dp"
+                android:layout_marginLeft="20dp">
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="84.375dp"
+                    android:background="@drawable/round"
+                    android:backgroundTint="@color/mid">
+                    <ImageView
+                        android:id="@+id/miniscroll10_img11"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/img_5010011"
+                        android:background="@drawable/round"
+                        android:clipToOutline="true"/>
+                    <Button
+                        android:id="@+id/miniscroll10_btn11"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@color/tumyeong"/>
+                </FrameLayout>
+                <TextView
+                    android:id="@+id/miniscroll10_text11"
+                    android:layout_width="wrap_content"
+                    android:layout_height="33dp"
+                    android:layout_gravity="center|bottom"
+                    android:textColor="@color/minitext"
+                    android:text="The Cube Escapezzzzzzzzzzzzzzzzzzzzzzzzz"
+                    android:textSize="10dp"/>
+            </FrameLayout>
+
+
+            <!--12-->
+            <FrameLayout
+                android:layout_width="150dp"
+                android:layout_height="120dp"
+                android:layout_marginLeft="10dp">
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="84.375dp"
+                    android:background="@drawable/round"
+                    android:backgroundTint="@color/mid">
+                    <ImageView
+                        android:id="@+id/miniscroll10_img12"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/img_5010021"
+                        android:background="@drawable/round"
+                        android:clipToOutline="true"/>
+                    <Button
+                        android:id="@+id/miniscroll10_btn12"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@color/tumyeong"/>
+                </FrameLayout>
+                <TextView
+                    android:id="@+id/miniscroll10_text12"
+                    android:layout_width="wrap_content"
+                    android:layout_height="33dp"
+                    android:layout_gravity="center|bottom"
+                    android:textColor="@color/minitext"
+                    android:text="1 HP Heart"
+                    android:textSize="10dp"/>
+            </FrameLayout>
+
+
+
+            <!--13-->
+            <FrameLayout
+                android:layout_width="150dp"
+                android:layout_height="120dp"
+                android:layout_marginLeft="10dp">
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="84.375dp"
+                    android:background="@drawable/round"
+                    android:backgroundTint="@color/mid">
+                    <ImageView
+                        android:id="@+id/miniscroll10_img13"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/img_5010041"
+                        android:background="@drawable/round"
+                        android:clipToOutline="true"/>
+                    <Button
+                        android:id="@+id/miniscroll10_btn13"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@color/tumyeong"/>
+                </FrameLayout>
+                <TextView
+                    android:id="@+id/miniscroll10_text13"
+                    android:layout_width="wrap_content"
+                    android:layout_height="33dp"
+                    android:layout_gravity="center|bottom"
+                    android:textColor="@color/minitext"
+                    android:text="Find the Buttons"
+                    android:textSize="10dp"/>
+            </FrameLayout>
+
+
+            <!--14-->
+            <FrameLayout
+                android:layout_width="150dp"
+                android:layout_height="120dp"
+                android:layout_marginLeft="10dp">
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="84.375dp"
+                    android:background="@drawable/round"
+                    android:backgroundTint="@color/mid">
+                    <ImageView
+                        android:id="@+id/miniscroll10_img14"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/img_5010061"
+                        android:background="@drawable/round"
+                        android:clipToOutline="true"/>
+                    <Button
+                        android:id="@+id/miniscroll10_btn14"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@color/tumyeong"/>
+                </FrameLayout>
+                <TextView
+                    android:id="@+id/miniscroll10_text14"
+                    android:layout_width="wrap_content"
+                    android:layout_height="33dp"
+                    android:layout_gravity="center|bottom"
+                    android:textColor="@color/minitext"
+                    android:text="Parkour Paradise"
+                    android:textSize="10dp"/>
+            </FrameLayout>
+
+
+
+            <!--15-->
+            <FrameLayout
+                android:layout_width="150dp"
+                android:layout_height="120dp"
+                android:layout_marginLeft="10dp">
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="84.375dp"
+                    android:background="@drawable/round"
+                    android:backgroundTint="@color/mid">
+                    <ImageView
+                        android:id="@+id/miniscroll10_img15"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/img_5010071"
+                        android:background="@drawable/round"
+                        android:clipToOutline="true"/>
+                    <Button
+                        android:id="@+id/miniscroll10_btn15"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@color/tumyeong"/>
+                </FrameLayout>
+                <TextView
+                    android:id="@+id/miniscroll10_text15"
+                    android:layout_width="wrap_content"
+                    android:layout_height="33dp"
+                    android:layout_gravity="center|bottom"
+                    android:textColor="@color/minitext"
+                    android:text="Giant House 2"
+                    android:textSize="10dp"/>
+            </FrameLayout>
+
+
+
+            <!--16-->
+            <FrameLayout
+                android:layout_width="150dp"
+                android:layout_height="120dp"
+                android:layout_marginLeft="10dp">
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="84.375dp"
+                    android:background="@drawable/round"
+                    android:backgroundTint="@color/mid">
+                    <ImageView
+                        android:id="@+id/miniscroll10_img16"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/img_5010081"
+                        android:background="@drawable/round"
+                        android:clipToOutline="true"/>
+                    <Button
+                        android:id="@+id/miniscroll10_btn16"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@color/tumyeong"/>
+                </FrameLayout>
+                <TextView
+                    android:id="@+id/miniscroll10_text16"
+                    android:layout_width="wrap_content"
+                    android:layout_height="33dp"
+                    android:layout_gravity="center|bottom"
+                    android:textColor="@color/minitext"
+                    android:text="Escape From The Prison"
+                    android:textSize="10dp"/>
+            </FrameLayout>
+
+
+
+            <!--17-->
+            <FrameLayout
+                android:layout_width="150dp"
+                android:layout_height="120dp"
+                android:layout_marginLeft="10dp">
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="84.375dp"
+                    android:background="@drawable/round"
+                    android:backgroundTint="@color/mid">
+                    <ImageView
+                        android:id="@+id/miniscroll10_img17"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/img_5010091"
+                        android:background="@drawable/round"
+                        android:clipToOutline="true"/>
+                    <Button
+                        android:id="@+id/miniscroll10_btn17"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@color/tumyeong"/>
+                </FrameLayout>
+                <TextView
+                    android:id="@+id/miniscroll10_text17"
+                    android:layout_width="wrap_content"
+                    android:layout_height="33dp"
+                    android:layout_gravity="center|bottom"
+                    android:textColor="@color/minitext"
+                    android:text="Bedrock Prison"
+                    android:textSize="10dp"/>
+            </FrameLayout>
+
+
+
+
+            <!--18-->
+            <FrameLayout
+                android:layout_width="150dp"
+                android:layout_height="120dp"
+                android:layout_marginLeft="10dp">
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="84.375dp"
+                    android:background="@drawable/round"
+                    android:backgroundTint="@color/mid">
+                    <ImageView
+                        android:id="@+id/miniscroll10_img18"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/img_5010091"
+                        android:background="@drawable/round"
+                        android:clipToOutline="true"/>
+                    <Button
+                        android:id="@+id/miniscroll10_btn18"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@color/tumyeong"/>
+                </FrameLayout>
+                <TextView
+                    android:id="@+id/miniscroll10_text18"
+                    android:layout_width="wrap_content"
+                    android:layout_height="33dp"
+                    android:layout_gravity="center|bottom"
+                    android:textColor="@color/minitext"
+                    android:text="Bedrock Prison"
+                    android:textSize="10dp"/>
+            </FrameLayout>
+
+
+
+            <!--19-->
+            <FrameLayout
+                android:layout_width="150dp"
+                android:layout_height="120dp"
+                android:layout_marginLeft="10dp">
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="84.375dp"
+                    android:background="@drawable/round"
+                    android:backgroundTint="@color/mid">
+                    <ImageView
+                        android:id="@+id/miniscroll10_img19"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/img_5010091"
+                        android:background="@drawable/round"
+                        android:clipToOutline="true"/>
+                    <Button
+                        android:id="@+id/miniscroll10_btn19"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@color/tumyeong"/>
+                </FrameLayout>
+                <TextView
+                    android:id="@+id/miniscroll10_text19"
+                    android:layout_width="wrap_content"
+                    android:layout_height="33dp"
+                    android:layout_gravity="center|bottom"
+                    android:textColor="@color/minitext"
+                    android:text="Bedrock Prison"
+                    android:textSize="10dp"/>
+            </FrameLayout>
+
+
+
+            <!--20-->
+            <FrameLayout
+                android:layout_width="150dp"
+                android:layout_height="120dp"
+                android:layout_marginLeft="10dp"
+                android:layout_marginRight="20dp">
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="84.375dp"
+                    android:background="@drawable/round"
+                    android:backgroundTint="@color/mid">
+                    <ImageView
+                        android:id="@+id/miniscroll10_img20"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/img_5010091"
+                        android:background="@drawable/round"
+                        android:clipToOutline="true"/>
+                    <Button
+                        android:id="@+id/miniscroll10_btn20"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="@color/tumyeong"/>
+                </FrameLayout>
+                <TextView
+                    android:id="@+id/miniscroll10_text20"
+                    android:layout_width="wrap_content"
+                    android:layout_height="33dp"
+                    android:layout_gravity="center|bottom"
+                    android:textColor="@color/minitext"
+                    android:text="Bedrock Prison"
+                    android:textSize="10dp"/>
+            </FrameLayout>
+
+
+
+
+
+
+
+        </LinearLayout>
+    </HorizontalScrollView>
+</merge>
