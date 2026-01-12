@@ -1,18 +1,23 @@
-*.iml
-.gradle
-/local.properties
-/.idea/caches
-/.idea/libraries
-/.idea/modules.xml
-/.idea/workspace.xml
-/.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
-.DS_Store
+# [컴파일 결과물]
 /build
-/captures
-.externalNativeBuild
-.cxx
+/*/build
+*.apk
+*.aab
+
+# [안드로이드 스튜디오 설정 파일] - 이 폴더 전체를 무시하는 게 가장 속 편합니다.
+.idea/
+*.iml
+.gradle/
 local.properties
 
-*.aab
-*.apk
+# [맥북(macOS) 전용 파일] - 맥북에서 생성되는 숨김 파일들입니다.
+.DS_Store
+DerivedData/
+
+# [로그 및 캡처]
+/captures
+*.log
+
+# [Native 빌드 관련 (C++)]
+.externalNativeBuild
+.cxx
