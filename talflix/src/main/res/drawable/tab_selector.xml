@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true">
+        <inset android:insetLeft="5dp" android:insetRight="5dp">
+            <shape android:shape="oval">
+                <solid android:color="@color/tool" /> <size android:width="5dp" android:height="5dp" />
+            </shape>
+        </inset>
+    </item>
+    <item android:state_selected="false">
+        <inset android:insetLeft="5dp" android:insetRight="5dp">
+            <shape android:shape="oval">
+                <solid android:color="@color/mid" />
+                <size android:width="5dp" android:height="5dp" />
+            </shape>
+        </inset>
+    </item>
+</selector>

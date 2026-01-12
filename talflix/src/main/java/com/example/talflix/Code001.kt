@@ -3,24 +3,48 @@ package com.example.talflix
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.recyclerview.widget.RecyclerView
+import androidx.viewpager2.widget.ViewPager2
 import com.example.talflix.databinding.Activity001Binding
+import com.google.android.material.tabs.TabLayoutMediator
+
+
+class ImageAdapter(private val imageList: List<Int>) :
+    RecyclerView.Adapter<ImageAdapter.ImageViewHolder>() {
+
+    inner class ImageViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+        val imageView: ImageView = view.findViewById(R.id.imageView)
+    }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ImageViewHolder {
+        val view = LayoutInflater.from(parent.context)
+            .inflate(R.layout.item_image, parent, false)
+        return ImageViewHolder(view)
+    }
+
+    override fun onBindViewHolder(holder: ImageViewHolder, position: Int) {
+        // 리소스 ID로 이미지 설정
+        holder.imageView.setImageResource(imageList[position])
+    }
+
+    override fun getItemCount(): Int = imageList.size
+}
+
+
 
 
 class Code001 : AppCompatActivity() {
 
 
+
     private var finalList = mutableListOf<Int>()
-
-
-
-
-
-
-
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge() // 안드로이드 15용 추가
@@ -31,15 +55,19 @@ class Code001 : AppCompatActivity() {
 
 
 
-
-
         // 가로 모드일 때
         if (isGaro) {
             //binding.container.columnCount = 4
-            val param = binding.mainView.layoutParams as ViewGroup.MarginLayoutParams
-            param.setMargins(700, param.topMargin, 700, param.bottomMargin)
+            var param = binding.mainView.layoutParams as ViewGroup.MarginLayoutParams
+            param.setMargins(750, param.topMargin, 750, param.bottomMargin)
             binding.mainView.layoutParams = param
 
+            binding.viewPager.layoutParams.width = (screenWidth - 750*2)
+            binding.viewPager.layoutParams.height = ((screenWidth - 750*2) * 0.5625).toInt()
+
+            param = binding.viewPager.layoutParams as ViewGroup.MarginLayoutParams
+            param.setMargins(20, param.topMargin, 20, param.bottomMargin)
+            binding.viewPager.layoutParams = param
         }
 
 
@@ -53,37 +81,30 @@ class Code001 : AppCompatActivity() {
 
 
 
-        // 이미지 불러오기
-        val imageResource = mutableListOf<Int>()
-        for (i in 0..5) {
-            imageResource.add(getImageResourceByName("img_$code${i+1}"))
+        // 이미지 설정
+        val imageList = mutableListOf<Int>()
+
+        for (i in 0 until 6) {
+            val imageName = "img_$code${i + 1}"
+
+            // 문자열로 리소스 ID(Int)를 찾아옴
+            val resId = resources.getIdentifier(imageName, "drawable", packageName)
+
+            // 리소스가 존재하는 경우에만 추가
+            if (resId != 0) imageList.add(resId)
         }
 
-        if (imageResource[0] != 0) {
-            binding.image1.setImageResource(imageResource[0])
-            binding.image2.setImageResource(imageResource[1])
-            binding.image3.setImageResource(imageResource[2])
-            binding.image4.setImageResource(imageResource[3])
-            binding.image5.setImageResource(imageResource[4])
-            binding.image6.setImageResource(imageResource[5])
-        } else {
-            // 이미지가 없을 경우 처리
-            binding.image1.setImageResource(R.drawable.logo)
-        }
+        // ViewPager2 설정
+        val viewPager = findViewById<ViewPager2>(R.id.viewPager)
+        viewPager.adapter = ImageAdapter(imageList)
+        //viewPager.orientation = ViewPager2.ORIENTATION_HORIZONTAL
+        if (!isGaro) viewPager.layoutParams.height = (screenWidth * 0.5625).toInt()
 
-
-
-
-
-        // 이미지 크기 설정
-        val width = screenWidth
-        val height = (width * 0.5625).toInt()
-        val imageViews = listOf(binding.image1, binding.image2, binding.image3, binding.image4, binding.image5, binding.image6)
-
-        imageViews.forEach { imageView ->
-            imageView.layoutParams.width = width
-            imageView.layoutParams.height = height
-        }
+        val tabLayout = binding.tabLayout
+        TabLayoutMediator(tabLayout, viewPager) { tab, position ->
+            // 여기는 원래 탭 이름을 쓰는 곳이지만,
+            // 점으로만 보여줄 것이므로 아무것도 적지 않습니다.
+        }.attach()
 
 
 

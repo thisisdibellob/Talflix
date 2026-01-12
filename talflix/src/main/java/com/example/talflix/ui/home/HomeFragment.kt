@@ -282,45 +282,45 @@ class HomeFragment : Fragment() {
 
 
         // 디버깅
-        var de3 = 0; var de4 = 0; var de5 = 0; var de6 = 0; var de7 = 0
-        var de8 = 0; var de9 = 0; var de10 = 0; var de11 = 0; var de12 = 0
-        var de13 = 0; var de14 = 0; var de15 = 0; var de16 = 0; var de17 = 0; var de18 = 0
-
-        for (i in 0..data.size-1) {
-            if (data[i][9].length != 12) { Log.d("디버깅   ", "버그 인덱스 : ${data[i][0]}") }
-            if (data[i][9].substring(3,4) == "2") { de3++ }
-            if (data[i][9].substring(0,1) == "2") { de4++ }
-            if (data[i][3] == "1") { de5++ }
-            if (data[i][2] == "3") { de6++ }
-            if (data[i][3].toInt() >= 7) { de7++ }
-            if (data[i][7] == "2") { de8++ } //국가코드 = 2
-            if (data[i][9].substring(4,5) == "2") { de9++ } // 퍼즐
-            if (data[i][1].toInt() >= 3) { de10++ } //퀄리티
-            if (data[i][9].substring(5,6) == "2") { de11++ } //액션
-            if (data[i][9].substring(7,8) == "2") { de12++ } //드로퍼
-            if (data[i][9].substring(10,11) == "2") { de13++ } //멀티
-            if (data[i][9].substring(9,10) == "2") { de14++ } //공포
-            if (data[i][9].substring(6,7) == "2") { de15++ } //어드벤쳐
-            if (data[i][9].substring(0,1) == "2" && data[i][7] == "2") { de16++ } //해외 파쿠르
-            if (data[i][1] == "5") { de17++ } //씹명작
-            if (data[i][6] == "1") { de18++ } //1인용
-        }
-        Log.d("카탈로그   ", "전채 개수 : ${data.size}")
-        Log.d("카탈로그   ", "3.스토리 갯수 : $de3")
-        Log.d("카탈로그   ", "4.점프맵 갯수 : $de4")
-        Log.d("카탈로그   ", "5.간단한 갯수 : $de5")
-        Log.d("카탈로그   ", "6.난이도최상 갯수 : $de6")
-        Log.d("카탈로그   ", "7.대규모 갯수 : $de7")
-        Log.d("카탈로그   ", "8.해외 갯수 : $de8")
-        Log.d("카탈로그   ", "10.퀄리티굿 갯수 : $de10")
-        Log.d("카탈로그   ", "11.액션 갯수 : $de11")
-        Log.d("카탈로그   ", "12.드로퍼 갯수 : $de12")
-        Log.d("카탈로그   ", "13.멀티 갯수 : $de13")
-        Log.d("카탈로그   ", "14.공포 갯수 : $de14")
-        Log.d("카탈로그   ", "15.어드벤쳐 갯수 : $de15")
-        Log.d("카탈로그   ", "16.해외파쿠르 갯수 : $de16")
-        Log.d("카탈로그   ", "17.씹명작 갯수 : $de17")
-        Log.d("카탈로그   ", "18.1인용 갯수 : $de18")
+//        var de3 = 0; var de4 = 0; var de5 = 0; var de6 = 0; var de7 = 0
+//        var de8 = 0; var de9 = 0; var de10 = 0; var de11 = 0; var de12 = 0
+//        var de13 = 0; var de14 = 0; var de15 = 0; var de16 = 0; var de17 = 0; var de18 = 0
+//
+//        for (i in 0..data.size-1) {
+//            if (data[i][9].length != 12) { Log.d("디버깅   ", "버그 인덱스 : ${data[i][0]}") }
+//            if (data[i][9].substring(3,4) == "2") { de3++ }
+//            if (data[i][9].substring(0,1) == "2") { de4++ }
+//            if (data[i][3] == "1") { de5++ }
+//            if (data[i][2] == "3") { de6++ }
+//            if (data[i][3].toInt() >= 7) { de7++ }
+//            if (data[i][7] == "2") { de8++ } //국가코드 = 2
+//            if (data[i][9].substring(4,5) == "2") { de9++ } // 퍼즐
+//            if (data[i][1].toInt() >= 3) { de10++ } //퀄리티
+//            if (data[i][9].substring(5,6) == "2") { de11++ } //액션
+//            if (data[i][9].substring(7,8) == "2") { de12++ } //드로퍼
+//            if (data[i][9].substring(10,11) == "2") { de13++ } //멀티
+//            if (data[i][9].substring(9,10) == "2") { de14++ } //공포
+//            if (data[i][9].substring(6,7) == "2") { de15++ } //어드벤쳐
+//            if (data[i][9].substring(0,1) == "2" && data[i][7] == "2") { de16++ } //해외 파쿠르
+//            if (data[i][1] == "5") { de17++ } //씹명작
+//            if (data[i][6] == "1") { de18++ } //1인용
+//        }
+//        Log.d("카탈로그   ", "전채 개수 : ${data.size}")
+//        Log.d("카탈로그   ", "3.스토리 갯수 : $de3")
+//        Log.d("카탈로그   ", "4.점프맵 갯수 : $de4")
+//        Log.d("카탈로그   ", "5.간단한 갯수 : $de5")
+//        Log.d("카탈로그   ", "6.난이도최상 갯수 : $de6")
+//        Log.d("카탈로그   ", "7.대규모 갯수 : $de7")
+//        Log.d("카탈로그   ", "8.해외 갯수 : $de8")
+//        Log.d("카탈로그   ", "10.퀄리티굿 갯수 : $de10")
+//        Log.d("카탈로그   ", "11.액션 갯수 : $de11")
+//        Log.d("카탈로그   ", "12.드로퍼 갯수 : $de12")
+//        Log.d("카탈로그   ", "13.멀티 갯수 : $de13")
+//        Log.d("카탈로그   ", "14.공포 갯수 : $de14")
+//        Log.d("카탈로그   ", "15.어드벤쳐 갯수 : $de15")
+//        Log.d("카탈로그   ", "16.해외파쿠르 갯수 : $de16")
+//        Log.d("카탈로그   ", "17.씹명작 갯수 : $de17")
+//        Log.d("카탈로그   ", "18.1인용 갯수 : $de18")
 
 
 
