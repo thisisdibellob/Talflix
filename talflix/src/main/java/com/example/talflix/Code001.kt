@@ -81,6 +81,7 @@ class Code001 : AppCompatActivity() {
 
 
 
+
         // 가로 모드일 때
         if (isGaro) {
             //binding.container.columnCount = 4
