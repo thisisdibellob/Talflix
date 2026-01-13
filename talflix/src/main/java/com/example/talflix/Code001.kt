@@ -3,6 +3,7 @@ package com.example.talflix
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -14,6 +15,8 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.example.talflix.databinding.Activity001Binding
 import com.google.android.material.tabs.TabLayoutMediator
+import com.google.firebase.Firebase
+import com.google.firebase.firestore.firestore
 
 
 class ImageAdapter(private val imageList: List<Int>) :
@@ -42,7 +45,8 @@ class ImageAdapter(private val imageList: List<Int>) :
 
 class Code001 : AppCompatActivity() {
 
-
+    // 파이어스토어 초기화
+    private val db = Firebase.firestore
 
     private var finalList = mutableListOf<Int>()
 
@@ -51,6 +55,28 @@ class Code001 : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         val binding = Activity001Binding.inflate(layoutInflater)
         setContentView(binding.root)
+
+
+
+
+
+        val user = hashMapOf(
+            "name" to "개발자",
+            "message" to "안녕 파이어스토어!",
+            "timestamp" to System.currentTimeMillis()
+        )
+
+        // 3. "test_collection"이라는 컬렉션에 데이터 추가
+        db.collection("test_collection")
+            .add(user)
+            .addOnSuccessListener { documentReference ->
+                // 성공했을 때
+                Log.d("FirestoreTest", "성공! 문서 ID: ${documentReference.id}")
+            }
+            .addOnFailureListener { e ->
+                // 실패했을 때
+                Log.w("FirestoreTest", "실패ㅠㅠ", e)
+            }
 
 
 

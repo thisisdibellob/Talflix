@@ -160,9 +160,6 @@ fun search_recommand(text: String): MutableList<Int> {
         for (i in 0..text.length-1) E[i][0] = i
         for (i in 0..dataText.length-1) E[0][i] = i
 
-        Log.d("EditDistance", "비교 시작: '$text' vs '$dataText'")
-        Log.d("EditDistance", "길이: ${text.length} vs ${dataText.length}")
-
         for (i in 1..text.length) {
             for (j in 1..dataText.length) {
                 val alpha = if (text[i-1] == dataText[j-1]) 0 else 1
@@ -171,7 +168,6 @@ fun search_recommand(text: String): MutableList<Int> {
         }
         scoreList.add(E[text.length][dataText.length])
 
-        Log.d("EditDistance", "최종 결과 점수: ${E[text.length][dataText.length]}")
     }
 
     var exclude = mutableListOf<Int>(); exclude.add(0)

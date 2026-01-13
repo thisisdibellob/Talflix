@@ -26,7 +26,7 @@
             android:id="@+id/tabLayout"
             android:layout_width="match_parent"
             android:layout_height="5dp"
-            android:layout_marginTop="17.5dp"
+            android:layout_marginTop="12.5dp"
             android:background="@color/basic"
             app:tabBackground="@drawable/tab_selector"
             app:tabGravity="center"
@@ -45,7 +45,7 @@
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="100dp"
-            android:layout_marginTop="17.5dp"
+            android:layout_marginTop="12.5dp"
             android:layout_marginLeft="20dp"
             android:layout_marginRight="20dp"
             android:background="@drawable/round_big"

@@ -2,6 +2,9 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+
+    // 파이어베이스
+    id("com.google.gms.google-services")
 }
 
 android {
@@ -76,4 +79,10 @@ dependencies {
 
     // Compose Activity 통합
     implementation("androidx.activity:activity-compose:1.8.2")
+
+    // 파이어베이스
+    implementation(platform("com.google.firebase:firebase-bom:34.7.0"))
+    implementation("com.google.firebase:firebase-analytics")
+    implementation("com.google.firebase:firebase-firestore") // 이 줄이 있어야 firestore를 인식합니다!
+    //implementation("com.google.firebase:firebase-firestore-ktx") // 코틀린 전용 확장도 추가
 }
