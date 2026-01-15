@@ -12,6 +12,11 @@ import androidx.navigation.findNavController
 import androidx.navigation.ui.setupWithNavController
 import com.example.talflix.databinding.ActivityMainBinding
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.firebase.Firebase
+import com.google.firebase.appcheck.appCheck
+import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
+import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
+import com.google.firebase.initialize
 
 class MainActivity : AppCompatActivity() {
 
@@ -52,6 +57,14 @@ class MainActivity : AppCompatActivity() {
 
         // 실행될 때 전달받은 딥링크 확인
         handleDeepLink(intent)
+
+        // 파이어베이스 초기화 후 App Check 초기화
+        Firebase.initialize(context = this)
+        val firebaseAppCheck = Firebase.appCheck
+        firebaseAppCheck.installAppCheckProviderFactory(
+            PlayIntegrityAppCheckProviderFactory.getInstance()
+            //DebugAppCheckProviderFactory.getInstance() // 애뮬레이션용 디버그 토큰
+        )
 
     }
 

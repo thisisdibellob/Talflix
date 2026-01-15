@@ -15,8 +15,8 @@ android {
         applicationId = "com.thisisdebellob.talflix"
         minSdk = 24
         targetSdk = 35
-        versionCode = 34
-        versionName = "talflix ver.1.3.2"
+        versionCode = 36
+        versionName = "talflix ver.1.3.3-1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -61,6 +61,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.navigation.fragment.ktx)
     implementation(libs.androidx.navigation.ui.ktx)
+    implementation(libs.firebase.appcheck.debug)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
@@ -86,4 +87,5 @@ dependencies {
     implementation("com.google.firebase:firebase-firestore") // 이 줄이 있어야 firestore를 인식합니다!
     //implementation("com.google.firebase:firebase-firestore-ktx") // 코틀린 전용 확장도 추가
     implementation("com.google.firebase:firebase-storage")
+    implementation("com.google.firebase:firebase-appcheck-playintegrity")
 }

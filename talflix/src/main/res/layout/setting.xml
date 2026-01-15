@@ -416,7 +416,7 @@
             android:layout_marginLeft="30dp"
             android:layout_marginTop="10dp"
             android:layout_marginBottom="20dp"
-            android:text="앱 버젼 정보 : talflix ver.1.3.2"
+            android:text="앱 버젼 정보 : talflix ver.1.3.3-1"
             android:textColor="@color/tool"
             android:textSize="12dp"/>
     </FrameLayout>
