@@ -367,27 +367,24 @@
 
 
         <!--다운로드-->
-        <FrameLayout
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/download_btn"
             android:layout_width="match_parent"
-            android:layout_height="50dp"
+            android:layout_height="60dp"
             android:layout_marginLeft="20dp"
             android:layout_marginRight="20dp"
-            android:layout_marginTop="30dp"
-            android:background="@drawable/round_big"
-            android:backgroundTint="@color/point">
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:text="다운로드"
-                android:textColor="@color/black"
-                android:textStyle="bold"/>
-            <Button
-                android:id="@+id/download_btn"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@color/tumyeong"/>
-        </FrameLayout>
+            android:layout_marginTop="25dp"
+            android:text="다운로드"
+            android:textColor="@color/black"
+            android:textStyle="bold"
+            android:textSize="14dp"
+            app:backgroundTint="@color/point"
+            app:cornerRadius="10dp"
+            app:rippleColor="#40000000" />
+
+
+
+
 
 
         <!--제작자 정보창-->

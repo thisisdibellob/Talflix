@@ -1,8 +1,13 @@
 package com.example.talflix
 
+import android.app.DownloadManager
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.net.Uri
 import android.os.Bundle
+import android.os.Environment
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
@@ -11,12 +16,14 @@ import android.widget.ImageView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.example.talflix.databinding.Activity001Binding
 import com.google.android.material.tabs.TabLayoutMediator
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.firestore
+import com.google.firebase.storage.storage
 
 
 class ImageAdapter(private val imageList: List<Int>) :
@@ -43,12 +50,90 @@ class ImageAdapter(private val imageList: List<Int>) :
 
 
 
+
+
+
+
+
+
+
+
+
+
+private fun startDownload(context: Context, url: String, fileName: String) {
+    val request = DownloadManager.Request(Uri.parse(url))
+        .setTitle(fileName)
+        .setDescription("파일을 다운로드 중입니다...")
+        .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+        .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "$fileName.mcworld")
+        .setAllowedOverMetered(true)
+        .setAllowedOverRoaming(true)
+
+    //request.setMimeType("application/octet-stream")
+
+    val downloadManager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+    downloadManager.enqueue(request)
+
+}
+
+private fun downloadFileFromFirestore(collectionId: String, documentId: String, context: Context) {
+    val db = Firebase.firestore
+    val code = documentId
+
+    // 파이어스토어에서 해당 문서의 파일 정보 가져오기
+    db.collection(collectionId).document(documentId).get()
+        .addOnSuccessListener { document ->
+            if (document != null && document.exists()) {
+                val gsUrl = document.getString(code)
+                //val fileName = document.getString("title") ?: "downloaded_file"
+
+                if (gsUrl != null) {
+                    // gs:// 주소를 다운로드 가능한 https:// 주소로 바꿉니다.
+                    val storageRef = Firebase.storage.getReferenceFromUrl(gsUrl)
+
+                    storageRef.downloadUrl.addOnSuccessListener { uri ->
+                        val httpsUrl = uri.toString() // 드디어 진짜 주소 획득!
+
+                        // 다운로드 실행
+                        startDownload(context, httpsUrl, code)
+                    }.addOnFailureListener {
+                        // 주소를 가져오지 못했을 때 예외 처리
+                    }
+                }
+                else context.showToast("다운로드 실패")
+            }
+            else context.showToast("다운로드 실패")
+        }.addOnFailureListener {
+            context.showToast("연결 실패")
+        }
+}
+
+
+
+
+
+
+
+
+
 class Code001 : AppCompatActivity() {
 
-    // 파이어스토어 초기화
-    private val db = Firebase.firestore
-
     private var finalList = mutableListOf<Int>()
+
+
+
+    // 다운로드 감지용 리시버
+    private val onComplete = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1)
+
+            if (id != -1L) {
+                Toast.makeText(context, "다운로드 성공", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge() // 안드로이드 15용 추가
@@ -60,23 +145,16 @@ class Code001 : AppCompatActivity() {
 
 
 
-        val user = hashMapOf(
-            "name" to "개발자",
-            "message" to "안녕 파이어스토어!",
-            "timestamp" to System.currentTimeMillis()
-        )
+        // 다운로드 리시버
+        val filter = IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE)
 
-        // 3. "test_collection"이라는 컬렉션에 데이터 추가
-        db.collection("test_collection")
-            .add(user)
-            .addOnSuccessListener { documentReference ->
-                // 성공했을 때
-                Log.d("FirestoreTest", "성공! 문서 ID: ${documentReference.id}")
-            }
-            .addOnFailureListener { e ->
-                // 실패했을 때
-                Log.w("FirestoreTest", "실패ㅠㅠ", e)
-            }
+        // ContextCompat을 쓰면 버전에 맞춰 알아서 플래그를 넣어줍니다.
+        ContextCompat.registerReceiver(
+            this,
+            onComplete,
+            filter,
+            ContextCompat.RECEIVER_EXPORTED
+        )
 
 
 
@@ -224,26 +302,31 @@ class Code001 : AppCompatActivity() {
 
 
         //다운로드 버튼 클릭시
-        binding.downloadBtn.setOnClickListener() {
-            val down_intent = Intent(Intent.ACTION_VIEW, Uri.parse(data[11]))
-            //startActivity(down_intent)
+        binding.downloadBtn.setOnClickListener {
+//            val down_intent = Intent(Intent.ACTION_VIEW, Uri.parse(data[11]))
+//            //startActivity(down_intent)
+//
+//            // 크롬 브라우저 강제 설정 시도
+//            down_intent.setPackage("com.android.chrome")
+//
+//            try {
+//                startActivity(down_intent)
+//            } catch (e: Exception) {
+//                // 크롬이 없거나 오류 발생 시
+//                Toast.makeText(this, "Chrome을 찾을 수 없습니다. 기본 브라우저로 시도합니다.", Toast.LENGTH_LONG).show()
+//                // 기본 브라우저로 다시 시도
+//                val defaultIntent = Intent(Intent.ACTION_VIEW, Uri.parse(data[11]))
+//                if (defaultIntent.resolveActivity(packageManager) != null) {
+//                    startActivity(defaultIntent)
+//                } else {
+//                    Toast.makeText(this, "링크를 열 수 있는 앱이 없습니다.", Toast.LENGTH_SHORT).show()
+//                }
+//            }
 
-            // 크롬 브라우저 강제 설정 시도
-            down_intent.setPackage("com.android.chrome")
 
-            try {
-                startActivity(down_intent)
-            } catch (e: Exception) {
-                // 크롬이 없거나 오류 발생 시
-                Toast.makeText(this, "Chrome을 찾을 수 없습니다. 기본 브라우저로 시도합니다.", Toast.LENGTH_LONG).show()
-                // 기본 브라우저로 다시 시도
-                val defaultIntent = Intent(Intent.ACTION_VIEW, Uri.parse(data[11]))
-                if (defaultIntent.resolveActivity(packageManager) != null) {
-                    startActivity(defaultIntent)
-                } else {
-                    Toast.makeText(this, "링크를 열 수 있는 앱이 없습니다.", Toast.LENGTH_SHORT).show()
-                }
-            }
+            showToast("${data[4]} 다운로드 시작")
+            downloadFileFromFirestore("mapdata${code.take(3)}", code, this)
+
         }
 
 
@@ -253,21 +336,6 @@ class Code001 : AppCompatActivity() {
 
         //공유 버튼 클릭시
         binding.shareBtn.setOnClickListener {
-
-//            // 텍스트 뷰에 있는 문자열을 가져옵니다.
-//            val textToCopy = "talflix://post?id=$code"
-//
-//            // 클립보드 매니저를 가져옵니다.
-//            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-//
-//            // 복사할 데이터를 ClipData 객체로 만듭니다.
-//            val clip = ClipData.newPlainText("text_label", textToCopy)
-//
-//            // 클립보드에 데이터를 설정합니다.
-//            clipboard.setPrimaryClip(clip)
-//
-//            // 복사가 완료되었다는 메시지를 사용자에게 보여줍니다.
-//            Toast.makeText(this, "공유 링크가 복사되었습니다!", Toast.LENGTH_SHORT).show()
 
             // 1. 내가 설정한 scheme과 host를 조합한 딥링크 주소 만들기
             val postId = code
@@ -392,6 +460,8 @@ class Code001 : AppCompatActivity() {
     }
 
 
-
-
+    override fun onDestroy() {
+        super.onDestroy()
+        unregisterReceiver(onComplete) // 다운로드 리시버 용
+    }
 }

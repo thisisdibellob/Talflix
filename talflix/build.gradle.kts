@@ -85,4 +85,5 @@ dependencies {
     implementation("com.google.firebase:firebase-analytics")
     implementation("com.google.firebase:firebase-firestore") // 이 줄이 있어야 firestore를 인식합니다!
     //implementation("com.google.firebase:firebase-firestore-ktx") // 코틀린 전용 확장도 추가
+    implementation("com.google.firebase:firebase-storage")
 }

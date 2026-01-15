@@ -1,9 +1,12 @@
 package com.example.talflix
 
+import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.res.Configuration
+import android.net.Uri
+import android.os.Environment
 import android.util.Log
 import android.view.Gravity
 import android.view.View
@@ -642,3 +645,5 @@ object AppPreferencesGson { // 싱글톤 객체
         return gson.fromJson(jsonString, type)
     }
 }
+
+
