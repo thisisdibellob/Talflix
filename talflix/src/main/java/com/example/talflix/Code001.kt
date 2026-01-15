@@ -16,14 +16,18 @@ import android.widget.ImageView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.currentCompositeKeyHash
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.example.talflix.databinding.Activity001Binding
 import com.google.android.material.tabs.TabLayoutMediator
 import com.google.firebase.Firebase
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.firestore
 import com.google.firebase.storage.storage
+import java.util.*
+import com.google.firebase.Timestamp
 
 
 class ImageAdapter(private val imageList: List<Int>) :
@@ -80,29 +84,76 @@ private fun downloadFileFromFirestore(collectionId: String, documentId: String, 
     val db = Firebase.firestore
     val code = documentId
 
-    // 파이어스토어에서 해당 문서의 파일 정보 가져오기
-    db.collection(collectionId).document(documentId).get()
+    db.collection("data").document("down").get()
         .addOnSuccessListener { document ->
             if (document != null && document.exists()) {
-                val gsUrl = document.getString(code)
-                //val fileName = document.getString("title") ?: "downloaded_file"
 
-                if (gsUrl != null) {
-                    // gs:// 주소를 다운로드 가능한 https:// 주소로 바꿉니다.
-                    val storageRef = Firebase.storage.getReferenceFromUrl(gsUrl)
+                // 1. 서버에 저장된 날짜정보 가져오기
+                val lastTimestamp = document.getTimestamp("lastTimestamp") ?: Timestamp(Date(0))
+                val lastDate = lastTimestamp.toDate()
+                val docRef = db.collection("data").document("down")
 
-                    storageRef.downloadUrl.addOnSuccessListener { uri ->
-                        val httpsUrl = uri.toString() // 드디어 진짜 주소 획득!
+                // 2. 오늘 자정 시간 구하기 (비교 기준)
+                val calendar = Calendar.getInstance()
+                calendar.set(Calendar.HOUR_OF_DAY, 0)
+                calendar.set(Calendar.MINUTE, 0)
+                calendar.set(Calendar.SECOND, 0)
+                calendar.set(Calendar.MILLISECOND, 0)
+                val todayMidnight = calendar.time
 
-                        // 다운로드 실행
-                        startDownload(context, httpsUrl, code)
-                    }.addOnFailureListener {
-                        // 주소를 가져오지 못했을 때 예외 처리
-                    }
+                // 3. 마지막 저장 시간이 오늘 자정보다 이전이면 '날이 바뀐 것'
+                if (lastDate.before(todayMidnight)) {
+                    val updates = hashMapOf(
+                        "downNum" to "0",
+                        "lastTimestamp" to FieldValue.serverTimestamp() // 서버 시간으로 갱신
+                    )
+                    docRef.update(updates as Map<String, Any>)
                 }
-                else context.showToast("다운로드 실패")
+
+
+                val downNum = document.getLong("downNum") ?: 0
+                if (downNum < 100) {
+
+                    // 다운로드 카운트 +1
+                    docRef.update("downNum", FieldValue.increment(1))
+
+
+                    ///////////////////////////////////////////////////////////////
+                    ///////////////////////////////////////////////////////////////
+                    // 파이어스토어에서 해당 문서의 파일 정보 가져오기
+                    db.collection(collectionId).document(documentId).get()
+                        .addOnSuccessListener { document ->
+                            if (document != null && document.exists()) {
+                                val gsUrl = document.getString(code)
+                                //val fileName = document.getString("title") ?: "downloaded_file"
+
+                                if (gsUrl != null) {
+                                    // gs:// 주소를 다운로드 가능한 https:// 주소로 바꿉니다.
+                                    val storageRef = Firebase.storage.getReferenceFromUrl(gsUrl)
+
+                                    storageRef.downloadUrl.addOnSuccessListener { uri ->
+                                        val httpsUrl = uri.toString() // 드디어 진짜 주소 획득!
+
+                                        // 다운로드 실행
+                                        startDownload(context, httpsUrl, code)
+                                    }.addOnFailureListener {
+                                        // 주소를 가져오지 못했을 때 예외 처리
+                                    }
+                                }
+                                else context.showToast("다운로드 실패")
+                            }
+                            else context.showToast("다운로드 실패")
+                        }.addOnFailureListener {
+                            context.showToast("연결 실패")
+                        }
+                    ///////////////////////////////////////////////////////////////
+                    ///////////////////////////////////////////////////////////////
+
+
+                }
+                else context.showToast("다운로드 제한")
             }
-            else context.showToast("다운로드 실패")
+            else context.showToast("연결 실패")
         }.addOnFailureListener {
             context.showToast("연결 실패")
         }
@@ -119,6 +170,8 @@ private fun downloadFileFromFirestore(collectionId: String, documentId: String, 
 class Code001 : AppCompatActivity() {
 
     private var finalList = mutableListOf<Int>()
+
+    var downloadTime : Long = 0
 
 
 
@@ -324,9 +377,31 @@ class Code001 : AppCompatActivity() {
 //            }
 
 
-            showToast("${data[4]} 다운로드 시작")
-            downloadFileFromFirestore("mapdata${code.take(3)}", code, this)
+            val currentTime = System.currentTimeMillis()
 
+            if (currentTime - downloadTime > 5000)
+            {
+                downloadTime = currentTime
+                showToast("${data[4]} 다운로드 시작")
+                downloadFileFromFirestore("mapdata${code.take(3)}", code, this)
+
+
+                // 유저 취향 정보 불러오기
+                userLike = AppPreferencesGson.loadIntList(this, "userlike_key")
+                if (userLike.isEmpty()) userLike = mutableListOf(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+
+                for (i in 0..data[9].length-1) {
+                    if (data[9].substring(i,i+1) == "2") {
+                        userLike[i]++
+                        refreshUserLike()
+                        AppPreferencesGson.saveIntList(this, "userlike_key", userLike)
+//                        for (j in 0..userLike.size-1)
+//                            Log.d("디버그", "userlike${j+1} : ${userLike[j]}")
+                    }
+                }
+
+            }
+            else showToast("잠시후 시도해주세요")
         }
 
 

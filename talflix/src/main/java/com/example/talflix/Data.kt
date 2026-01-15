@@ -5,6 +5,7 @@ package com.example.talflix
 var zzimList = mutableListOf<Int>()
 var likeList = mutableListOf<Int>()
 
+var userLike= mutableListOf<Int>()
 
 
 val data: Array<Array<String>> = arrayOf(

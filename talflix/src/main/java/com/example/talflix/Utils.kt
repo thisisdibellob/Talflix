@@ -94,7 +94,15 @@ fun loadMyData(context: Context, key: String, defaultValue: String): String? {
 val Context.isGaro: Boolean
     get() = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-
+// 유저취향 정보 리프래쉬
+fun refreshUserLike() {
+    for (i in 0..userLike.size-1) {
+        if (userLike[i] > 10) {
+            userLike.fill(0)
+            userLike[i] = 1
+        }
+    }
+}
 
 //제목 검색 알고리즘
 fun search_name(text: String,): MutableList<Int> {

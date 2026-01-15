@@ -26,6 +26,7 @@ import com.example.talflix.databinding.MainTwoBinding
 import com.example.talflix.getImageResourceByName
 import com.example.talflix.isGaro
 import com.example.talflix.screenWidth
+import com.example.talflix.userLike
 import kotlin.math.abs
 import kotlin.random.Random
 
@@ -380,10 +381,6 @@ class HomeFragment : Fragment() {
         var finalList = arrayOf("1", "2", "3", "4", "5", "6", "7","8","9","10",
             "11", "12", "13", "14", "15", "16", "17","18","19","20")
         val tempList = mutableListOf<String>()
-        var userLike: String = "02000000000"
-        /*
-        userLike = userLike.replaceRange(0, 1, (userLike.substring(0,1).toInt() + 1).toString() )
-         */
 
 
 
@@ -391,8 +388,8 @@ class HomeFragment : Fragment() {
 
         //1. 추천 콘텐츠 (리스트 설정)
         var max = 0
-        for (i in 0..userLike.length-1) {
-            if (userLike.substring(i,i+1).toInt() > userLike.substring(max,max+1).toInt()) {
+        for (i in 0..userLike.size-1) {
+            if (userLike[i] > userLike[max]) {
                 max = i
             }
         }
@@ -525,7 +522,6 @@ class HomeFragment : Fragment() {
                 tempList.add( i.toString() )
             }
         }
-        Log.d("나나나나나나나", "해외:       ${tempList}")
         randomNum = generateUniqueRandomNumbers(20, 0, tempList.size-1).toList()
         for(i in 0..randomNum.size-1){
             finalList[i] = tempList[randomNum[i]]
@@ -557,7 +553,6 @@ class HomeFragment : Fragment() {
                 tempList.add( i.toString() )
             }
         }
-        Log.d("나나나나나나나", "퀄리티 good: ${tempList}")
         randomNum = generateUniqueRandomNumbers(20, 0, tempList.size-1).toList()
         for(i in 0..randomNum.size-1){
             miniList_10[i] = tempList[randomNum[i]].toInt()
@@ -572,7 +567,6 @@ class HomeFragment : Fragment() {
                 tempList.add( i.toString() )
             }
         }
-        Log.d("나나나나나나나", "액션:       ${tempList}")
         randomNum = generateUniqueRandomNumbers(20, 0, tempList.size-1).toList()
         for(i in 0..randomNum.size-1){
             miniList_11[i] = tempList[randomNum[i]].toInt()
@@ -587,7 +581,6 @@ class HomeFragment : Fragment() {
                 tempList.add( i.toString() )
             }
         }
-        Log.d("나나나나나나나", "드로퍼:     ${tempList}")
         randomNum = generateUniqueRandomNumbers(20, 0, tempList.size-1).toList()
         for(i in 0..randomNum.size-1){
             miniList_12[i] = tempList[randomNum[i]].toInt()
