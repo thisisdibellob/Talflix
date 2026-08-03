@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import {
   Image,
+  FlatList,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -38,81 +39,110 @@ export function HomeScreen({ navigation }: Props) {
   );
   const open = (content: Content) =>
     navigation.navigate('Detail', { code: content.code });
+  const rows = [
+    ...sections
+      .slice(0, 4)
+      .map(section => ({ ...section, variant: 'mini' as const })),
+    {
+      title: '탈플릭스 오리지널 작품',
+      data: originals,
+      variant: 'original' as const,
+    },
+    ...sections
+      .slice(4)
+      .map(section => ({ ...section, variant: 'mini' as const })),
+  ];
 
   return (
-    <ScrollView
+    <FlatList
       style={styles.screen}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
-    >
-      <View style={styles.brandRow}>
-        <Image
-          source={getImageAsset('logo')}
-          style={styles.brand}
-          resizeMode="contain"
-        />
-      </View>
-      <ScrollView
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.heroRow}
-      >
-        {heroes.map(content => (
-          <Pressable
-            key={content.code}
-            style={[styles.hero, { width: Math.min(width - 40, 720) }]}
-            onPress={() => open(content)}
-          >
+      data={rows}
+      keyExtractor={item => item.title}
+      initialNumToRender={1}
+      maxToRenderPerBatch={1}
+      windowSize={3}
+      removeClippedSubviews
+      ListHeaderComponent={
+        <>
+          <View style={styles.brandRow}>
             <Image
-              source={getImageAsset(`img_${content.code}1`)}
-              style={styles.heroImage}
+              source={getImageAsset('logo')}
+              style={styles.brand}
+              resizeMode="contain"
             />
-            <View style={styles.heroShade}>
-              <Text style={styles.heroTitle}>{content.title}</Text>
-            </View>
-          </Pressable>
-        ))}
-      </ScrollView>
-      {sections.map(section => (
+          </View>
+          <ScrollView
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.heroRow}
+          >
+            {heroes.map(content => (
+              <Pressable
+                key={content.code}
+                style={[styles.hero, { width: width - 40 }]}
+                onPress={() => open(content)}
+              >
+                <Image
+                  source={getImageAsset(`img_${content.code}1`)}
+                  style={styles.heroImage}
+                />
+              </Pressable>
+            ))}
+          </ScrollView>
+        </>
+      }
+      renderItem={({ item }) => (
         <ContentRow
-          key={section.title}
-          title={section.title}
-          items={section.data}
+          title={item.title}
+          items={item.data}
           onPress={open}
+          variant={item.variant}
         />
-      ))}
-      <ContentRow title="Talflix Original" items={originals} onPress={open} />
-    </ScrollView>
+      )}
+      ListFooterComponent={
+        <View style={styles.footer}>
+          <Text style={styles.footerText}>
+            {
+              '이 사이트는 Mojang과 관련이 없습니다.\n\n앱 관련 제보나 문의 사항은 이메일 thisisdibellob@gmail.com로 문의주시길 바랍니다.\n\n특정 컨텐츠와 관련하여 문제가 제시될 시 임의로 수정 혹은 삭제 조치가 이루어질 수 있습니다.\n\n개인정보처리방침 : https://sites.google.com/view/talflix-privacy/%ED%99%88\n\n© 2025 thisisdibellob. All rights reserved.\n\n탈플릭스 앱과 사이트는 보호됩니다'
+            }
+          </Text>
+        </View>
+      }
+    />
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { paddingBottom: 24 },
+  content: { paddingBottom: 8 },
   brandRow: {
-    paddingTop: 12,
-    paddingHorizontal: 20,
-    height: 62,
+    marginTop: 40,
+    height: 90,
     justifyContent: 'center',
+    alignItems: 'center',
   },
-  brand: { width: 110, height: 42 },
-  heroRow: { paddingHorizontal: 20, gap: 12, marginBottom: 28 },
+  brand: { width: 150, height: 90, tintColor: colors.point },
+  heroRow: { paddingHorizontal: 20, gap: 40, marginTop: 20, marginBottom: 50 },
   hero: {
     aspectRatio: 16 / 9,
-    maxWidth: 720,
-    borderRadius: 12,
+    borderRadius: 10,
     overflow: 'hidden',
     backgroundColor: colors.surface,
   },
   heroImage: { width: '100%', height: '100%' },
-  heroShade: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    padding: 16,
-    backgroundColor: '#00000088',
+  footer: {
+    backgroundColor: colors.black,
+    marginTop: 25,
+    paddingVertical: 15,
+    paddingHorizontal: 20,
   },
-  heroTitle: { color: colors.text, fontSize: 20, fontWeight: '800' },
+  footerText: {
+    color: colors.muted,
+    fontSize: 10,
+    lineHeight: 15,
+    textAlign: 'center',
+  },
 });

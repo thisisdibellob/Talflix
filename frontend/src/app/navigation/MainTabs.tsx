@@ -1,11 +1,12 @@
 import React from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { colors } from '../../constants/theme';
 import { HomeScreen } from '../../screens/home/HomeScreen';
 import { NewWorkScreen } from '../../screens/new-work/NewWorkScreen';
 import { SearchScreen } from '../../screens/search/SearchScreen';
 import { UserScreen } from '../../screens/user/UserScreen';
+import { LegacyIcon, type LegacyIconName } from '../../components/LegacyIcon';
 
 export type MainTabParamList = {
   Home: undefined;
@@ -15,11 +16,11 @@ export type MainTabParamList = {
 };
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
-const icons: Record<keyof MainTabParamList, string> = {
-  Home: '⌂',
-  Search: '⌕',
-  NewWork: '✦',
-  User: '●',
+const icons: Record<keyof MainTabParamList, LegacyIconName> = {
+  Home: 'home',
+  Search: 'search',
+  NewWork: 'newWork',
+  User: 'user',
 };
 
 function TabIcon({
@@ -30,9 +31,11 @@ function TabIcon({
   focused: boolean;
 }) {
   return (
-    <Text style={[styles.icon, focused && styles.activeIcon]}>
-      {icons[name]}
-    </Text>
+    <LegacyIcon
+      name={icons[name]}
+      size={26}
+      color={focused ? colors.point : colors.muted}
+    />
   );
 }
 
@@ -64,9 +67,6 @@ const styles = StyleSheet.create({
   tabBar: {
     backgroundColor: colors.background,
     borderTopColor: colors.surface,
-    height: 66,
-    paddingTop: 7,
+    paddingTop: 5,
   },
-  icon: { fontSize: 25, color: colors.muted },
-  activeIcon: { color: colors.point },
 });

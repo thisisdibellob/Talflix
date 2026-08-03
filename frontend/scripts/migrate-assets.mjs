@@ -73,22 +73,25 @@ const images = readdirSync(imageDirectory)
 
 const imageLines = images.map(file => {
   const key = basename(file, extname(file));
-  return `  ${JSON.stringify(key)}: require('../../assets/images/${file}'),`;
+  return `    case ${JSON.stringify(
+    key,
+  )}: return require('../../assets/images/${file}');`;
 });
 
 const imageSource = `/* This file is generated from frontend/assets/images. */
 import type {ImageSourcePropType} from 'react-native';
 
-export const imageAssets: Record<string, ImageSourcePropType> = {
-${imageLines.join('\n')}
-};
-
 export function getImageAsset(name: string): ImageSourcePropType | undefined {
-  return imageAssets[name];
+  // Keep Metro's static require calls, but evaluate only the image requested by
+  // the visible card. Building a 3,700-entry object blocked the first frame.
+  switch (name) {
+${imageLines.join('\n')}
+    default: return undefined;
+  }
 }
 
 export function getContentImages(code: string): ImageSourcePropType[] {
-  return Array.from({length: 6}, (_, index) => imageAssets[\`img_\${code}\${index + 1}\`])
+  return Array.from({length: 6}, (_, index) => getImageAsset(\`img_\${code}\${index + 1}\`))
     .filter((image): image is ImageSourcePropType => image !== undefined);
 }
 `;

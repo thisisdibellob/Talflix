@@ -41,7 +41,8 @@ export function MyListScreen({ navigation, route }: Props) {
 
   return (
     <View style={styles.screen}>
-      <ScreenHeader title={title} onBack={navigation.goBack} />
+      <ScreenHeader title="" onBack={navigation.goBack} />
+      {!creator && <Text style={styles.title}>{title}</Text>}
       {creator && (
         <View style={styles.creatorHeader}>
           <View style={styles.avatar} />
@@ -74,14 +75,21 @@ export function MyListScreen({ navigation, route }: Props) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  list: { padding: 20, paddingBottom: 50 },
+  list: { paddingHorizontal: 15, paddingTop: 15, paddingBottom: 80 },
   row: { justifyContent: 'space-between' },
+  title: {
+    color: colors.text,
+    fontSize: 20,
+    fontWeight: '700',
+    marginLeft: 20,
+    marginTop: 35,
+  },
   empty: { color: colors.muted, textAlign: 'center', marginTop: 80 },
-  creatorHeader: { alignItems: 'center', paddingVertical: 12 },
+  creatorHeader: { alignItems: 'center', height: 200, marginBottom: 50 },
   avatar: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
+    width: 150,
+    height: 150,
+    borderRadius: 75,
     backgroundColor: colors.surface,
   },
   creatorName: { color: colors.text, fontSize: 20, marginTop: 12 },

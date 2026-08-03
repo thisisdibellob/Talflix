@@ -1,30 +1,24 @@
 import React, { useEffect } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import LottieView from 'lottie-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../types/content';
 import { colors } from '../../constants/theme';
-import { getImageAsset } from '../../data/images.generated';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Splash'>;
 
 export function SplashScreen({ navigation }: Props) {
   useEffect(() => {
-    const timer = setTimeout(() => navigation.replace('Main'), 1300);
+    const timer = setTimeout(() => navigation.replace('Main'), 1080);
     return () => clearTimeout(timer);
   }, [navigation]);
 
   return (
     <View style={styles.container}>
-      <Image
-        source={getImageAsset('splash_icon')}
-        style={styles.logo}
-        resizeMode="contain"
-      />
       <LottieView
         source={require('../../../assets/animations/logo.json')}
         autoPlay
-        loop
+        loop={false}
         style={styles.animation}
       />
     </View>
@@ -34,10 +28,9 @@ export function SplashScreen({ navigation }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.splash,
+    backgroundColor: colors.background,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  logo: { width: 210, height: 120 },
-  animation: { width: 130, height: 130 },
+  animation: { width: 350, height: 350 },
 });

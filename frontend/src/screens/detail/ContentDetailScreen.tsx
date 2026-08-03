@@ -3,6 +3,7 @@ import {
   Alert,
   FlatList,
   Image,
+  Linking,
   Pressable,
   ScrollView,
   Share,
@@ -13,19 +14,16 @@ import {
 } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useAppState } from '../../app/AppState';
-import { ContentRow } from '../../components/ContentRow';
-import { ScreenHeader } from '../../components/ScreenHeader';
+import { ContentCard } from '../../components/ContentCard';
+import { LegacyIcon, type LegacyIconName } from '../../components/LegacyIcon';
 import { colors } from '../../constants/theme';
 import { contentByCode } from '../../data/contents.generated';
-import { getContentImages } from '../../data/images.generated';
+import { getContentImages, getImageAsset } from '../../data/images.generated';
 import { downloadContent } from '../../services/content/contentService.disabled';
 import type { RootStackParamList } from '../../types/content';
 import {
-  difficultyNames,
   formatGenres,
   formatReleaseDate,
-  playTimeNames,
-  qualityNames,
   recommendationsFor,
 } from '../../utils/catalog';
 
@@ -34,27 +32,69 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Detail'>;
 function Action({
   icon,
   label,
-  active,
+  color,
   onPress,
 }: {
-  icon: string;
+  icon: LegacyIconName;
   label: string;
-  active?: boolean;
+  color: string;
   onPress: () => void;
 }) {
   return (
     <Pressable style={styles.action} onPress={onPress}>
-      <Text style={[styles.actionIcon, active && styles.active]}>{icon}</Text>
+      <LegacyIcon
+        name={icon}
+        size={icon === 'plus' || icon === 'check' ? 33 : 28}
+        color={color}
+      />
       <Text style={styles.actionText}>{label}</Text>
     </Pressable>
   );
 }
 
-function Info({ label, value }: { label: string; value: string }) {
+function MainInfo({
+  label,
+  image,
+}: {
+  label: string;
+  image: ReturnType<typeof getImageAsset>;
+}) {
   return (
-    <View style={styles.info}>
-      <Text style={styles.infoLabel}>{label}</Text>
-      <Text style={styles.infoValue}>{value}</Text>
+    <View style={styles.mainInfoItem}>
+      <Text style={styles.mainInfoLabel}>{label}</Text>
+      {image ? (
+        <Image source={image} style={styles.mainInfoImage} />
+      ) : (
+        <View style={styles.mainInfoImage} />
+      )}
+    </View>
+  );
+}
+
+function DetailRow({
+  label,
+  value,
+  onPress,
+}: {
+  label: string;
+  value: string;
+  onPress?: () => void;
+}) {
+  const content = (
+    <Text style={styles.detailValue} numberOfLines={onPress ? 1 : undefined}>
+      {value}
+    </Text>
+  );
+  return (
+    <View style={styles.detailRow}>
+      <Text style={styles.detailLabel}>{label} </Text>
+      {onPress ? (
+        <Pressable style={styles.detailLink} onPress={onPress}>
+          {content}
+        </Pressable>
+      ) : (
+        content
+      )}
     </View>
   );
 }
@@ -65,8 +105,8 @@ export function ContentDetailScreen({ navigation, route }: Props) {
   const content = code ? contentByCode.get(code) : undefined;
   const { width } = useWindowDimensions();
   const { favorites, likes, toggleFavorite, toggleLike } = useAppState();
-  const [sourceExpanded, setSourceExpanded] = useState(false);
   const images = content ? getContentImages(content.code) : [];
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
   const recommendations = useMemo(
     () => (content ? recommendationsFor(content) : []),
     [content],
@@ -75,12 +115,14 @@ export function ContentDetailScreen({ navigation, route }: Props) {
   if (!content) {
     return (
       <View style={styles.screen}>
-        <ScreenHeader title="콘텐츠" onBack={navigation.goBack} />
         <Text style={styles.missing}>콘텐츠를 찾을 수 없습니다.</Text>
       </View>
     );
   }
+
   const numericCode = Number(content.code);
+  const favorite = favorites.includes(numericCode);
+  const liked = likes.includes(numericCode);
   const download = async () => {
     try {
       await downloadContent();
@@ -95,148 +137,278 @@ export function ContentDetailScreen({ navigation, route }: Props) {
     Share.share({
       message: `탈플릭스 탈출맵 ${content.title}\ntalflix://post?id=talchulmapContent${content.code}`,
     });
+  const openSource = () => {
+    if (content.sourceUrl) {
+      Linking.openURL(content.sourceUrl).catch(() =>
+        Alert.alert('출처를 열 수 없습니다.'),
+      );
+    }
+  };
 
   return (
-    <View style={styles.screen}>
-      <ScreenHeader title="" onBack={navigation.goBack} />
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.content}
-      >
-        <FlatList
-          horizontal
-          pagingEnabled
-          data={images}
-          keyExtractor={(_, index) => String(index)}
-          showsHorizontalScrollIndicator={false}
-          renderItem={({ item }) => (
-            <Image
-              source={item}
-              style={{ width, aspectRatio: 16 / 9 }}
-              resizeMode="cover"
-            />
+    <ScrollView
+      style={styles.screen}
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={styles.content}
+    >
+      <FlatList
+        horizontal
+        pagingEnabled
+        data={images}
+        keyExtractor={(_, index) => String(index)}
+        showsHorizontalScrollIndicator={false}
+        onMomentumScrollEnd={({ nativeEvent }) => {
+          const pageWidth = nativeEvent.layoutMeasurement.width;
+          if (pageWidth > 0) {
+            const nextIndex = Math.round(
+              nativeEvent.contentOffset.x / pageWidth,
+            );
+            setActiveImageIndex(
+              Math.max(0, Math.min(nextIndex, images.length - 1)),
+            );
+          }
+        }}
+        renderItem={({ item }) => (
+          <Image
+            source={item}
+            style={{ width, aspectRatio: 16 / 9 }}
+            resizeMode="cover"
+          />
+        )}
+      />
+      <View style={styles.dots}>
+        {images.map((_, index) => (
+          <View
+            key={index}
+            style={[
+              styles.dot,
+              index === activeImageIndex && styles.activeDot,
+            ]}
+          />
+        ))}
+      </View>
+
+      <View style={styles.mainInfo}>
+        <MainInfo
+          label="퀄리티"
+          image={getImageAsset(
+            `icon_${
+              ['', 'basic', 'standard', 'good', 'excellent', 'masterpiece'][
+                content.quality
+              ]
+            }`,
           )}
         />
-        <Text style={styles.title}>{content.title}</Text>
-        <View style={styles.actions}>
-          <Action icon="↓" label="다운로드" onPress={download} />
-          <Action icon="↗" label="공유" onPress={share} />
-          <Action
-            icon={favorites.includes(numericCode) ? '✓' : '+'}
-            label="찜"
-            active={favorites.includes(numericCode)}
-            onPress={() => toggleFavorite(numericCode)}
-          />
-          <Action
-            icon={likes.includes(numericCode) ? '♥' : '♡'}
-            label="좋아요"
-            active={likes.includes(numericCode)}
-            onPress={() => toggleLike(numericCode)}
-          />
-        </View>
-        <View style={styles.infoGrid}>
-          <Info
-            label="퀄리티"
-            value={qualityNames[content.quality] ?? String(content.quality)}
-          />
-          <Info
-            label="난이도"
-            value={
-              difficultyNames[content.difficulty] ?? String(content.difficulty)
+        <View style={styles.divider} />
+        <MainInfo
+          label="난이도"
+          image={getImageAsset(
+            `icon_${
+              ['', 'easy', 'normal', 'hard', 'veryhard'][content.difficulty]
+            }`,
+          )}
+        />
+        <View style={styles.divider} />
+        <MainInfo
+          label="플레이 타임"
+          image={getImageAsset(
+            `icon_${
+              [
+                '',
+                '5m',
+                '10m',
+                '15m',
+                '20m',
+                '30m',
+                '40m',
+                '1h',
+                '1h30m',
+                '2h',
+                '3h',
+              ][content.playTime]
+            }`,
+          )}
+        />
+      </View>
+
+      <View style={styles.details}>
+        <DetailRow label="제목" value={content.title} />
+        <DetailRow
+          label="출시일"
+          value={formatReleaseDate(content.releaseDate)}
+        />
+        <DetailRow label="장르" value={formatGenres(content.genres)} />
+        <DetailRow
+          label="플레이인원"
+          value={content.players === 0 ? '∞' : `${content.players}명`}
+        />
+        <DetailRow
+          label="원산지"
+          value={content.origin === 1 ? '한국' : '해외'}
+        />
+        <DetailRow label="제작자" value={content.creator} />
+        <DetailRow
+          label="출처"
+          value={content.sourceUrl || 'Unknown'}
+          onPress={openSource}
+        />
+      </View>
+
+      <View style={styles.actions}>
+        <Action
+          icon={favorite ? 'check' : 'plus'}
+          label="찜하기"
+          color={favorite ? colors.point : colors.muted}
+          onPress={() => toggleFavorite(numericCode)}
+        />
+        <Action
+          icon={liked ? 'likeFill' : 'like'}
+          label="좋아요"
+          color={liked ? colors.point : colors.muted}
+          onPress={() => toggleLike(numericCode)}
+        />
+        <Action
+          icon="share"
+          label="공유"
+          color={colors.muted}
+          onPress={share}
+        />
+      </View>
+
+      <Pressable style={styles.download} onPress={download}>
+        <Text style={styles.downloadText}>다운로드</Text>
+      </Pressable>
+
+      <Pressable
+        style={styles.maker}
+        onPress={() =>
+          navigation.navigate('MyList', { creator: content.creator })
+        }
+      >
+        <View style={styles.makerImage} />
+        <Text style={styles.makerName}>{content.creator}</Text>
+      </Pressable>
+
+      <Text style={styles.recommendTitle}>추천작</Text>
+      <View style={styles.recommendGrid}>
+        {recommendations.map(item => (
+          <ContentCard
+            key={item.code}
+            content={item}
+            width={(width - 50) / 2}
+            onPress={selected =>
+              navigation.push('Detail', { code: selected.code })
             }
           />
-          <Info
-            label="플레이타임"
-            value={playTimeNames[content.playTime] ?? String(content.playTime)}
-          />
-          <Info label="출시일" value={formatReleaseDate(content.releaseDate)} />
-          <Info
-            label="인원"
-            value={content.players === 0 ? '∞' : `${content.players}명`}
-          />
-          <Info label="원산지" value={content.origin === 1 ? '한국' : '해외'} />
-          <Info label="장르" value={formatGenres(content.genres)} />
-        </View>
-        <Pressable
-          style={styles.creator}
-          onPress={() =>
-            navigation.navigate('MyList', { creator: content.creator })
-          }
-        >
-          <View style={styles.creatorAvatar} />
-          <View>
-            <Text style={styles.infoLabel}>제작자</Text>
-            <Text style={styles.creatorName}>{content.creator} ›</Text>
-          </View>
-        </Pressable>
-        <Pressable
-          style={styles.source}
-          onPress={() => setSourceExpanded(value => !value)}
-        >
-          <Text style={styles.infoLabel}>출처</Text>
-          <Text
-            style={styles.sourceText}
-            numberOfLines={sourceExpanded ? undefined : 1}
-          >
-            {content.sourceUrl}
-          </Text>
-        </Pressable>
-        <ContentRow
-          title="추천 콘텐츠"
-          items={recommendations}
-          onPress={item => navigation.push('Detail', { code: item.code })}
-        />
-      </ScrollView>
-    </View>
+        ))}
+      </View>
+
+      <Pressable style={styles.back} onPress={navigation.goBack}>
+        <LegacyIcon name="back" size={35} color={colors.muted} />
+        <Text style={styles.backText}>돌아가기</Text>
+      </Pressable>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { paddingBottom: 50 },
+  content: { paddingBottom: 80 },
   missing: { color: colors.text, textAlign: 'center', marginTop: 100 },
-  title: {
-    fontSize: 25,
-    fontWeight: '800',
-    color: colors.text,
-    paddingHorizontal: 20,
-    marginTop: 20,
-  },
-  actions: {
+  dots: {
+    height: 30,
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    marginVertical: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
   },
-  action: { alignItems: 'center', minWidth: 66 },
-  actionIcon: { fontSize: 28, color: colors.text, height: 36 },
-  active: { color: colors.point },
-  actionText: { fontSize: 11, color: colors.secondaryText },
-  infoGrid: {
-    marginHorizontal: 20,
-    padding: 18,
-    borderRadius: 12,
+  dot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
     backgroundColor: colors.surface,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
   },
-  info: { width: '50%', paddingVertical: 8 },
-  infoLabel: { fontSize: 11, color: colors.muted },
-  infoValue: { fontSize: 14, color: colors.text, marginTop: 3 },
-  creator: { margin: 20, flexDirection: 'row', alignItems: 'center' },
-  creatorAvatar: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: colors.surface,
-    marginRight: 12,
-  },
-  creatorName: { color: colors.text, fontSize: 16, marginTop: 4 },
-  source: {
+  activeDot: { backgroundColor: colors.muted },
+  mainInfo: {
+    height: 100,
     marginHorizontal: 20,
-    marginBottom: 28,
-    padding: 14,
     borderRadius: 10,
     backgroundColor: colors.surface,
+    flexDirection: 'row',
+    alignItems: 'center',
   },
-  sourceText: { color: colors.secondaryText, marginTop: 7, lineHeight: 20 },
+  mainInfoItem: { flex: 1, height: '100%', alignItems: 'center' },
+  mainInfoLabel: {
+    color: colors.secondaryText,
+    fontSize: 11,
+    fontWeight: '700',
+    marginTop: 10,
+  },
+  mainInfoImage: {
+    width: 50,
+    height: 50,
+    borderRadius: 5,
+    marginTop: 5,
+    backgroundColor: colors.surface,
+  },
+  divider: { width: 1, height: 70, backgroundColor: colors.secondaryText },
+  details: {
+    marginHorizontal: 20,
+    marginTop: 30,
+    borderRadius: 10,
+    backgroundColor: colors.surface,
+    padding: 20,
+  },
+  detailRow: { minHeight: 21, flexDirection: 'row', alignItems: 'flex-start' },
+  detailLabel: { color: colors.secondaryText, fontWeight: '700', fontSize: 14 },
+  detailValue: { color: colors.secondaryText, fontSize: 14 },
+  detailLink: { flex: 1 },
+  actions: {
+    height: 50,
+    marginTop: 30,
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    marginHorizontal: 20,
+  },
+  action: { flex: 1, alignItems: 'center', justifyContent: 'flex-start' },
+  actionText: { color: colors.muted, fontSize: 10, marginTop: 2 },
+  download: {
+    height: 60,
+    marginHorizontal: 20,
+    marginTop: 25,
+    borderRadius: 10,
+    backgroundColor: colors.point,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  downloadText: { color: colors.black, fontSize: 14, fontWeight: '700' },
+  maker: {
+    height: 130,
+    marginTop: 50,
+    alignSelf: 'center',
+    alignItems: 'center',
+  },
+  makerImage: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: colors.surface,
+  },
+  makerName: { color: colors.text, fontSize: 17, marginTop: 8 },
+  recommendTitle: {
+    color: colors.text,
+    fontSize: 17,
+    fontWeight: '700',
+    marginLeft: 20,
+    marginTop: 40,
+    marginBottom: 5,
+  },
+  recommendGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingHorizontal: 15,
+    justifyContent: 'space-between',
+  },
+  back: { alignSelf: 'center', alignItems: 'center', marginTop: 20 },
+  backText: { color: colors.muted, fontSize: 8 },
 });

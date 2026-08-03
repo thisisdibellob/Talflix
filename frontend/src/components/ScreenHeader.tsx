@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../constants/theme';
+import { LegacyIcon } from './LegacyIcon';
 
 export function ScreenHeader({
   title,
@@ -12,9 +13,9 @@ export function ScreenHeader({
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.container, { paddingTop: insets.top + 8 }]}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
       <Pressable hitSlop={12} onPress={onBack} style={styles.back}>
-        <Text style={styles.backText}>‹</Text>
+        <LegacyIcon name="back" size={24} color={colors.text} />
       </Pressable>
       <Text style={styles.title}>{title}</Text>
       <View style={styles.spacer} />
@@ -24,14 +25,18 @@ export function ScreenHeader({
 
 const styles = StyleSheet.create({
   container: {
-    height: 58,
-    paddingHorizontal: 16,
+    height: 72,
+    paddingHorizontal: 10,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.background,
   },
-  back: { width: 44 },
-  backText: { fontSize: 38, color: colors.text, lineHeight: 40 },
+  back: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   title: {
     flex: 1,
     textAlign: 'center',

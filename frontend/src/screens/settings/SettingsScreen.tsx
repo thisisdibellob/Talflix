@@ -14,6 +14,7 @@ import { ScreenHeader } from '../../components/ScreenHeader';
 import { colors } from '../../constants/theme';
 import { getImageAsset } from '../../data/images.generated';
 import type { RootStackParamList } from '../../types/content';
+import { LegacyIcon } from '../../components/LegacyIcon';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
 
@@ -31,7 +32,9 @@ function Accordion({
     <View style={styles.section}>
       <Pressable style={styles.sectionHeader} onPress={onPress}>
         <Text style={styles.sectionTitle}>{title}</Text>
-        <Text style={styles.arrow}>{open ? '⌃' : '⌄'}</Text>
+        <View style={{ transform: [{ rotate: open ? '90deg' : '0deg' }] }}>
+          <LegacyIcon name="arrow" size={18} color={colors.muted} />
+        </View>
       </Pressable>
       {open && <View style={styles.sectionBody}>{children}</View>}
     </View>
@@ -56,7 +59,7 @@ export function SettingsScreen({ navigation }: Props) {
 
   return (
     <View style={styles.screen}>
-      <ScreenHeader title="설정" onBack={navigation.goBack} />
+      <ScreenHeader title="" onBack={navigation.goBack} />
       <ScrollView contentContainerStyle={styles.content}>
         <Accordion
           title="프로필 설정"
@@ -87,7 +90,9 @@ export function SettingsScreen({ navigation }: Props) {
                     <View style={styles.profileImage} />
                   )}
                   {selectedImage === index && (
-                    <Text style={styles.check}>✓</Text>
+                    <View style={styles.check}>
+                      <LegacyIcon name="check" size={20} color={colors.text} />
+                    </View>
                   )}
                 </Pressable>
               );
@@ -103,12 +108,14 @@ export function SettingsScreen({ navigation }: Props) {
           />
         </Accordion>
         <Accordion
-          title="문의"
+          title="문의 사항"
           open={open === 'question'}
           onPress={() => setOpen(open === 'question' ? null : 'question')}
         >
           <Text style={styles.bodyText}>
-            앱 관련 문의는 개발자에게 전달해주세요.
+            {
+              '앱 관련 제보나 문의 사항은 이메일 thisisdibellob@gmail.com로 문의주시길 바랍니다.\n\n특정 컨텐츠와 관련하여 문제가 제시될 시 임의로 수정 혹은 삭제 조치가 이루어질 수 있습니다.'
+            }
           </Text>
         </Accordion>
         <Accordion
@@ -116,7 +123,7 @@ export function SettingsScreen({ navigation }: Props) {
           open={open === 'version'}
           onPress={() => setOpen(open === 'version' ? null : 'version')}
         >
-          <Text style={styles.bodyText}>talflix ver.1.3.2</Text>
+          <Text style={styles.bodyText}>앱 버젼 정보 : talflix ver.1.3.2</Text>
         </Accordion>
       </ScrollView>
     </View>
@@ -125,48 +132,54 @@ export function SettingsScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 20, paddingTop: 80 },
+  content: { paddingTop: 100 },
   section: {
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.surface,
+    marginHorizontal: 20,
   },
-  sectionHeader: { height: 54, flexDirection: 'row', alignItems: 'center' },
+  sectionHeader: { height: 50, flexDirection: 'row', alignItems: 'center' },
   sectionTitle: { flex: 1, color: colors.text, fontSize: 15 },
-  arrow: { color: colors.muted, fontSize: 22 },
   sectionBody: { paddingBottom: 20 },
-  label: { color: colors.muted, fontSize: 12, marginVertical: 10 },
-  profiles: { gap: 16, paddingVertical: 8 },
-  profileFrame: {
-    width: 86,
-    height: 86,
-    borderRadius: 43,
-    borderWidth: 3,
-    borderColor: 'transparent',
+  label: {
+    color: colors.muted,
+    fontSize: 12,
+    marginLeft: 5,
+    marginVertical: 10,
   },
-  selectedProfile: { borderColor: colors.point },
+  profiles: { gap: 20, paddingVertical: 8 },
+  profileFrame: {
+    width: 100,
+    height: 130,
+    alignItems: 'center',
+  },
+  selectedProfile: {},
   profileImage: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 43,
-    backgroundColor: colors.muted,
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: colors.surface,
   },
   check: {
     position: 'absolute',
-    bottom: -8,
-    alignSelf: 'center',
-    color: colors.text,
-    backgroundColor: colors.point,
+    bottom: 0,
     width: 22,
     height: 22,
-    borderRadius: 11,
-    textAlign: 'center',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   input: {
-    height: 44,
+    height: 40,
     backgroundColor: colors.surface,
-    borderRadius: 9,
-    paddingHorizontal: 14,
+    borderRadius: 5,
+    paddingHorizontal: 15,
     color: colors.text,
   },
-  bodyText: { color: colors.secondaryText, lineHeight: 22 },
+  bodyText: {
+    color: colors.muted,
+    fontSize: 12,
+    lineHeight: 18,
+    marginHorizontal: 10,
+    marginTop: 10,
+  },
 });

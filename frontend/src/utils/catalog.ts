@@ -110,7 +110,7 @@ export function buildHomeSections(userLikes: number[]) {
       item.genres[favoriteGenre] === '2' || item.genres[favoriteGenre] === '1',
   );
   return [
-    { title: '추천 콘텐츠', data: sample(recommended) },
+    { title: '유저님을 위한 추천 콘텐츠', data: sample(recommended) },
     {
       title: '최신작',
       data: [...contents]
@@ -118,59 +118,59 @@ export function buildHomeSections(userLikes: number[]) {
         .slice(0, 20),
     },
     {
-      title: '스토리',
+      title: '스토리 탈출맵',
       data: sample(contents.filter(item => item.genres[3] === '2')),
     },
     {
-      title: '점프맵',
+      title: '점프맵 마니아를 위한 탈출맵',
       data: sample(contents.filter(item => item.genres[0] === '2')),
     },
     {
-      title: '간단하게 즐기는 맵',
+      title: '빠르게 끝낼 수 있는 간단한 탈출맵',
       data: sample(contents.filter(item => item.playTime === 1)),
     },
     {
-      title: '난이도 최상',
+      title: '난이도 최상 탈출맵',
       data: sample(contents.filter(item => item.difficulty === 3)),
     },
     {
-      title: '대규모 콘텐츠',
+      title: '대규모 탈출맵',
       data: sample(contents.filter(item => item.playTime >= 7)),
     },
     {
-      title: '해외 콘텐츠',
+      title: '해외 탈출맵',
       data: sample(contents.filter(item => item.origin === 2)),
     },
     {
-      title: '퍼즐',
+      title: '퍼즐 탈출맵',
       data: sample(contents.filter(item => item.genres[4] === '2')),
     },
     {
-      title: '높은 퀄리티',
+      title: '퀄리티가 보장된 탈출맵',
       data: sample(contents.filter(item => item.quality >= 3)),
     },
     {
-      title: '액션',
+      title: '액션 탈출맵',
       data: sample(contents.filter(item => item.genres[5] === '2')),
     },
     {
-      title: '드로퍼',
+      title: '드로퍼 탈출맵',
       data: sample(contents.filter(item => item.genres[7] === '2')),
     },
     {
-      title: '공포',
+      title: '공포 탈출맵',
       data: sample(contents.filter(item => item.genres[9] === '2')),
     },
     {
-      title: '1인용',
+      title: '최고의 몰입을 선사하는 1인용 탈출맵',
       data: sample(contents.filter(item => item.players === 1)),
     },
     {
-      title: '어드벤쳐',
+      title: '어드벤쳐 탈출맵',
       data: sample(contents.filter(item => item.genres[6] === '2')),
     },
     {
-      title: '명작',
+      title: '세기의 명작 탈출맵',
       data: sample(contents.filter(item => item.quality === 5)),
     },
     {

@@ -15,7 +15,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
     alignItems: 'center',
-    justifyContent: 'center',
+    paddingTop: 350,
   },
   text: { color: colors.text, fontSize: 20 },
 });
