@@ -19,7 +19,7 @@ import { LegacyIcon, type LegacyIconName } from '../../components/LegacyIcon';
 import { colors } from '../../constants/theme';
 import { contentByCode } from '../../data/contents.generated';
 import { getContentImages, getImageAsset } from '../../data/images.generated';
-import { downloadContent } from '../../services/content/contentService.disabled';
+import { downloadEscapeMap } from '../../services/content/contentService';
 import type { RootStackParamList } from '../../types/content';
 import {
   formatGenres,
@@ -125,11 +125,11 @@ export function ContentDetailScreen({ navigation, route }: Props) {
   const liked = likes.includes(numericCode);
   const download = async () => {
     try {
-      await downloadContent();
+      await downloadEscapeMap(content.code);
     } catch {
       Alert.alert(
-        '다운로드 기능 비활성화',
-        'Firebase 연동이 제외되어 현재 다운로드할 수 없습니다.',
+          '다운로드 실패',
+          '맵 파일을 다운로드할 수 없습니다.',
       );
     }
   };

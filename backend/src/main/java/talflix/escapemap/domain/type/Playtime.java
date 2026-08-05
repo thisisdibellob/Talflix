@@ -1,4 +1,4 @@
-package talflix.escapemap.type;
+package talflix.escapemap.domain.type;
 
 public enum Playtime {
     TIME_5M,

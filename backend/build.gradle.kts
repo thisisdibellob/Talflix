@@ -27,6 +27,9 @@ dependencies {
 	testAnnotationProcessor("org.projectlombok:lombok")
 	implementation("org.springframework.boot:spring-boot-starter-data-jpa")
 
+	// AWS S3
+	implementation(platform("software.amazon.awssdk:bom:2.47.3"))
+	implementation("software.amazon.awssdk:s3")
 }
 
 tasks.withType<Test> {

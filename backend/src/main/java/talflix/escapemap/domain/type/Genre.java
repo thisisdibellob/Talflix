@@ -1,4 +1,4 @@
-package talflix.escapemap.type;
+package talflix.escapemap.domain.type;
 
 public enum Genre {
     JUMP,

@@ -1,10 +1,10 @@
-package talflix.escapemap;
+package talflix.escapemap.domain;
 
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import jakarta.persistence.Id;
-import talflix.escapemap.type.*;
+import talflix.escapemap.domain.type.*;
 
 import java.time.LocalDate;
 import java.util.List;
