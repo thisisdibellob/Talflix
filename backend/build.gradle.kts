@@ -25,11 +25,19 @@ dependencies {
 	testCompileOnly("org.projectlombok:lombok")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 	testAnnotationProcessor("org.projectlombok:lombok")
-	implementation("org.springframework.boot:spring-boot-starter-data-jpa")
 
 	// AWS S3
 	implementation(platform("software.amazon.awssdk:bom:2.47.3"))
 	implementation("software.amazon.awssdk:s3")
+
+
+	implementation("org.springframework.boot:spring-boot-starter-webmvc")
+	implementation("org.springframework.boot:spring-boot-starter-data-jpa")
+
+	runtimeOnly("org.postgresql:postgresql")
+
+	implementation("org.springframework.boot:spring-boot-starter-flyway")
+	runtimeOnly("org.flywaydb:flyway-database-postgresql")
 }
 
 tasks.withType<Test> {

@@ -7,7 +7,9 @@ import jakarta.persistence.Id;
 import talflix.escapemap.domain.type.*;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Entity
 @Getter
@@ -58,17 +60,116 @@ public class EscapeMap {
     @Column(name = "genre", nullable = false)
     private List<Genre> genres;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Licence licence;
+
     @Column(length = 1000)
     private String sourceUrl;
 
-    private Integer like;
+    @Column(name = "like_count", nullable = false)
+    private Integer likeCount = 0;
 
-    private Integer zzim;
+    @Column(name = "favorite_count", nullable = false)
+    private Integer favoriteCount = 0;
 
-    private Integer download;
+    @Column(name = "download_count", nullable = false)
+    private Integer downloadCount = 0;
 
-    @Column(name = "map_file_key", unique = true)
-    private String mapFileKey;
+//    @Column(name = "map_file_key", unique = true)
+//    private String mapFileKey;
+
+
+
+    public static EscapeMap create(
+            String code,
+            Quality quality,
+            Difficulty difficulty,
+            Playtime playtime,
+            String title,
+            LocalDate releaseDate,
+            Integer players,
+            String creator,
+            Language language,
+            List<Genre> genres,
+            Licence licence,
+            String sourceUrl
+    ) {
+        EscapeMap escapeMap = new EscapeMap();
+
+        escapeMap.code = Objects.requireNonNull(code);
+        escapeMap.quality = Objects.requireNonNull(quality);
+        escapeMap.difficulty = Objects.requireNonNull(difficulty);
+        escapeMap.playtime = Objects.requireNonNull(playtime);
+        escapeMap.title = Objects.requireNonNull(title);
+        escapeMap.releaseDate = releaseDate;
+        escapeMap.players = Objects.requireNonNull(players);
+        escapeMap.creator = Objects.requireNonNull(creator);
+        escapeMap.language = Objects.requireNonNull(language);
+        escapeMap.genres = new ArrayList<>(Objects.requireNonNull(genres));
+        escapeMap.licence = Objects.requireNonNull(licence);
+        escapeMap.sourceUrl = sourceUrl;
+        escapeMap.likeCount = 0;
+        escapeMap.favoriteCount = 0;
+        escapeMap.downloadCount = 0;
+        return escapeMap;
+    }
+
+    public boolean updateMetadata(
+            Quality quality,
+            Difficulty difficulty,
+            Playtime playtime,
+            String title,
+            LocalDate releaseDate,
+            Integer players,
+            String creator,
+            Language language,
+            List<Genre> genres,
+            Licence licence,
+            String sourceUrl
+    ) {
+        Quality newQuality = Objects.requireNonNull(quality);
+        Difficulty newDifficulty = Objects.requireNonNull(difficulty);
+        Playtime newPlaytime = Objects.requireNonNull(playtime);
+        String newTitle = Objects.requireNonNull(title);
+        Integer newPlayers = Objects.requireNonNull(players);
+        String newCreator = Objects.requireNonNull(creator);
+        Language newLanguage = Objects.requireNonNull(language);
+        List<Genre> newGenres = List.copyOf(Objects.requireNonNull(genres));
+        Licence newLicence = Objects.requireNonNull(licence);
+
+        boolean changed = this.quality != newQuality
+                        || this.difficulty != newDifficulty
+                        || this.playtime != newPlaytime
+                        || !Objects.equals(this.title, newTitle)
+                        || !Objects.equals(this.releaseDate, releaseDate)
+                        || !Objects.equals(this.players, newPlayers)
+                        || !Objects.equals(this.creator, newCreator)
+                        || this.language != newLanguage
+                        || !Objects.equals(this.genres, newGenres)
+                        || this.licence != newLicence
+                        || !Objects.equals(this.sourceUrl, sourceUrl);
+
+        if (!changed) {
+            return false;
+        }
+
+        this.quality = newQuality;
+        this.difficulty = newDifficulty;
+        this.playtime = newPlaytime;
+        this.title = newTitle;
+        this.releaseDate = releaseDate;
+        this.players = newPlayers;
+        this.creator = newCreator;
+        this.language = newLanguage;
+        this.licence = newLicence;
+        this.sourceUrl = sourceUrl;
+        this.genres.clear();
+        this.genres.addAll(newGenres);
+
+        return true;
+    }
+
 }
 
 /*

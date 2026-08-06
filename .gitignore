@@ -21,3 +21,6 @@ DerivedData/
 # [Native 빌드 관련 (C++)]
 .externalNativeBuild
 .cxx
+
+# 개인 파일
+strategy.md

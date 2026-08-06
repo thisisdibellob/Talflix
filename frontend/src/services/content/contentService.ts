@@ -13,7 +13,7 @@ type MapDownloadResponse = {
 
 export async function downloadEscapeMap(code: string): Promise<void> {
     const response = await fetch(
-        `${API_BASE_URL}/api/escape-maps/${encodeURIComponent(code)}/download`,
+        `${API_BASE_URL}/api/escape-map/${encodeURIComponent(code)}/download`,
     );
 
     if (!response.ok) {
