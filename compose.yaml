@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: talflix-postgres
+    environment:
+      POSTGRES_DB: talflix
+      POSTGRES_USER: talflix
+      POSTGRES_PASSWORD: talflix-local  # 바꿔야됨
+    ports:
+      - "5432:5432"
+    volumes:
+      - talflix-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U talflix -d talflix"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  talflix-postgres-data:

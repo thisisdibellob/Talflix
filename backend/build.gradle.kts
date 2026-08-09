@@ -29,6 +29,9 @@ dependencies {
 	// AWS S3
 	implementation(platform("software.amazon.awssdk:bom:2.47.3"))
 	implementation("software.amazon.awssdk:s3")
+	implementation("software.amazon.awssdk:rds")
+	implementation("software.amazon.awssdk:signin")
+	implementation("software.amazon.jdbc:aws-advanced-jdbc-wrapper:4.3.0")
 
 
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")

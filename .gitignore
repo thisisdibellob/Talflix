@@ -24,3 +24,6 @@ DerivedData/
 
 # 개인 파일
 strategy.md
+
+# 절대 공개하면 안 되는 정보
+/backend/aws-local.properties
