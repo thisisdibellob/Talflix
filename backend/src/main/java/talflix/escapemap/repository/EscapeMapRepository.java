@@ -1,5 +1,6 @@
 package talflix.escapemap.repository;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -30,5 +31,15 @@ public interface EscapeMapRepository extends JpaRepository<EscapeMap, Long> {
 
     @EntityGraph(attributePaths = "genres")
     List<EscapeMap> findAllByCodeIn(Collection<String> codes);
+
+    @Query("""
+            select escapeMap
+            from EscapeMap escapeMap
+            order by
+                case when escapeMap.releaseDate is null then 1 else 0 end,
+                escapeMap.releaseDate desc,
+                escapeMap.code asc
+            """)
+    List<EscapeMap> findRecentMaps(Pageable pageable);
 
 }

@@ -6,7 +6,7 @@ import talflix.escapemap.domain.type.*;
 import java.time.LocalDate;
 import java.util.List;
 
-public record MapInfoResponse(
+public record DetailMapInfoResponse(
         String code,
         Quality quality,
         Difficulty difficulty,
@@ -18,14 +18,14 @@ public record MapInfoResponse(
         Language language,
         List<Genre> genres,
         String sourceUrl,
-        Licence licence,
         Integer likeCount,
         Integer favoriteCount,
-        Integer downloadCount
+        Integer downloadCount,
+        List<SimpleMapInfo> recommendMaps
 ) {
 
-    public static MapInfoResponse from(EscapeMap escapeMap) {
-        return new MapInfoResponse(
+    public static DetailMapInfoResponse from(EscapeMap escapeMap) {
+        return new DetailMapInfoResponse(
                 escapeMap.getCode(),
                 escapeMap.getQuality(),
                 escapeMap.getDifficulty(),
@@ -37,10 +37,30 @@ public record MapInfoResponse(
                 escapeMap.getLanguage(),
                 List.copyOf(escapeMap.getGenres()),
                 escapeMap.getSourceUrl(),
-                escapeMap.getLicence(),
                 escapeMap.getLikeCount(),
                 escapeMap.getFavoriteCount(),
-                escapeMap.getDownloadCount()
+                escapeMap.getDownloadCount(),
+                null
+        );
+    }
+
+    public static DetailMapInfoResponse from(EscapeMap escapeMap, List<SimpleMapInfo> recommendMaps) {
+        return new DetailMapInfoResponse(
+                escapeMap.getCode(),
+                escapeMap.getQuality(),
+                escapeMap.getDifficulty(),
+                escapeMap.getPlaytime(),
+                escapeMap.getTitle(),
+                escapeMap.getReleaseDate(),
+                escapeMap.getPlayers(),
+                escapeMap.getCreator(),
+                escapeMap.getLanguage(),
+                List.copyOf(escapeMap.getGenres()),
+                escapeMap.getSourceUrl(),
+                escapeMap.getLikeCount(),
+                escapeMap.getFavoriteCount(),
+                escapeMap.getDownloadCount(),
+                recommendMaps
         );
     }
 }

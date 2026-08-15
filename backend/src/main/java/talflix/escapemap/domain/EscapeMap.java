@@ -60,12 +60,16 @@ public class EscapeMap {
     @Column(name = "genre", nullable = false)
     private List<Genre> genres;
 
+    @Column(length = 1000)
+    private String sourceUrl;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Source source;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Licence licence;
-
-    @Column(length = 1000)
-    private String sourceUrl;
 
     @Column(name = "like_count", nullable = false)
     private Integer likeCount = 0;

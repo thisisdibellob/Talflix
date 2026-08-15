@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import talflix.escapemap.dto.MapDownloadResponse;
-import talflix.escapemap.dto.MapInfoResponse;
+import talflix.escapemap.dto.DetailMapInfoResponse;
 import talflix.escapemap.service.EscapeMapService;
 import talflix.escapemap.service.MapDownloadService;
 
@@ -23,12 +23,12 @@ public class EscapeMapController {
     private final MapDownloadService mapDownloadService;
 
     @GetMapping
-    public List<MapInfoResponse> infos() {
+    public List<DetailMapInfoResponse> infos() {
         return escapeMapService.getAllMapsInfo();
     }
 
     @GetMapping("/{code}")
-    public MapInfoResponse info(@PathVariable String code) {
+    public DetailMapInfoResponse info(@PathVariable String code) {
         return escapeMapService.getMapInfo(code);
     }
 
