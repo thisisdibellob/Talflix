@@ -64,7 +64,7 @@ public class EscapeMap {
     private String sourceUrl;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column
     private Source source;
 
     @Enumerated(EnumType.STRING)
@@ -97,6 +97,7 @@ public class EscapeMap {
             Language language,
             List<Genre> genres,
             Licence licence,
+            Source source,
             String sourceUrl
     ) {
         EscapeMap escapeMap = new EscapeMap();
@@ -112,6 +113,7 @@ public class EscapeMap {
         escapeMap.language = Objects.requireNonNull(language);
         escapeMap.genres = new ArrayList<>(Objects.requireNonNull(genres));
         escapeMap.licence = Objects.requireNonNull(licence);
+        escapeMap.source = source;
         escapeMap.sourceUrl = sourceUrl;
         escapeMap.likeCount = 0;
         escapeMap.favoriteCount = 0;
@@ -130,6 +132,7 @@ public class EscapeMap {
             Language language,
             List<Genre> genres,
             Licence licence,
+            Source source,
             String sourceUrl
     ) {
         Quality newQuality = Objects.requireNonNull(quality);
@@ -141,6 +144,7 @@ public class EscapeMap {
         Language newLanguage = Objects.requireNonNull(language);
         List<Genre> newGenres = List.copyOf(Objects.requireNonNull(genres));
         Licence newLicence = Objects.requireNonNull(licence);
+        Source newSource = source;
 
         boolean changed = this.quality != newQuality
                         || this.difficulty != newDifficulty
@@ -152,6 +156,7 @@ public class EscapeMap {
                         || this.language != newLanguage
                         || !Objects.equals(this.genres, newGenres)
                         || this.licence != newLicence
+                        || this.source != newSource
                         || !Objects.equals(this.sourceUrl, sourceUrl);
 
         if (!changed) {
@@ -167,6 +172,7 @@ public class EscapeMap {
         this.creator = newCreator;
         this.language = newLanguage;
         this.licence = newLicence;
+        this.source = newSource;
         this.sourceUrl = sourceUrl;
         this.genres.clear();
         this.genres.addAll(newGenres);

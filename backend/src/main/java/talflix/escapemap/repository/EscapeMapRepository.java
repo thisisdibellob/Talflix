@@ -42,4 +42,6 @@ public interface EscapeMapRepository extends JpaRepository<EscapeMap, Long> {
             """)
     List<EscapeMap> findRecentMaps(Pageable pageable);
 
+    List<EscapeMap> findByCodeStartingWith(String codePrefix);
+
 }

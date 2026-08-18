@@ -3,60 +3,67 @@ package talflix.home.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import talflix.escapemap.domain.EscapeMap;
 import talflix.escapemap.domain.type.*;
 import talflix.escapemap.dto.SimpleMapInfo;
 import talflix.escapemap.repository.EscapeMapRepository;
-import talflix.escapemap.service.EscapeMapService;
-import talflix.home.dto.HomeMapsResponse;
+import talflix.home.dto.CategoryInfo;
+import talflix.home.dto.HomeResponse;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class HomeService {
 
-    EscapeMapRepository escapeMapRepository;
+    private final EscapeMapRepository escapeMapRepository;
 
     private static final int COUNT_PER_CATEGORY = 20;
 
-    public List<HomeMapsResponse> getHomeMaps() {
 
-        List<HomeMapsResponse> response = new ArrayList<>();
+    public HomeResponse getHomeMaps() {
 
         // 레디스에 있는지 검사해줭
 
-//        response.add(getRecommendCategory());
-        response.add(getRecentCategory());
-        response.add(getStoryCategory());
-        response.add(getJumpCategory());
-//        response.add(getOriginalCategory());
-        response.add(getLittleTimeCategory());
-        response.add(getHardCategory());
-        response.add(getLargeScalCategory());
-        response.add(getForeignCategory());
-        response.add(getPuzzleCategory());
-        response.add(getQualityCategory());
-        response.add(getActionCategory());
-        response.add(getDropperCategory());
-        response.add(getHorrorCategory());
-        response.add(getForOnePersonCategory());
-        response.add(getAdventureCategory());
-        response.add(getMasterPieceCategory());
-        response.add(getForeignJumpCategory());
+        List<CategoryInfo> categoryInfos = new ArrayList<>();
 
-        return response;
+//        categoryInfos.add(getRecommendCategory());
+        categoryInfos.add(getRecentCategory());
+        categoryInfos.add(getStoryCategory());
+        categoryInfos.add(getJumpCategory());
+        categoryInfos.add(getOriginalCategory());
+        categoryInfos.add(getLittleTimeCategory());
+        categoryInfos.add(getHardCategory());
+        categoryInfos.add(getLargeScalCategory());
+        categoryInfos.add(getForeignCategory());
+        categoryInfos.add(getPuzzleCategory());
+        categoryInfos.add(getQualityCategory());
+        categoryInfos.add(getActionCategory());
+        categoryInfos.add(getDropperCategory());
+        categoryInfos.add(getHorrorCategory());
+        categoryInfos.add(getForOnePersonCategory());
+        categoryInfos.add(getAdventureCategory());
+        categoryInfos.add(getMasterPieceCategory());
+        categoryInfos.add(getForeignJumpCategory());
+
+        return new HomeResponse(categoryInfos);
     }
 
-//    private HomeMapsResponse getRecommendCategory() {}
+//    private CategoryInfo getRecommendCategory() {}
 
-//    private HomeMapsResponse getOriginalCategory() {}
+    private CategoryInfo getOriginalCategory() {
 
-    private HomeMapsResponse getRecentCategory() {
+        List<SimpleMapInfo> simpleMapsInfo = escapeMapRepository
+                .findByCodeStartingWith("901")
+                .stream()
+                .map(SimpleMapInfo::from)
+                .toList();
+
+        return new CategoryInfo("탈플릭스 오리지널 작품", simpleMapsInfo);
+    }
+
+    private CategoryInfo getRecentCategory() {
 
         List<SimpleMapInfo> simpleMapsInfo = escapeMapRepository
                 .findRecentMaps(PageRequest.of(0, COUNT_PER_CATEGORY))
@@ -64,129 +71,129 @@ public class HomeService {
                 .map(SimpleMapInfo::from)
                 .toList();
 
-        return new HomeMapsResponse("최신작", simpleMapsInfo);
+        return new CategoryInfo("최신작", simpleMapsInfo);
     }
 
-    private HomeMapsResponse getStoryCategory() {
+    private CategoryInfo getStoryCategory() {
 
         List<SimpleMapInfo> selected = getCategoryFromGenre(Genre.STORY);
 
-        return new HomeMapsResponse("스토리 탈출맵", selected);
+        return new CategoryInfo("스토리 탈출맵", selected);
     }
 
-    private HomeMapsResponse getJumpCategory() {
+    private CategoryInfo getJumpCategory() {
 
         List<SimpleMapInfo> selected = getCategoryFromGenre(Genre.JUMP);
 
-        return new HomeMapsResponse("점프맵 마니아를 위한 탈출맵", selected);
+        return new CategoryInfo("점프맵 마니아를 위한 탈출맵", selected);
     }
 
-    private HomeMapsResponse getLittleTimeCategory() {
+    private CategoryInfo getLittleTimeCategory() {
 
         List<SimpleMapInfo> simpleMapsInfo = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getPlaytime() == Playtime.TIME_5M)
                 .map(SimpleMapInfo::from)
                 .toList();
 
-        return new HomeMapsResponse("빠르게 끝낼 수 있는 간단한 탈출맵", shuffled(simpleMapsInfo));
+        return new CategoryInfo("빠르게 끝낼 수 있는 간단한 탈출맵", shuffled(simpleMapsInfo));
     }
 
-    private HomeMapsResponse getHardCategory() {
+    private CategoryInfo getHardCategory() {
 
         List<SimpleMapInfo> simpleMapsInfo = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getDifficulty() == Difficulty.HARD)
                 .map(SimpleMapInfo::from)
                 .toList();
 
-        return new HomeMapsResponse("난이도 최상 탈출맵", shuffled(simpleMapsInfo));
+        return new CategoryInfo("난이도 최상 탈출맵", shuffled(simpleMapsInfo));
     }
 
-    private HomeMapsResponse getLargeScalCategory() {
+    private CategoryInfo getLargeScalCategory() {
 
         List<SimpleMapInfo> simpleMapsInfo = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getPlaytime().compareTo(Playtime.TIME_1H) >= 0)
                 .map(SimpleMapInfo::from)
                 .toList();
 
-        return new HomeMapsResponse("대규모 탈출맵", shuffled(simpleMapsInfo));
+        return new CategoryInfo("대규모 탈출맵", shuffled(simpleMapsInfo));
     }
 
-    private HomeMapsResponse getForeignCategory() {
+    private CategoryInfo getForeignCategory() {
 
         List<SimpleMapInfo> simpleMapsInfo = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getLanguage() != Language.KOREA)
                 .map(SimpleMapInfo::from)
                 .toList();
 
-        return new HomeMapsResponse("해외 탈출맵", shuffled(simpleMapsInfo));
+        return new CategoryInfo("해외 탈출맵", shuffled(simpleMapsInfo));
     }
 
-    private HomeMapsResponse getPuzzleCategory() {
+    private CategoryInfo getPuzzleCategory() {
 
         List<SimpleMapInfo> selected = getCategoryFromGenre(Genre.PUZZLE);
 
-        return new HomeMapsResponse("퍼즐 탈출맵", selected);
+        return new CategoryInfo("퍼즐 탈출맵", selected);
     }
 
-    private HomeMapsResponse getQualityCategory() {
+    private CategoryInfo getQualityCategory() {
 
         List<SimpleMapInfo> simpleMapsInfo = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getQuality().compareTo(Quality.GOOD) >= 0)
                 .map(SimpleMapInfo::from)
                 .toList();
 
-        return new HomeMapsResponse("퀄리티가 보장된 탈출맵", shuffled(simpleMapsInfo));
+        return new CategoryInfo("퀄리티가 보장된 탈출맵", shuffled(simpleMapsInfo));
     }
 
-    private HomeMapsResponse getActionCategory() {
+    private CategoryInfo getActionCategory() {
 
         List<SimpleMapInfo> selected = getCategoryFromGenre(Genre.ACTION);
 
-        return new HomeMapsResponse("액션 탈출맵", selected);
+        return new CategoryInfo("액션 탈출맵", selected);
     }
 
-    private HomeMapsResponse getDropperCategory() {
+    private CategoryInfo getDropperCategory() {
 
         List<SimpleMapInfo> selected = getCategoryFromGenre(Genre.DROPPER);
 
-        return new HomeMapsResponse("드로퍼 탈출맵", selected);
+        return new CategoryInfo("드로퍼 탈출맵", selected);
     }
 
-    private HomeMapsResponse getHorrorCategory() {
+    private CategoryInfo getHorrorCategory() {
 
         List<SimpleMapInfo> selected = getCategoryFromGenre(Genre.HORROR);
 
-        return new HomeMapsResponse("공포 탈출맵", selected);
+        return new CategoryInfo("공포 탈출맵", selected);
     }
 
-    private HomeMapsResponse getForOnePersonCategory() {
+    private CategoryInfo getForOnePersonCategory() {
 
         List<SimpleMapInfo> simpleMapsInfo = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getPlayers() == 1)
                 .map(SimpleMapInfo::from)
                 .toList();
 
-        return new HomeMapsResponse("최고의 몰입을 선사하는 1인용 탈출맵", shuffled(simpleMapsInfo));
+        return new CategoryInfo("최고의 몰입을 선사하는 1인용 탈출맵", shuffled(simpleMapsInfo));
     }
 
-    private HomeMapsResponse getAdventureCategory() {
+    private CategoryInfo getAdventureCategory() {
 
         List<SimpleMapInfo> selected = getCategoryFromGenre(Genre.ADVENTURE);
 
-        return new HomeMapsResponse("어드벤쳐 탈출맵", selected);
+        return new CategoryInfo("어드벤쳐 탈출맵", selected);
     }
 
-    private HomeMapsResponse getMasterPieceCategory() {
+    private CategoryInfo getMasterPieceCategory() {
 
         List<SimpleMapInfo> simpleMapsInfo = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getQuality() == Quality.MASTERPIECE)
                 .map(SimpleMapInfo::from)
                 .toList();
 
-        return new HomeMapsResponse("세기의 명작 탈출맵", shuffled(simpleMapsInfo));
+        return new CategoryInfo("세기의 명작 탈출맵", shuffled(simpleMapsInfo));
     }
 
-    private HomeMapsResponse getForeignJumpCategory() {
+    private CategoryInfo getForeignJumpCategory() {
 
         List<SimpleMapInfo> simpleMapsInfo = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getLanguage() != Language.KOREA)
@@ -194,7 +201,7 @@ public class HomeService {
                 .map(SimpleMapInfo::from)
                 .toList();
 
-        return new HomeMapsResponse("세기의 명작 탈출맵", shuffled(simpleMapsInfo));
+        return new CategoryInfo("세기의 명작 탈출맵", shuffled(simpleMapsInfo));
     }
 
     private List<SimpleMapInfo> getCategoryFromGenre(Genre genre) {

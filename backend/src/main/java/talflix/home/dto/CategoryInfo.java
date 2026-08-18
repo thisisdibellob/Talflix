@@ -4,7 +4,7 @@ import talflix.escapemap.dto.SimpleMapInfo;
 
 import java.util.List;
 
-public record HomeMapsResponse (
+public record CategoryInfo(
         String category,
         List<SimpleMapInfo> maps
 ) {

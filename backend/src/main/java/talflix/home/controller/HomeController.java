@@ -4,7 +4,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import talflix.home.dto.HomeMapsResponse;
+import talflix.home.dto.CategoryInfo;
+import talflix.home.dto.HomeResponse;
 import talflix.home.service.HomeService;
 
 import java.util.List;
@@ -14,10 +15,10 @@ import java.util.List;
 @RequestMapping("/api/home")
 public class HomeController {
 
-    HomeService homeService;
+    private final HomeService homeService;
 
     @GetMapping
-    public List<HomeMapsResponse> getHomeInfo() {
+    public HomeResponse getHomeInfo() {
         return homeService.getHomeMaps();
     }
 }

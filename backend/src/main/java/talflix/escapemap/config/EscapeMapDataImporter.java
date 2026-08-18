@@ -13,6 +13,7 @@ import talflix.escapemap.domain.type.Difficulty;
 import talflix.escapemap.domain.type.Genre;
 import talflix.escapemap.domain.type.Language;
 import talflix.escapemap.domain.type.Licence;
+import talflix.escapemap.domain.type.Source;
 import talflix.escapemap.domain.type.Playtime;
 import talflix.escapemap.domain.type.Quality;
 import talflix.escapemap.repository.EscapeMapRepository;
@@ -141,7 +142,8 @@ public class EscapeMapDataImporter implements ApplicationRunner {
             String creator,
             Language language,
             List<Genre> genres,
-            String sourceUrl
+            String sourceUrl,
+            Source source
     ) {
 
         private EscapeMap toEntity() {
@@ -157,6 +159,7 @@ public class EscapeMapDataImporter implements ApplicationRunner {
                     language,
                     genres,
                     Licence.BLANK,
+                    source,
                     sourceUrl
             );
         }
@@ -173,6 +176,7 @@ public class EscapeMapDataImporter implements ApplicationRunner {
                     language,
                     genres,
                     Licence.BLANK,
+                    source,
                     sourceUrl
             );
         }
