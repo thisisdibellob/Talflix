@@ -21,7 +21,7 @@ public class RecommendService {
 
     public List<SimpleMapInfo> getRecommendMaps(EscapeMap escapeMap) {
 
-        Genre primaryGenre = escapeMap.getGenres().getFirst();
+        Genre primaryGenre = escapeMap.getGenres().get(0);
 
         List<EscapeMap> candidates = escapeMapRepository.findAll().stream()
                 .filter(map -> !map.getCode().equals(escapeMap.getCode())) // 현재 작품 제외

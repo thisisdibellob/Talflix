@@ -9,7 +9,7 @@ version = "0.0.1-SNAPSHOT"
 
 java {
 	toolchain {
-		languageVersion = JavaLanguageVersion.of(25)
+		languageVersion = JavaLanguageVersion.of(17)
 	}
 }
 
@@ -33,6 +33,7 @@ dependencies {
 	implementation("software.amazon.awssdk:signin")
 	implementation("software.amazon.jdbc:aws-advanced-jdbc-wrapper:4.3.0")
 
+	implementation("org.springframework.boot:spring-boot-starter-jackson")
 
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
 	implementation("org.springframework.boot:spring-boot-starter-data-jpa")
@@ -41,6 +42,9 @@ dependencies {
 
 	implementation("org.springframework.boot:spring-boot-starter-flyway")
 	runtimeOnly("org.flywaydb:flyway-database-postgresql")
+
+	// 레디스 Valkey
+	implementation ("org.springframework.boot:spring-boot-starter-data-redis")
 }
 
 tasks.withType<Test> {

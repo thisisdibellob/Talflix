@@ -18,13 +18,26 @@ import java.util.List;
 public class HomeService {
 
     private final EscapeMapRepository escapeMapRepository;
+    private final HomeMapCacheService homeMapCacheService;
 
     private static final int COUNT_PER_CATEGORY = 20;
 
 
     public HomeResponse getHomeMaps() {
+        return homeMapCacheService.getHomeResponse()
+                .orElseGet(() -> {
+                    HomeResponse homeResponse = generateHomeResponse();
+                    homeMapCacheService.saveHomeResponse(homeResponse);
+                    return homeResponse;
+                });
+    }
 
-        // 레디스에 있는지 검사해줭
+    public void refreshHomeCache() {
+        HomeResponse homeResponse = generateHomeResponse();
+        homeMapCacheService.saveHomeResponse(homeResponse);
+    }
+
+    private HomeResponse generateHomeResponse() {
 
         List<CategoryInfo> categoryInfos = new ArrayList<>();
 
