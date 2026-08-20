@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   FlatList,
   Image,
@@ -18,8 +19,11 @@ import { ContentCard } from '../../components/ContentCard';
 import { LegacyIcon, type LegacyIconName } from '../../components/LegacyIcon';
 import { colors } from '../../constants/theme';
 import { contentByCode } from '../../data/contents.generated';
-import { getContentImages, getImageAsset } from '../../data/images.generated';
-import { downloadEscapeMap } from '../../services/content/contentService';
+import { getImageAsset } from '../../data/images.generated';
+import {
+  downloadEscapeMap,
+  getEscapeMapImageUrls,
+} from '../../services/content/contentService';
 import type { RootStackParamList } from '../../types/content';
 import {
   formatGenres,
@@ -105,12 +109,50 @@ export function ContentDetailScreen({ navigation, route }: Props) {
   const content = code ? contentByCode.get(code) : undefined;
   const { width } = useWindowDimensions();
   const { favorites, likes, toggleFavorite, toggleLike } = useAppState();
-  const images = content ? getContentImages(content.code) : [];
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
+  const [imagesLoading, setImagesLoading] = useState(true);
+  const [imagesFailed, setImagesFailed] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const recommendations = useMemo(
     () => (content ? recommendationsFor(content) : []),
     [content],
   );
+
+  useEffect(() => {
+    if (!content) {
+      setImageUrls([]);
+      setImagesLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+
+    setImageUrls([]);
+    setActiveImageIndex(0);
+    setImagesLoading(true);
+    setImagesFailed(false);
+
+    getEscapeMapImageUrls(content.code)
+      .then(urls => {
+        if (!cancelled) {
+          setImageUrls(urls);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setImagesFailed(true);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setImagesLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [content]);
 
   if (!content) {
     return (
@@ -151,33 +193,55 @@ export function ContentDetailScreen({ navigation, route }: Props) {
       showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.content}
     >
-      <FlatList
-        horizontal
-        pagingEnabled
-        data={images}
-        keyExtractor={(_, index) => String(index)}
-        showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={({ nativeEvent }) => {
-          const pageWidth = nativeEvent.layoutMeasurement.width;
-          if (pageWidth > 0) {
-            const nextIndex = Math.round(
-              nativeEvent.contentOffset.x / pageWidth,
-            );
-            setActiveImageIndex(
-              Math.max(0, Math.min(nextIndex, images.length - 1)),
-            );
-          }
-        }}
-        renderItem={({ item }) => (
-          <Image
-            source={item}
-            style={{ width, aspectRatio: 16 / 9 }}
-            resizeMode="cover"
-          />
-        )}
-      />
+      {imagesLoading || imagesFailed ? (
+        <View style={[styles.imagePlaceholder, { width }]}>
+          {imagesLoading ? (
+            <ActivityIndicator color={colors.point} />
+          ) : (
+            <Text style={styles.imageErrorText}>
+              이미지를 불러올 수 없습니다.
+            </Text>
+          )}
+        </View>
+      ) : (
+        <FlatList
+          horizontal
+          pagingEnabled
+          data={imageUrls}
+          initialNumToRender={2}
+          maxToRenderPerBatch={1}
+          windowSize={3}
+          keyExtractor={item => item}
+          showsHorizontalScrollIndicator={false}
+          onMomentumScrollEnd={({ nativeEvent }) => {
+            const pageWidth = nativeEvent.layoutMeasurement.width;
+            if (pageWidth > 0) {
+              const nextIndex = Math.max(
+                0,
+                Math.min(
+                  Math.round(nativeEvent.contentOffset.x / pageWidth),
+                  imageUrls.length - 1,
+                ),
+              );
+              setActiveImageIndex(nextIndex);
+
+              const nextImageUrl = imageUrls[nextIndex + 1];
+              if (nextImageUrl) {
+                Image.prefetch(nextImageUrl).catch(() => undefined);
+              }
+            }
+          }}
+          renderItem={({ item }) => (
+            <Image
+              source={{ uri: item }}
+              style={{ width, aspectRatio: 16 / 9 }}
+              resizeMode="cover"
+            />
+          )}
+        />
+      )}
       <View style={styles.dots}>
-        {images.map((_, index) => (
+        {imageUrls.map((_, index) => (
           <View
             key={index}
             style={[
@@ -315,6 +379,13 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: 80 },
   missing: { color: colors.text, textAlign: 'center', marginTop: 100 },
+  imagePlaceholder: {
+    aspectRatio: 16 / 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+  },
+  imageErrorText: { color: colors.secondaryText, fontSize: 13 },
   dots: {
     height: 30,
     flexDirection: 'row',

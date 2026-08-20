@@ -18,6 +18,7 @@ public class EscapeMapService {
 
     private final EscapeMapRepository escapeMapRepository;
     private final RecommendService recommendService;
+    private final MapImageService mapImageService;
 
     public List<DetailMapInfoResponse> getAllMapsInfo() {
         return escapeMapRepository.findAll()
@@ -32,7 +33,8 @@ public class EscapeMapService {
                 .orElseThrow(() -> new EscapeMapNotFoundException(code));
 
         List<SimpleMapInfo> recommendMaps = recommendService.getRecommendMaps(findMap);
+        List<String> imageUrls = mapImageService.createImageUrls(findMap.getCode());
 
-        return DetailMapInfoResponse.from(findMap, recommendMaps);
+        return DetailMapInfoResponse.from(findMap, recommendMaps, imageUrls);
     }
 }

@@ -10,6 +10,28 @@ type MapDownloadResponse = {
     expiresAt: string;
 };
 
+type MapDetailResponse = {
+    imageUrls: string[];
+};
+
+export async function getEscapeMapImageUrls(code: string): Promise<string[]> {
+    const response = await fetch(
+        `${API_BASE_URL}/api/escape-map/${encodeURIComponent(code)}`,
+    );
+
+    if (!response.ok) {
+        throw new Error(`맵 상세 API 오류: ${response.status}`);
+    }
+
+    const data: MapDetailResponse = await response.json();
+
+    if (!Array.isArray(data.imageUrls) || data.imageUrls.length === 0) {
+        throw new Error('맵 이미지 URL이 없습니다.');
+    }
+
+    return data.imageUrls;
+}
+
 export async function downloadEscapeMap(code: string): Promise<void> {
     const response = await fetch(
         `${API_BASE_URL}/api/escape-map/${encodeURIComponent(code)}/download`,

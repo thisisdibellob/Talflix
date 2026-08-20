@@ -21,7 +21,8 @@ public record DetailMapInfoResponse(
         Integer likeCount,
         Integer favoriteCount,
         Integer downloadCount,
-        List<SimpleMapInfo> recommendMaps
+        List<SimpleMapInfo> recommendMaps,
+        List<String> imageUrls
 ) {
 
     public static DetailMapInfoResponse from(EscapeMap escapeMap) {
@@ -40,11 +41,16 @@ public record DetailMapInfoResponse(
                 escapeMap.getLikeCount(),
                 escapeMap.getFavoriteCount(),
                 escapeMap.getDownloadCount(),
-                null
+                null,
+                List.of()
         );
     }
 
-    public static DetailMapInfoResponse from(EscapeMap escapeMap, List<SimpleMapInfo> recommendMaps) {
+    public static DetailMapInfoResponse from(
+            EscapeMap escapeMap,
+            List<SimpleMapInfo> recommendMaps,
+            List<String> imageUrls
+    ) {
         return new DetailMapInfoResponse(
                 escapeMap.getCode(),
                 escapeMap.getQuality(),
@@ -60,7 +66,8 @@ public record DetailMapInfoResponse(
                 escapeMap.getLikeCount(),
                 escapeMap.getFavoriteCount(),
                 escapeMap.getDownloadCount(),
-                recommendMaps
+                List.copyOf(recommendMaps),
+                List.copyOf(imageUrls)
         );
     }
 }
