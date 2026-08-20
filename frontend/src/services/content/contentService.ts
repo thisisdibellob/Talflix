@@ -1,9 +1,8 @@
-import {Linking, Platform} from 'react-native';
+import {Platform} from 'react-native';
+import {downloadFile} from '../download/downloadService';
 
 const API_BASE_URL =
-    Platform.OS === 'android'
-        ? 'http://10.0.2.2:8080'
-        : 'http://localhost:8080';
+  Platform.OS === 'android' ? 'http://localhost:8080' : 'http://localhost:8080';
 
 type MapDownloadResponse = {
     fileName: string;
@@ -22,11 +21,5 @@ export async function downloadEscapeMap(code: string): Promise<void> {
 
     const data: MapDownloadResponse = await response.json();
 
-    const supported = await Linking.canOpenURL(data.downloadUrl);
-
-    if (!supported) {
-        throw new Error('다운로드 URL을 열 수 없습니다.');
-    }
-
-    await Linking.openURL(data.downloadUrl);  // Android DownloadManager 같은 네이티브 다운로드 기능을 연결하는 것이 좋다
+    await downloadFile(data.downloadUrl, data.fileName);
 }

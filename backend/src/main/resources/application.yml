@@ -1,3 +1,4 @@
+# 레디스 설정
 spring:
   data:
     redis:
