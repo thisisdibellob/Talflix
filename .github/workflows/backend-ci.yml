@@ -76,3 +76,5 @@ jobs:
           DB_PASSWORD: talflix-local
           REDIS_HOST: localhost
           REDIS_PORT: "6379"
+          TALFLIX_STORAGE_BUCKET: talflix-ci-test
+          TALFLIX_STORAGE_REGION: ap-northeast-2
