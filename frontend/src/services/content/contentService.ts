@@ -1,8 +1,9 @@
-import {Platform} from 'react-native';
+// import {Platform} from 'react-native';
 import {downloadFile} from '../download/downloadService';
 
-const API_BASE_URL =
-  Platform.OS === 'android' ? 'http://localhost:8080' : 'http://localhost:8080';
+// const API_BASE_URL =
+//   Platform.OS === 'android' ? 'http://localhost:8080' : 'http://localhost:8080';
+const API_BASE_URL = 'https://api.talflix.com';
 
 type MapDownloadResponse = {
     fileName: string;

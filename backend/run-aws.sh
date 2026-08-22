@@ -18,4 +18,4 @@ if ! aws sts get-caller-identity \
       --region "$AWS_REGION"
 fi
 
-exec ./gradlew bootRun
+exec ./gradlew bootRun --args="--spring.datasource.hikari.data-source-properties.awsProfile=${AWS_PROFILE} --spring.datasource.hikari.data-source-properties.allowAwsLoginSession=true"

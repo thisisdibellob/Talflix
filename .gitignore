@@ -3,6 +3,7 @@
 /*/build
 *.apk
 *.aab
+/frontend/android/app/release/
 
 # [안드로이드 스튜디오 설정 파일] - 이 폴더 전체를 무시하는 게 가장 속 편합니다.
 .idea/
