@@ -19,7 +19,7 @@ public class EscapeMapController {
     private final EscapeMapService escapeMapService;
     private final MapDownloadService mapDownloadService;
 
-    @GetMapping
+    //@GetMapping
     public List<DetailMapInfoResponse> infos() {
         return escapeMapService.getAllMapsInfo();
     }

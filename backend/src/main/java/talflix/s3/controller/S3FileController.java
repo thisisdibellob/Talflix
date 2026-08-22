@@ -21,17 +21,17 @@ public class S3FileController {
 
     private final S3PresignService s3PresignService;
 
-    @PostMapping("/presign-upload")
+    //@PostMapping("/presign-upload")
     public PresignUploadResponse presignUpload(@RequestBody PresignUploadRequest request) {
         return s3PresignService.createUploadUrl(request);
     }
 
-    @PostMapping("/presign-download")
+    //@PostMapping("/presign-download")
     public PresignDownloadResponse presignDownload(@RequestBody PresignDownloadRequest request) {
         return s3PresignService.createDownloadUrl(request);
     }
 
-    @ExceptionHandler(IllegalArgumentException.class)
+    //@ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<String> handleBadRequest(IllegalArgumentException e) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(e.getMessage());
