@@ -5,10 +5,12 @@ on:
     paths:
       - "backend/**"
       - ".github/workflows/backend-ci.yml"
+      - ".github/workflows/backend-cd.yml"
   pull_request:
     paths:
       - "backend/**"
       - ".github/workflows/backend-ci.yml"
+      - ".github/workflows/backend-cd.yml"
   workflow_dispatch:
 
 permissions:
@@ -68,6 +70,9 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x gradlew
 
+      - name: Validate deployment script syntax
+        run: bash -n deploy/deploy-talflix.sh
+
       - name: Run tests and build executable JAR
         run: ./gradlew clean test bootJar --no-daemon
         env:
@@ -76,3 +81,5 @@ jobs:
           DB_PASSWORD: talflix-local
           REDIS_HOST: localhost
           REDIS_PORT: "6379"
+          TALFLIX_STORAGE_BUCKET: talflix-ci-test
+          TALFLIX_STORAGE_REGION: ap-northeast-2
