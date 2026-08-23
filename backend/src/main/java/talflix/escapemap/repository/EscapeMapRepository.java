@@ -1,0 +1,47 @@
+package talflix.escapemap.repository;
+
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+import talflix.escapemap.domain.EscapeMap;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+@Repository
+public interface EscapeMapRepository extends JpaRepository<EscapeMap, Long> {
+
+    Optional<EscapeMap> findByCode(String code);
+
+    @Override
+    @EntityGraph(attributePaths = "genres")
+    List<EscapeMap> findAll();
+
+    @Query("""
+            select escapeMap.code
+            from EscapeMap escapeMap
+            where escapeMap.code in :codes
+            """)
+    Set<String> findExistingCodes(@Param("codes") Collection<String> codes);
+
+    @EntityGraph(attributePaths = "genres")
+    List<EscapeMap> findAllByCodeIn(Collection<String> codes);
+
+    @Query("""
+            select escapeMap
+            from EscapeMap escapeMap
+            order by
+                case when escapeMap.releaseDate is null then 1 else 0 end,
+                escapeMap.releaseDate desc,
+                escapeMap.code asc
+            """)
+    List<EscapeMap> findRecentMaps(Pageable pageable);
+
+    List<EscapeMap> findByCodeStartingWith(String codePrefix);
+
+}

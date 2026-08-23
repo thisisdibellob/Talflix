@@ -1,0 +1,28 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+export const storageKeys = {
+  favorites: 'zzimList_key',
+  likes: 'likeList_key',
+  userLikes: 'userlike_key',
+  profileImage: 'profile_img',
+  profileName: 'profile_name',
+} as const;
+
+export async function loadNumberList(key: string): Promise<number[]> {
+  const value = await AsyncStorage.getItem(key);
+  if (!value) {
+    return [];
+  }
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is number => typeof item === 'number')
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function saveNumberList(key: string, value: number[]) {
+  await AsyncStorage.setItem(key, JSON.stringify(value));
+}
