@@ -68,6 +68,9 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x gradlew
 
+      - name: Validate deployment script syntax
+        run: bash -n deploy/deploy-talflix.sh
+
       - name: Run tests and build executable JAR
         run: ./gradlew clean test bootJar --no-daemon
         env:
