@@ -12,6 +12,8 @@ import {
   saveNumberList,
   storageKeys,
 } from '../services/storage/preferences';
+import * as memberService from '../services/member/memberService';
+import type { Member } from '../services/member/memberService';
 
 type AppStateValue = {
   ready: boolean;
@@ -20,10 +22,15 @@ type AppStateValue = {
   userLikes: number[];
   profileImage: number;
   profileName: string;
+  member: Member | null;
   toggleFavorite: (code: number) => void;
   toggleLike: (code: number) => void;
   recordDownloadPreference: (genres: string) => void;
   updateProfile: (image: number, name: string) => void;
+  signup: (email: string, password: string, name: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
+  withdraw: () => Promise<void>;
 };
 
 const AppStateContext = createContext<AppStateValue | null>(null);
@@ -36,6 +43,8 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
   const [userLikes, setUserLikes] = useState<number[]>(emptyUserLikes);
   const [profileImage, setProfileImage] = useState(0);
   const [profileName, setProfileName] = useState('유저1730501');
+  const [member, setMember] = useState<Member | null>(null);
+  const [authToken, setAuthToken] = useState<string | null>(null);
 
   useEffect(() => {
     Promise.all([
@@ -44,8 +53,9 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
       loadNumberList(storageKeys.userLikes),
       AsyncStorage.getItem(storageKeys.profileImage),
       AsyncStorage.getItem(storageKeys.profileName),
+      AsyncStorage.getItem(storageKeys.authToken),
     ]).then(
-      ([savedFavorites, savedLikes, savedUserLikes, savedImage, savedName]) => {
+      async ([savedFavorites, savedLikes, savedUserLikes, savedImage, savedName, savedToken]) => {
         setFavorites(savedFavorites);
         setLikes(savedLikes);
         setUserLikes(
@@ -53,6 +63,15 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
         );
         setProfileImage(Number(savedImage ?? 0));
         setProfileName(savedName || '유저1730501');
+        if (savedToken) {
+          try {
+            const restoredMember = await memberService.getMe(savedToken);
+            setAuthToken(savedToken);
+            setMember(restoredMember);
+          } catch {
+            await AsyncStorage.removeItem(storageKeys.authToken);
+          }
+        }
         setReady(true);
       },
     );
@@ -94,6 +113,56 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
     ]);
   }, []);
 
+  const saveAuth = useCallback(async (result: memberService.AuthResult) => {
+    setAuthToken(result.accessToken);
+    setMember(result.member);
+    setProfileName(result.member.name);
+    await Promise.all([
+      AsyncStorage.setItem(storageKeys.authToken, result.accessToken),
+      AsyncStorage.setItem(storageKeys.profileName, result.member.name),
+    ]);
+  }, []);
+
+  const signup = useCallback(
+    async (email: string, password: string, name: string) => {
+      await saveAuth(await memberService.signup(email, password, name));
+    },
+    [saveAuth],
+  );
+
+  const login = useCallback(
+    async (email: string, password: string) => {
+      await saveAuth(await memberService.login(email, password));
+    },
+    [saveAuth],
+  );
+
+  const clearAuth = useCallback(async () => {
+    setAuthToken(null);
+    setMember(null);
+    await AsyncStorage.removeItem(storageKeys.authToken);
+  }, []);
+
+  const logout = useCallback(async () => {
+    try {
+      if (authToken) {
+        await memberService.logout(authToken);
+      }
+    } catch {
+      // 서버 세션이 이미 만료되었거나 네트워크가 끊겨도 로컬 로그아웃은 완료한다.
+    } finally {
+      await clearAuth();
+    }
+  }, [authToken, clearAuth]);
+
+  const withdraw = useCallback(async () => {
+    if (!authToken) {
+      return;
+    }
+    await memberService.withdraw(authToken);
+    await clearAuth();
+  }, [authToken, clearAuth]);
+
   const value = useMemo<AppStateValue>(
     () => ({
       ready,
@@ -102,14 +171,22 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
       userLikes,
       profileImage,
       profileName,
+      member,
       toggleFavorite: code => toggleListValue(code, 'favorite'),
       toggleLike: code => toggleListValue(code, 'like'),
       recordDownloadPreference,
       updateProfile,
+      signup,
+      login,
+      logout,
+      withdraw,
     }),
     [
       favorites,
       likes,
+      login,
+      logout,
+      member,
       profileImage,
       profileName,
       ready,
@@ -117,6 +194,8 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
       toggleListValue,
       updateProfile,
       userLikes,
+      signup,
+      withdraw,
     ],
   );
 

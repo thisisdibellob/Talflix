@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -42,12 +43,13 @@ function Accordion({
 }
 
 export function SettingsScreen({ navigation }: Props) {
-  const { profileImage, profileName, updateProfile } = useAppState();
+  const { member, profileImage, profileName, updateProfile, withdraw } =
+    useAppState();
   const [selectedImage, setSelectedImage] = useState(profileImage);
   const [name, setName] = useState(profileName);
-  const [open, setOpen] = useState<'profile' | 'question' | 'version' | null>(
-    null,
-  );
+  const [open, setOpen] = useState<
+    'profile' | 'account' | 'question' | 'version' | null
+  >(null);
   const saveName = (value: string) => {
     setName(value);
     updateProfile(selectedImage, value);
@@ -55,6 +57,26 @@ export function SettingsScreen({ navigation }: Props) {
   const chooseImage = (value: number) => {
     setSelectedImage(value);
     updateProfile(value, name);
+  };
+  const confirmWithdraw = () => {
+    Alert.alert(
+      '회원 탈퇴',
+      '계정과 서버에 저장된 회원 정보가 삭제됩니다. 계속할까요?',
+      [
+        { text: '취소', style: 'cancel' },
+        {
+          text: '탈퇴',
+          style: 'destructive',
+          onPress: () => {
+            withdraw()
+              .then(() => navigation.navigate('Main'))
+              .catch(() =>
+                Alert.alert('오류', '회원 탈퇴에 실패했습니다. 다시 시도해 주세요.'),
+              );
+          },
+        },
+      ],
+    );
   };
 
   return (
@@ -107,6 +129,18 @@ export function SettingsScreen({ navigation }: Props) {
             style={styles.input}
           />
         </Accordion>
+        {member && (
+          <Accordion
+            title="계정 관리"
+            open={open === 'account'}
+            onPress={() => setOpen(open === 'account' ? null : 'account')}
+          >
+            <Text style={styles.accountEmail}>{member.email}</Text>
+            <Pressable style={styles.withdrawButton} onPress={confirmWithdraw}>
+              <Text style={styles.withdrawText}>회원 탈퇴</Text>
+            </Pressable>
+          </Accordion>
+        )}
         <Accordion
           title="문의 사항"
           open={open === 'question'}
@@ -182,4 +216,14 @@ const styles = StyleSheet.create({
     marginHorizontal: 10,
     marginTop: 10,
   },
+  accountEmail: { color: colors.muted, fontSize: 13, marginVertical: 12 },
+  withdrawButton: {
+    alignSelf: 'flex-start',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.danger,
+    borderRadius: 5,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+  },
+  withdrawText: { color: colors.danger, fontSize: 13 },
 });

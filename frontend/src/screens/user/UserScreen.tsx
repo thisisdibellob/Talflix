@@ -1,5 +1,6 @@
 import React, { useCallback } from 'react';
 import {
+  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -47,6 +48,19 @@ export function UserScreen() {
       : undefined;
   const open = (content: Content) =>
     navigation.navigate('Detail', { code: content.code });
+  const handleLogout = () => {
+    Alert.alert('로그아웃', '현재 계정에서 로그아웃할까요?', [
+      { text: '취소', style: 'cancel' },
+      {
+        text: '로그아웃',
+        onPress: () => {
+          state.logout().catch(() =>
+            Alert.alert('오류', '로그아웃하지 못했습니다. 다시 시도해 주세요.'),
+          );
+        },
+      },
+    ]);
+  };
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
@@ -62,6 +76,16 @@ export function UserScreen() {
         <View style={styles.profile} />
       )}
       <Text style={styles.name}>{state.profileName}</Text>
+      {state.member ? (
+        <View style={styles.accountArea}>
+          <Text style={styles.email}>{state.member.email}</Text>
+          <Pressable style={styles.secondaryButton} onPress={handleLogout}>
+            <Text style={styles.secondaryButtonText}>로그아웃</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <View style={styles.guestSpacing} />
+      )}
       <ListHeader
         title="내가 찜한 리스트"
         onPress={() => navigation.navigate('MyList', { kind: 'favorite' })}
@@ -100,8 +124,19 @@ const styles = StyleSheet.create({
     fontSize: 20,
     textAlign: 'center',
     marginTop: 15,
-    marginBottom: 70,
+    marginBottom: 8,
   },
+  accountArea: { alignItems: 'center', marginBottom: 48 },
+  email: { color: colors.muted, fontSize: 12, marginBottom: 12 },
+  secondaryButton: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.muted,
+    borderRadius: 5,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+  },
+  secondaryButtonText: { color: colors.muted, fontSize: 12 },
+  guestSpacing: { height: 48 },
   listHeader: {
     height: 23,
     marginLeft: 20,
