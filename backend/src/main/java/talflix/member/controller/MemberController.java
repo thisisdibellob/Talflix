@@ -36,19 +36,19 @@ public class MemberController {
     }
 
     @GetMapping("/me")
-    public MemberResponse me(@RequestHeader(name = "Authorization", required = false) String authorization) {
-        return memberAuthService.me(authorization);
+    public MemberResponse me(@RequestHeader(name = "Authorization", required = false) String token) {
+        return memberAuthService.me(token);
     }
 
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void logout(@RequestHeader(name = "Authorization", required = false) String authorization) {
-        memberAuthService.logout(authorization);
+    public void logout(@RequestHeader(name = "Authorization", required = false) String token) {
+        memberAuthService.logout(token);
     }
 
     @DeleteMapping("/me")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void withdraw(@RequestHeader(name = "Authorization", required = false) String authorization) {
-        memberAuthService.withdraw(authorization);
+    public void withdraw(@RequestHeader(name = "Authorization", required = false) String token) {
+        memberAuthService.withdraw(token);
     }
 }

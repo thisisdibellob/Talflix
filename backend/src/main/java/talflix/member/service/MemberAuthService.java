@@ -21,6 +21,7 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Base64;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -33,6 +34,7 @@ public class MemberAuthService {
     private final MemberRepository memberRepository;
     private final AuthSessionRepository authSessionRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuthSessionCache authSessionCache;
 
     @Transactional
     public AuthResponse signup(SignupRequest request) {
@@ -57,18 +59,24 @@ public class MemberAuthService {
     }
 
     public MemberResponse me(String bearerToken) {
-        return MemberResponse.from(requireSession(bearerToken).getMember());
+        CachedAuthSession session = requireSession(bearerToken).session();
+        return new MemberResponse(session.memberId(), session.email(), session.name(), session.grade());
     }
 
     @Transactional
     public void logout(String bearerToken) {
-        AuthSession session = requireSession(bearerToken);
-        authSessionRepository.delete(session);
+        ResolvedAuthSession session = requireSession(bearerToken);
+        authSessionCache.evictRequired(session.tokenHash());
+        authSessionRepository.deleteByTokenHash(session.tokenHash());
     }
 
     @Transactional
     public void withdraw(String bearerToken) {
-        Member member = requireSession(bearerToken).getMember();
+        ResolvedAuthSession session = requireSession(bearerToken);
+        Member member = memberRepository.findById(session.session().memberId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."));
+        List<String> tokenHashes = authSessionRepository.findTokenHashesByMemberUuid(member.getUuid());
+        authSessionCache.evictAllRequired(tokenHashes);
         authSessionRepository.deleteAllByMemberUuid(member.getUuid());
         memberRepository.delete(member);
     }
@@ -82,14 +90,28 @@ public class MemberAuthService {
         return new AuthResponse(token, expiresAt, MemberResponse.from(member));
     }
 
-    private AuthSession requireSession(String bearerToken) {
+    private ResolvedAuthSession requireSession(String bearerToken) {
         String token = extractToken(bearerToken);
-        AuthSession session = authSessionRepository.findByTokenHash(hash(token))
+        String tokenHash = hash(token);
+
+        CachedAuthSession cachedSession = authSessionCache.find(tokenHash).orElse(null);
+        if (cachedSession != null) {
+            if (cachedSession.isExpired(LocalDateTime.now())) {
+                authSessionCache.evict(tokenHash);
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 만료되었습니다.");
+            }
+            return new ResolvedAuthSession(tokenHash, cachedSession);
+        }
+
+        AuthSession session = authSessionRepository.findByTokenHash(tokenHash)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."));
         if (session.isExpired(LocalDateTime.now())) {
+            authSessionCache.evict(tokenHash);
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 만료되었습니다.");
         }
-        return session;
+        CachedAuthSession sessionData = CachedAuthSession.from(session);
+        authSessionCache.put(tokenHash, sessionData);
+        return new ResolvedAuthSession(tokenHash, sessionData);
     }
 
     private String extractToken(String authorization) {
@@ -111,5 +133,8 @@ public class MemberAuthService {
 
     private ResponseStatusException invalidCredentials() {
         return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 올바르지 않습니다.");
+    }
+
+    private record ResolvedAuthSession(String tokenHash, CachedAuthSession session) {
     }
 }

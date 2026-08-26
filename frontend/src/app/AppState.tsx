@@ -144,14 +144,19 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
   }, []);
 
   const logout = useCallback(async () => {
-    try {
-      if (authToken) {
-        await memberService.logout(authToken);
-      }
-    } catch {
-      // 서버 세션이 이미 만료되었거나 네트워크가 끊겨도 로컬 로그아웃은 완료한다.
-    } finally {
+    if (!authToken) {
       await clearAuth();
+      return;
+    }
+    try {
+      await memberService.logout(authToken);
+      await clearAuth();
+    } catch (error) {
+      if (error instanceof memberService.ApiError && error.status === 401) {
+        await clearAuth();
+        return;
+      }
+      throw error;
     }
   }, [authToken, clearAuth]);
 

@@ -13,6 +13,13 @@ export type AuthResult = {
   member: Member;
 };
 
+export class ApiError extends Error {
+  constructor(message: string, public readonly status: number) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
@@ -27,7 +34,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       const error = await response.json();
       message = error.detail || error.message || message;
     } catch {}
-    throw new Error(message);
+    throw new ApiError(message, response.status);
   }
   return response.status === 204 ? (undefined as T) : response.json();
 }
