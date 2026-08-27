@@ -4,8 +4,7 @@ import {
   saveStoredTokens,
   type StoredTokens,
 } from '../member/authStorage';
-
-const API_BASE_URL = 'https://api.talflix.com';
+import { API_BASE_URL } from '../../config/api';
 
 type ApiRequestOptions = {
   authenticated?: boolean;
@@ -28,7 +27,8 @@ async function errorFromResponse(response: Response) {
   let message = '요청을 처리하지 못했습니다.';
   try {
     const error = await response.json();
-    message = error.detail || error.message || message;
+    message =
+      error.detail || error.message || error.title || error.error || message;
   } catch {}
   return new ApiError(message, response.status);
 }
