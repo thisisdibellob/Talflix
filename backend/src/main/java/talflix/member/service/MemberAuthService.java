@@ -8,12 +8,15 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import talflix.member.domain.AuthSession;
 import talflix.member.domain.Member;
+import talflix.member.domain.RefreshSession;
 import talflix.member.dto.AuthResponse;
 import talflix.member.dto.LoginRequest;
 import talflix.member.dto.MemberResponse;
+import talflix.member.dto.RefreshTokenRequest;
 import talflix.member.dto.SignupRequest;
 import talflix.member.repository.AuthSessionRepository;
 import talflix.member.repository.MemberRepository;
+import talflix.member.repository.RefreshSessionRepository;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -28,11 +31,13 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class MemberAuthService {
 
-    private static final int SESSION_DAYS = 30;
+    private static final int ACCESS_TOKEN_MINUTES = 30;  // 30분
+    private static final int REFRESH_TOKEN_DAYS = 30;  // 30일
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private final MemberRepository memberRepository;
     private final AuthSessionRepository authSessionRepository;
+    private final RefreshSessionRepository refreshSessionRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthSessionCache authSessionCache;
 
@@ -44,7 +49,7 @@ public class MemberAuthService {
         }
         Member member = Member.createLocal(email, passwordEncoder.encode(request.password()), request.name());
         memberRepository.save(member);
-        return issueSession(member);
+        return issueTokenPair(member);
     }
 
     @Transactional
@@ -55,54 +60,118 @@ public class MemberAuthService {
             throw invalidCredentials();
         }
         member.recordLogin();
-        return issueSession(member);
+        return issueTokenPair(member);
     }
 
-    public MemberResponse me(String bearerToken) {
-        CachedAuthSession session = requireSession(bearerToken).session();
+    public MemberResponse me(String accessToken) {
+        CachedAuthSession session = requireSession(accessToken);
         return new MemberResponse(session.memberId(), session.email(), session.name(), session.grade());
     }
 
     @Transactional
-    public void logout(String bearerToken) {
-        ResolvedAuthSession session = requireSession(bearerToken);
-        authSessionCache.evictRequired(session.tokenHash());
-        authSessionRepository.deleteByTokenHash(session.tokenHash());
+    public AuthResponse refresh(RefreshTokenRequest request) {
+        RefreshSession refreshSession = refreshSessionRepository.findByTokenHashForUpdate(hash(request.refreshToken()))
+                .orElseThrow(this::invalidRefreshToken);
+        if (refreshSession.isExpired(LocalDateTime.now())) {
+            throw invalidRefreshToken();
+        }
+
+        authSessionCache.evictRequired(refreshSession.getAccessTokenHash());
+        authSessionRepository.deleteByTokenHash(refreshSession.getAccessTokenHash());
+
+        String accessToken = createToken();
+        String refreshToken = createToken();
+        LocalDateTime accessTokenExpiresAt = LocalDateTime.now().plusMinutes(ACCESS_TOKEN_MINUTES);
+        LocalDateTime refreshTokenExpiresAt = LocalDateTime.now().plusDays(REFRESH_TOKEN_DAYS);
+        Member member = refreshSession.getMember();
+
+        String accessTokenHash = hash(accessToken);
+        authSessionRepository.save(AuthSession.create(member, accessTokenHash, accessTokenExpiresAt));
+        refreshSession.rotate(hash(refreshToken), accessTokenHash, refreshTokenExpiresAt);
+
+        return new AuthResponse(
+                accessToken,
+                accessTokenExpiresAt,
+                refreshToken,
+                refreshTokenExpiresAt,
+                MemberResponse.from(member)
+        );
     }
 
     @Transactional
-    public void withdraw(String bearerToken) {
-        ResolvedAuthSession session = requireSession(bearerToken);
-        Member member = memberRepository.findById(session.session().memberId())
+    public void logout(String refreshToken) {
+        RefreshSession refreshSession = refreshSessionRepository.findByTokenHashForUpdate(hash(refreshToken))
+                .orElse(null);
+        if (refreshSession == null) {
+            return;
+        }
+        authSessionCache.evictRequired(refreshSession.getAccessTokenHash());
+        authSessionRepository.deleteByTokenHash(refreshSession.getAccessTokenHash());
+        refreshSessionRepository.delete(refreshSession);
+    }
+
+    @Transactional
+    public void withdraw(String accessToken) {
+        CachedAuthSession session = requireSession(accessToken);
+        Member member = memberRepository.findById(session.memberId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."));
         List<String> tokenHashes = authSessionRepository.findTokenHashesByMemberUuid(member.getUuid());
         authSessionCache.evictAllRequired(tokenHashes);
+        refreshSessionRepository.deleteAllByMemberUuid(member.getUuid());
         authSessionRepository.deleteAllByMemberUuid(member.getUuid());
         memberRepository.delete(member);
     }
 
-    private AuthResponse issueSession(Member member) {
-        byte[] bytes = new byte[32];
-        SECURE_RANDOM.nextBytes(bytes);
-        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        LocalDateTime expiresAt = LocalDateTime.now().plusDays(SESSION_DAYS);
-        authSessionRepository.save(AuthSession.create(member, hash(token), expiresAt));
-        return new AuthResponse(token, expiresAt, MemberResponse.from(member));
+    private AuthResponse issueTokenPair(Member member) {
+        String accessToken = createToken();
+        String refreshToken = createToken();
+        LocalDateTime accessTokenExpiresAt = LocalDateTime.now().plusMinutes(ACCESS_TOKEN_MINUTES);
+        LocalDateTime refreshTokenExpiresAt = LocalDateTime.now().plusDays(REFRESH_TOKEN_DAYS);
+        String accessTokenHash = hash(accessToken);
+
+        authSessionRepository.save(AuthSession.create(
+                member,
+                accessTokenHash,
+                accessTokenExpiresAt
+        ));
+
+        refreshSessionRepository.save(RefreshSession.create(
+                member,
+                hash(refreshToken),
+                accessTokenHash,
+                refreshTokenExpiresAt
+        ));
+
+        return new AuthResponse(
+                accessToken,
+                accessTokenExpiresAt,
+                refreshToken,
+                refreshTokenExpiresAt,
+                MemberResponse.from(member)
+        );
     }
 
-    private ResolvedAuthSession requireSession(String bearerToken) {
-        String token = extractToken(bearerToken);
+    private String createToken() {
+        byte[] bytes = new byte[32];
+        SECURE_RANDOM.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    private CachedAuthSession requireSession(String accessToken) {
+        String token = extractToken(accessToken);
         String tokenHash = hash(token);
 
+        // 레디스에서 찾기
         CachedAuthSession cachedSession = authSessionCache.find(tokenHash).orElse(null);
         if (cachedSession != null) {
             if (cachedSession.isExpired(LocalDateTime.now())) {
                 authSessionCache.evict(tokenHash);
                 throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 만료되었습니다.");
             }
-            return new ResolvedAuthSession(tokenHash, cachedSession);
+            return cachedSession;
         }
 
+        // DB에서 찾기
         AuthSession session = authSessionRepository.findByTokenHash(tokenHash)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."));
         if (session.isExpired(LocalDateTime.now())) {
@@ -111,14 +180,14 @@ public class MemberAuthService {
         }
         CachedAuthSession sessionData = CachedAuthSession.from(session);
         authSessionCache.put(tokenHash, sessionData);
-        return new ResolvedAuthSession(tokenHash, sessionData);
+        return sessionData;
     }
 
-    private String extractToken(String authorization) {
-        if (authorization == null || !authorization.startsWith("Bearer ") || authorization.length() <= 7) {
+    private String extractToken(String bearerToken) {
+        if (bearerToken == null || !bearerToken.startsWith("Bearer ") || bearerToken.length() <= 7) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
         }
-        return authorization.substring(7).trim();
+        return bearerToken.substring(7).trim();
     }
 
     private String hash(String token) {
@@ -135,6 +204,8 @@ public class MemberAuthService {
         return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 올바르지 않습니다.");
     }
 
-    private record ResolvedAuthSession(String tokenHash, CachedAuthSession session) {
+    private ResponseStatusException invalidRefreshToken() {
+        return new ResponseStatusException(HttpStatus.UNAUTHORIZED, "리프레시 토큰이 유효하지 않습니다.");
     }
+
 }

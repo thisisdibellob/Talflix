@@ -9,7 +9,9 @@ export type Member = {
 
 export type AuthResult = {
   accessToken: string;
-  expiresAt: string;
+  accessTokenExpiresAt: string;
+  refreshToken: string;
+  refreshTokenExpiresAt: string;
   member: Member;
 };
 
@@ -59,10 +61,17 @@ export function getMe(token: string) {
   });
 }
 
-export function logout(token: string) {
+export function refreshSession(refreshToken: string) {
+  return request<AuthResult>('/api/members/session/refresh', {
+    method: 'POST',
+    body: JSON.stringify({ refreshToken }),
+  });
+}
+
+export function logout(refreshToken: string) {
   return request<void>('/api/members/logout', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ refreshToken }),
   });
 }
 

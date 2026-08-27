@@ -24,6 +24,19 @@ CREATE TABLE auth_session (
 CREATE INDEX idx_auth_session_member_uuid ON auth_session(member_uuid);
 CREATE INDEX idx_auth_session_expires_at ON auth_session(expires_at);
 
+CREATE TABLE refresh_session (
+    id BIGSERIAL PRIMARY KEY,
+    member_uuid UUID NOT NULL REFERENCES member(uuid) ON DELETE CASCADE,
+    token_hash VARCHAR(64) NOT NULL UNIQUE,
+    access_token_hash VARCHAR(64) NOT NULL UNIQUE,
+    expires_at TIMESTAMP NOT NULL,
+    created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP NOT NULL
+);
+
+CREATE INDEX idx_refresh_session_member_uuid ON refresh_session(member_uuid);
+CREATE INDEX idx_refresh_session_expires_at ON refresh_session(expires_at);
+
 CREATE TABLE member_like_maps (
     member_uuid UUID NOT NULL REFERENCES member(uuid) ON DELETE CASCADE,
     map_code VARCHAR(6) NOT NULL

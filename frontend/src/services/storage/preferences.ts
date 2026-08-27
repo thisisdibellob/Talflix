@@ -7,6 +7,9 @@ export const storageKeys = {
   profileImage: 'profile_img',
   profileName: 'profile_name',
   authToken: 'auth_token',
+  accessTokenExpiresAt: 'access_token_expires_at',
+  refreshToken: 'refresh_token',
+  refreshTokenExpiresAt: 'refresh_token_expires_at',
 } as const;
 
 export async function loadNumberList(key: string): Promise<number[]> {

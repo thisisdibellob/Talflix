@@ -9,10 +9,13 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import talflix.member.domain.AuthSession;
 import talflix.member.domain.Grade;
 import talflix.member.domain.Member;
+import talflix.member.domain.RefreshSession;
 import talflix.member.dto.MemberResponse;
+import talflix.member.dto.RefreshTokenRequest;
 import talflix.member.exception.AuthSessionCacheUnavailableException;
 import talflix.member.repository.AuthSessionRepository;
 import talflix.member.repository.MemberRepository;
+import talflix.member.repository.RefreshSessionRepository;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -35,6 +38,9 @@ class MemberAuthServiceCacheTest {
     AuthSessionRepository authSessionRepository;
 
     @Mock
+    RefreshSessionRepository refreshSessionRepository;
+
+    @Mock
     PasswordEncoder passwordEncoder;
 
     @Mock
@@ -47,6 +53,7 @@ class MemberAuthServiceCacheTest {
         memberAuthService = new MemberAuthService(
                 memberRepository,
                 authSessionRepository,
+                refreshSessionRepository,
                 passwordEncoder,
                 authSessionCache
         );
@@ -89,20 +96,19 @@ class MemberAuthServiceCacheTest {
     @Test
     void logoutDoesNotDeleteDatabaseSessionWhenRequiredEvictionFails() {
         Member member = Member.createLocal("member@example.com", "hash", "회원");
-        CachedAuthSession cachedSession = new CachedAuthSession(
-                member.getUuid(),
-                member.getEmail(),
-                member.getName(),
-                Grade.BASIC,
+        RefreshSession refreshSession = RefreshSession.create(
+                member,
+                "refresh-hash",
+                "access-hash",
                 LocalDateTime.now().plusDays(30)
         );
-        when(authSessionCache.find(anyString())).thenReturn(Optional.of(cachedSession));
+        when(refreshSessionRepository.findByTokenHashForUpdate(anyString())).thenReturn(Optional.of(refreshSession));
         doThrow(new AuthSessionCacheUnavailableException(new RuntimeException("Valkey unavailable")))
                 .when(authSessionCache).evictRequired(anyString());
 
         assertThrows(
                 AuthSessionCacheUnavailableException.class,
-                () -> memberAuthService.logout("Bearer token")
+                () -> memberAuthService.logout("refresh-token")
         );
 
         verify(authSessionRepository, never()).deleteByTokenHash(anyString());

@@ -25,21 +25,22 @@ class MemberControllerTest {
 
     @Test
     void signupMeAndLogout() throws Exception {
-        String token = signup("member@example.com");
+        TestTokens tokens = signup("member@example.com");
 
         mockMvc.perform(get("/api/members/me")
-                        .header("Authorization", "Bearer " + token))
+                        .header("Authorization", "Bearer " + tokens.accessToken()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("member@example.com"))
                 .andExpect(jsonPath("$.name").value("테스트회원"))
                 .andExpect(jsonPath("$.grade").value("BASIC"));
 
         mockMvc.perform(post("/api/members/logout")
-                        .header("Authorization", "Bearer " + token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshBody(tokens.refreshToken())))
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/members/me")
-                        .header("Authorization", "Bearer " + token))
+                        .header("Authorization", "Bearer " + tokens.accessToken()))
                 .andExpect(status().isUnauthorized());
 
         mockMvc.perform(post("/api/members/login")
@@ -64,10 +65,10 @@ class MemberControllerTest {
 
     @Test
     void withdrawalRemovesAccount() throws Exception {
-        String token = signup("withdraw@example.com");
+        TestTokens tokens = signup("withdraw@example.com");
 
         mockMvc.perform(delete("/api/members/me")
-                        .header("Authorization", "Bearer " + token))
+                        .header("Authorization", "Bearer " + tokens.accessToken()))
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(post("/api/members/login")
@@ -78,19 +79,66 @@ class MemberControllerTest {
                 .andExpect(status().isUnauthorized());
     }
 
-    private String signup(String email) throws Exception {
+    @Test
+    void refreshRotatesBothTokens() throws Exception {
+        TestTokens original = signup("refresh@example.com");
+
+        String response = mockMvc.perform(post("/api/members/session/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshBody(original.refreshToken())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                .andExpect(jsonPath("$.refreshToken").isNotEmpty())
+                .andReturn().getResponse().getContentAsString();
+
+        String refreshedAccessToken = JsonPath.read(response, "$.accessToken");
+        String refreshedRefreshToken = JsonPath.read(response, "$.refreshToken");
+
+        mockMvc.perform(get("/api/members/me")
+                        .header("Authorization", "Bearer " + original.accessToken()))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/members/session/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshBody(original.refreshToken())))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/members/me")
+                        .header("Authorization", "Bearer " + refreshedAccessToken))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/members/session/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshBody(refreshedRefreshToken)))
+                .andExpect(status().isOk());
+    }
+
+    private TestTokens signup(String email) throws Exception {
         String response = mockMvc.perform(post("/api/members/signup")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(signupBody(email)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
+                .andExpect(jsonPath("$.refreshToken").isNotEmpty())
                 .andReturn().getResponse().getContentAsString();
-        return JsonPath.read(response, "$.accessToken");
+        return new TestTokens(
+                JsonPath.read(response, "$.accessToken"),
+                JsonPath.read(response, "$.refreshToken")
+        );
     }
 
     private String signupBody(String email) {
         return """
                 {"email":"%s","password":"password123","name":"테스트회원"}
                 """.formatted(email);
+    }
+
+    private String refreshBody(String refreshToken) {
+        return """
+                {"refreshToken":"%s"}
+                """.formatted(refreshToken);
+    }
+
+    private record TestTokens(String accessToken, String refreshToken) {
     }
 }

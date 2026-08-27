@@ -96,7 +96,6 @@ public class Member {
 
     public void recordLogin() {
         lastLoginAt = LocalDateTime.now();
-        updatedAt = lastLoginAt;
     }
 
     public static String normalizeEmail(String email) {

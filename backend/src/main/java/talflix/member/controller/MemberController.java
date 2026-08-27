@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import talflix.member.dto.AuthResponse;
 import talflix.member.dto.LoginRequest;
 import talflix.member.dto.MemberResponse;
+import talflix.member.dto.RefreshTokenRequest;
 import talflix.member.dto.SignupRequest;
 import talflix.member.service.MemberAuthService;
 
@@ -35,20 +36,27 @@ public class MemberController {
         return memberAuthService.login(request);
     }
 
+    // access 토큰으로 세션 인증용
     @GetMapping("/me")
-    public MemberResponse me(@RequestHeader(name = "Authorization", required = false) String token) {
-        return memberAuthService.me(token);
+    public MemberResponse me(@RequestHeader(name = "Authorization", required = false) String accessToken) {
+        return memberAuthService.me(accessToken);
+    }
+
+    // access 토큰과 refresh 토큰 재발급
+    @PostMapping("/session/refresh")
+    public AuthResponse refresh(@Valid @RequestBody RefreshTokenRequest request) {
+        return memberAuthService.refresh(request);
     }
 
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void logout(@RequestHeader(name = "Authorization", required = false) String token) {
-        memberAuthService.logout(token);
+    public void logout(@Valid @RequestBody RefreshTokenRequest request) {
+        memberAuthService.logout(request.refreshToken());
     }
 
     @DeleteMapping("/me")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void withdraw(@RequestHeader(name = "Authorization", required = false) String token) {
-        memberAuthService.withdraw(token);
+    public void withdraw(@RequestHeader(name = "Authorization", required = false) String accessToken) {
+        memberAuthService.withdraw(accessToken);
     }
 }

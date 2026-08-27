@@ -4,7 +4,9 @@ import java.time.LocalDateTime;
 
 public record AuthResponse(
         String accessToken,
-        LocalDateTime expiresAt,
+        LocalDateTime accessTokenExpiresAt,
+        String refreshToken,
+        LocalDateTime refreshTokenExpiresAt,
         MemberResponse member
-    ) {
+) {
 }

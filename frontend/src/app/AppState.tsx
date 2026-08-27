@@ -35,6 +35,26 @@ type AppStateValue = {
 
 const AppStateContext = createContext<AppStateValue | null>(null);
 const emptyUserLikes = () => Array.from({ length: 12 }, () => 0);
+const ACCESS_TOKEN_REFRESH_THRESHOLD_MS = 5 * 60 * 1000;
+
+function shouldRefreshAccessToken(expiresAt: string | null) {
+  if (!expiresAt) {
+    return true;
+  }
+  const expiresAtMillis = Date.parse(expiresAt);
+  return (
+    Number.isNaN(expiresAtMillis) ||
+    expiresAtMillis - Date.now() <= ACCESS_TOKEN_REFRESH_THRESHOLD_MS
+  );
+}
+
+function isExpired(expiresAt: string | null) {
+  if (!expiresAt) {
+    return true;
+  }
+  const expiresAtMillis = Date.parse(expiresAt);
+  return Number.isNaN(expiresAtMillis) || expiresAtMillis <= Date.now();
+}
 
 export function AppStateProvider({ children }: React.PropsWithChildren) {
   const [ready, setReady] = useState(false);
@@ -45,6 +65,39 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
   const [profileName, setProfileName] = useState('유저1730501');
   const [member, setMember] = useState<Member | null>(null);
   const [authToken, setAuthToken] = useState<string | null>(null);
+  const [refreshToken, setRefreshToken] = useState<string | null>(null);
+
+  const saveAuth = useCallback(async (result: memberService.AuthResult) => {
+    setAuthToken(result.accessToken);
+    setRefreshToken(result.refreshToken);
+    setMember(result.member);
+    setProfileName(result.member.name);
+    await Promise.all([
+      AsyncStorage.setItem(storageKeys.authToken, result.accessToken),
+      AsyncStorage.setItem(
+        storageKeys.accessTokenExpiresAt,
+        result.accessTokenExpiresAt,
+      ),
+      AsyncStorage.setItem(storageKeys.refreshToken, result.refreshToken),
+      AsyncStorage.setItem(
+        storageKeys.refreshTokenExpiresAt,
+        result.refreshTokenExpiresAt,
+      ),
+      AsyncStorage.setItem(storageKeys.profileName, result.member.name),
+    ]);
+  }, []);
+
+  const clearAuth = useCallback(async () => {
+    setAuthToken(null);
+    setRefreshToken(null);
+    setMember(null);
+    await Promise.all([
+      AsyncStorage.removeItem(storageKeys.authToken),
+      AsyncStorage.removeItem(storageKeys.accessTokenExpiresAt),
+      AsyncStorage.removeItem(storageKeys.refreshToken),
+      AsyncStorage.removeItem(storageKeys.refreshTokenExpiresAt),
+    ]);
+  }, []);
 
   useEffect(() => {
     Promise.all([
@@ -54,8 +107,21 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
       AsyncStorage.getItem(storageKeys.profileImage),
       AsyncStorage.getItem(storageKeys.profileName),
       AsyncStorage.getItem(storageKeys.authToken),
+      AsyncStorage.getItem(storageKeys.accessTokenExpiresAt),
+      AsyncStorage.getItem(storageKeys.refreshToken),
+      AsyncStorage.getItem(storageKeys.refreshTokenExpiresAt),
     ]).then(
-      async ([savedFavorites, savedLikes, savedUserLikes, savedImage, savedName, savedToken]) => {
+      async ([
+        savedFavorites,
+        savedLikes,
+        savedUserLikes,
+        savedImage,
+        savedName,
+        savedAccessToken,
+        savedAccessTokenExpiresAt,
+        savedRefreshToken,
+        savedRefreshTokenExpiresAt,
+      ]) => {
         setFavorites(savedFavorites);
         setLikes(savedLikes);
         setUserLikes(
@@ -63,19 +129,53 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
         );
         setProfileImage(Number(savedImage ?? 0));
         setProfileName(savedName || '유저1730501');
-        if (savedToken) {
-          try {
-            const restoredMember = await memberService.getMe(savedToken);
-            setAuthToken(savedToken);
-            setMember(restoredMember);
-          } catch {
-            await AsyncStorage.removeItem(storageKeys.authToken);
+        if (savedAccessToken && savedRefreshToken) {
+          if (isExpired(savedRefreshTokenExpiresAt)) {
+            await clearAuth();
+            setReady(true);
+            return;
           }
+          try {
+            if (shouldRefreshAccessToken(savedAccessTokenExpiresAt)) {
+              await saveAuth(
+                await memberService.refreshSession(savedRefreshToken),
+              );
+            } else {
+              try {
+                const restoredMember = await memberService.getMe(
+                  savedAccessToken,
+                );
+                setAuthToken(savedAccessToken);
+                setRefreshToken(savedRefreshToken);
+                setMember(restoredMember);
+              } catch (error) {
+                if (
+                  error instanceof memberService.ApiError &&
+                  error.status === 401
+                ) {
+                  await saveAuth(
+                    await memberService.refreshSession(savedRefreshToken),
+                  );
+                } else {
+                  throw error;
+                }
+              }
+            }
+          } catch (error) {
+            if (
+              error instanceof memberService.ApiError &&
+              error.status === 401
+            ) {
+              await clearAuth();
+            }
+          }
+        } else if (savedAccessToken || savedRefreshToken) {
+          await clearAuth();
         }
         setReady(true);
       },
     );
-  }, []);
+  }, [clearAuth, saveAuth]);
 
   const toggleListValue = useCallback(
     (code: number, type: 'favorite' | 'like') => {
@@ -113,16 +213,6 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
     ]);
   }, []);
 
-  const saveAuth = useCallback(async (result: memberService.AuthResult) => {
-    setAuthToken(result.accessToken);
-    setMember(result.member);
-    setProfileName(result.member.name);
-    await Promise.all([
-      AsyncStorage.setItem(storageKeys.authToken, result.accessToken),
-      AsyncStorage.setItem(storageKeys.profileName, result.member.name),
-    ]);
-  }, []);
-
   const signup = useCallback(
     async (email: string, password: string, name: string) => {
       await saveAuth(await memberService.signup(email, password, name));
@@ -137,19 +227,13 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
     [saveAuth],
   );
 
-  const clearAuth = useCallback(async () => {
-    setAuthToken(null);
-    setMember(null);
-    await AsyncStorage.removeItem(storageKeys.authToken);
-  }, []);
-
   const logout = useCallback(async () => {
-    if (!authToken) {
+    if (!refreshToken) {
       await clearAuth();
       return;
     }
     try {
-      await memberService.logout(authToken);
+      await memberService.logout(refreshToken);
       await clearAuth();
     } catch (error) {
       if (error instanceof memberService.ApiError && error.status === 401) {
@@ -158,7 +242,7 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
       }
       throw error;
     }
-  }, [authToken, clearAuth]);
+  }, [clearAuth, refreshToken]);
 
   const withdraw = useCallback(async () => {
     if (!authToken) {
