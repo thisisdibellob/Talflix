@@ -4,7 +4,7 @@ import talflix.member.domain.AuthSession;
 import talflix.member.domain.Grade;
 import talflix.member.domain.Member;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 public record CachedAuthSession(
@@ -12,7 +12,7 @@ public record CachedAuthSession(
         String email,
         String name,
         Grade grade,
-        LocalDateTime expiresAt
+        Instant expiresAt
 ) {
     public static CachedAuthSession from(AuthSession session) {
         Member member = session.getMember();
@@ -25,7 +25,7 @@ public record CachedAuthSession(
         );
     }
 
-    public boolean isExpired(LocalDateTime now) {
+    public boolean isExpired(Instant now) {
         return !expiresAt.isAfter(now);
     }
 }

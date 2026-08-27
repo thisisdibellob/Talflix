@@ -10,7 +10,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.Duration;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.Optional;
 
@@ -57,7 +57,7 @@ public class AuthSessionCache {
         if (!enabled) {
             return;
         }
-        Duration ttl = Duration.between(LocalDateTime.now(), session.expiresAt());
+        Duration ttl = Duration.between(Instant.now(), session.expiresAt());
         if (ttl.isNegative() || ttl.isZero()) {
             return;
         }

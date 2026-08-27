@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import talflix.member.domain.RefreshSession;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -22,5 +22,5 @@ public interface RefreshSessionRepository extends JpaRepository<RefreshSession, 
 
     @Modifying
     @Query("delete from RefreshSession session where session.expiresAt <= :now")
-    int deleteExpiredSessions(@Param("now") LocalDateTime now);
+    int deleteExpiredSessions(@Param("now") Instant now);
 }

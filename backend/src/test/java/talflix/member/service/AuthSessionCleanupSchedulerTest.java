@@ -8,7 +8,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import talflix.member.repository.AuthSessionRepository;
 import talflix.member.repository.RefreshSessionRepository;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
@@ -28,12 +28,12 @@ class AuthSessionCleanupSchedulerTest {
 
     @Test
     void deletesSessionsExpiredBeforeExecutionTime() {
-        when(authSessionRepository.deleteExpiredSessions(any(LocalDateTime.class))).thenReturn(3);
-        when(refreshSessionRepository.deleteExpiredSessions(any(LocalDateTime.class))).thenReturn(2);
+        when(authSessionRepository.deleteExpiredSessions(any(Instant.class))).thenReturn(3);
+        when(refreshSessionRepository.deleteExpiredSessions(any(Instant.class))).thenReturn(2);
 
         scheduler.deleteExpiredSessions();
 
-        verify(authSessionRepository).deleteExpiredSessions(any(LocalDateTime.class));
-        verify(refreshSessionRepository).deleteExpiredSessions(any(LocalDateTime.class));
+        verify(authSessionRepository).deleteExpiredSessions(any(Instant.class));
+        verify(refreshSessionRepository).deleteExpiredSessions(any(Instant.class));
     }
 }

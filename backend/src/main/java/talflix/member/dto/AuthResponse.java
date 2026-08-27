@@ -1,12 +1,12 @@
 package talflix.member.dto;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 public record AuthResponse(
         String accessToken,
-        LocalDateTime accessTokenExpiresAt,
+        Instant accessTokenExpiresAt,
         String refreshToken,
-        LocalDateTime refreshTokenExpiresAt,
+        Instant refreshTokenExpiresAt,
         MemberResponse member
 ) {
 }

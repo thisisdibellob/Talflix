@@ -16,7 +16,8 @@ import talflix.member.repository.MemberRepository;
 import talflix.member.repository.RefreshSessionRepository;
 import talflix.member.security.MemberPrincipal;
 
-import java.time.LocalDateTime;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -66,7 +67,7 @@ class MemberAuthServiceCacheTest {
                 member.getEmail(),
                 member.getName(),
                 Grade.BASIC,
-                LocalDateTime.now().plusDays(30)
+                Instant.now().plus(Duration.ofDays(30))
         );
         when(authSessionCache.find(anyString())).thenReturn(Optional.of(cachedSession));
 
@@ -80,7 +81,7 @@ class MemberAuthServiceCacheTest {
     @Test
     void cacheMissLoadsSessionFromDatabaseAndCachesIt() {
         Member member = Member.createLocal("member@example.com", "hash", "회원");
-        LocalDateTime expiresAt = LocalDateTime.now().plusDays(30);
+        Instant expiresAt = Instant.now().plus(Duration.ofDays(30));
         AuthSession session = AuthSession.create(member, "stored-hash", expiresAt);
         CachedAuthSession cachedSession = CachedAuthSession.from(session);
         when(authSessionCache.find(anyString())).thenReturn(Optional.empty());
@@ -99,7 +100,7 @@ class MemberAuthServiceCacheTest {
                 member,
                 "refresh-hash",
                 "access-hash",
-                LocalDateTime.now().plusDays(30)
+                Instant.now().plus(Duration.ofDays(30))
         );
         when(refreshSessionRepository.findByTokenHashForUpdate(anyString())).thenReturn(Optional.of(refreshSession));
         doThrow(new AuthSessionCacheUnavailableException(new RuntimeException("Valkey unavailable")))

@@ -12,7 +12,7 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 @Entity
 @Table(name = "refresh_session")
@@ -35,38 +35,38 @@ public class RefreshSession {
     private String accessTokenHash;
 
     @Column(name = "expires_at", nullable = false)
-    private LocalDateTime expiresAt;
+    private Instant expiresAt;
 
     @Column(name = "created_at", nullable = false)
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 
     @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updatedAt;
+    private Instant updatedAt;
 
     public static RefreshSession create(
             Member member,
             String tokenHash,
             String accessTokenHash,
-            LocalDateTime expiresAt
+            Instant expiresAt
     ) {
         RefreshSession session = new RefreshSession();
         session.member = member;
         session.tokenHash = tokenHash;
         session.accessTokenHash = accessTokenHash;
         session.expiresAt = expiresAt;
-        session.createdAt = LocalDateTime.now();
+        session.createdAt = Instant.now();
         session.updatedAt = session.createdAt;
         return session;
     }
 
-    public void rotate(String tokenHash, String accessTokenHash, LocalDateTime expiresAt) {
+    public void rotate(String tokenHash, String accessTokenHash, Instant expiresAt) {
         this.tokenHash = tokenHash;
         this.accessTokenHash = accessTokenHash;
         this.expiresAt = expiresAt;
-        this.updatedAt = LocalDateTime.now();
+        this.updatedAt = Instant.now();
     }
 
-    public boolean isExpired(LocalDateTime now) {
+    public boolean isExpired(Instant now) {
         return !expiresAt.isAfter(now);
     }
 }

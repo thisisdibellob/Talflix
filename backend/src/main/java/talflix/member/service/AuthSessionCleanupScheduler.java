@@ -8,7 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import talflix.member.repository.AuthSessionRepository;
 import talflix.member.repository.RefreshSessionRepository;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 @Component
 @Slf4j
@@ -21,8 +21,9 @@ public class AuthSessionCleanupScheduler {
     @Scheduled(cron = "${server-update-time}", zone = "Asia/Seoul")
     @Transactional
     public void deleteExpiredSessions() {
-        int deletedCount = authSessionRepository.deleteExpiredSessions(LocalDateTime.now());
-        int deletedRefreshCount = refreshSessionRepository.deleteExpiredSessions(LocalDateTime.now());
+        Instant now = Instant.now();
+        int deletedCount = authSessionRepository.deleteExpiredSessions(now);
+        int deletedRefreshCount = refreshSessionRepository.deleteExpiredSessions(now);
         log.info(
                 "[SCHEDULER] Deleted {} expired access sessions and {} expired refresh sessions",
                 deletedCount,

@@ -23,7 +23,8 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
-import java.time.LocalDateTime;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
@@ -35,6 +36,8 @@ public class MemberAuthService {
 
     private static final int ACCESS_TOKEN_MINUTES = 30;  // 30분
     private static final int REFRESH_TOKEN_DAYS = 30;  // 30일
+    private static final Duration ACCESS_TOKEN_TTL = Duration.ofMinutes(ACCESS_TOKEN_MINUTES);
+    private static final Duration REFRESH_TOKEN_TTL = Duration.ofDays(REFRESH_TOKEN_DAYS);
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private final MemberRepository memberRepository;
@@ -88,7 +91,8 @@ public class MemberAuthService {
     public AuthResponse refresh(RefreshTokenRequest request) {
         RefreshSession refreshSession = refreshSessionRepository.findByTokenHashForUpdate(hash(request.refreshToken()))
                 .orElseThrow(this::invalidRefreshToken);
-        if (refreshSession.isExpired(LocalDateTime.now())) {
+        Instant now = Instant.now();
+        if (refreshSession.isExpired(now)) {
             throw invalidRefreshToken();
         }
 
@@ -97,8 +101,8 @@ public class MemberAuthService {
 
         String accessToken = createToken();
         String refreshToken = createToken();
-        LocalDateTime accessTokenExpiresAt = LocalDateTime.now().plusMinutes(ACCESS_TOKEN_MINUTES);
-        LocalDateTime refreshTokenExpiresAt = LocalDateTime.now().plusDays(REFRESH_TOKEN_DAYS);
+        Instant accessTokenExpiresAt = now.plus(ACCESS_TOKEN_TTL);
+        Instant refreshTokenExpiresAt = now.plus(REFRESH_TOKEN_TTL);
         Member member = refreshSession.getMember();
 
         String accessTokenHash = hash(accessToken);
@@ -140,8 +144,9 @@ public class MemberAuthService {
     private AuthResponse issueTokenPair(Member member) {
         String accessToken = createToken();
         String refreshToken = createToken();
-        LocalDateTime accessTokenExpiresAt = LocalDateTime.now().plusMinutes(ACCESS_TOKEN_MINUTES);
-        LocalDateTime refreshTokenExpiresAt = LocalDateTime.now().plusDays(REFRESH_TOKEN_DAYS);
+        Instant now = Instant.now();
+        Instant accessTokenExpiresAt = now.plus(ACCESS_TOKEN_TTL);
+        Instant refreshTokenExpiresAt = now.plus(REFRESH_TOKEN_TTL);
         String accessTokenHash = hash(accessToken);
 
         authSessionRepository.save(AuthSession.create(
@@ -179,7 +184,7 @@ public class MemberAuthService {
         // 레디스에서 찾기
         CachedAuthSession cachedSession = authSessionCache.find(tokenHash).orElse(null);
         if (cachedSession != null) {
-            if (cachedSession.isExpired(LocalDateTime.now())) {
+            if (cachedSession.isExpired(Instant.now())) {
                 authSessionCache.evict(tokenHash);
                 throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 만료되었습니다.");
             }
@@ -189,7 +194,7 @@ public class MemberAuthService {
         // DB에서 찾기
         AuthSession session = authSessionRepository.findByTokenHash(tokenHash)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."));
-        if (session.isExpired(LocalDateTime.now())) {
+        if (session.isExpired(Instant.now())) {
             authSessionCache.evict(tokenHash);
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 만료되었습니다.");
         }

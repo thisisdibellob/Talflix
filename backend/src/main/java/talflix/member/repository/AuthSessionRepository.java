@@ -6,7 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import talflix.member.domain.AuthSession;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -24,5 +24,5 @@ public interface AuthSessionRepository extends JpaRepository<AuthSession, Long> 
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("delete from AuthSession session where session.expiresAt <= :now")
-    int deleteExpiredSessions(@Param("now") LocalDateTime now);
+    int deleteExpiredSessions(@Param("now") Instant now);
 }

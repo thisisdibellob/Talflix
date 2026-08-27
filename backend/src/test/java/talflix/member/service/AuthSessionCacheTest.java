@@ -14,7 +14,8 @@ import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Duration;
-import java.time.LocalDateTime;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -54,7 +55,7 @@ class AuthSessionCacheTest {
                 "member@example.com",
                 "회원",
                 Grade.BASIC,
-                LocalDateTime.now().plusDays(30)
+                Instant.now().plus(Duration.ofDays(30))
         );
         when(valueOperations.get("auth:session:token-hash"))
                 .thenReturn(objectMapper.writeValueAsString(session));
@@ -71,7 +72,7 @@ class AuthSessionCacheTest {
                 "member@example.com",
                 "회원",
                 Grade.BASIC,
-                LocalDateTime.now().plusDays(30)
+                Instant.now().plus(Duration.ofDays(30))
         );
 
         cache.put("token-hash", session);

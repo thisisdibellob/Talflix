@@ -13,7 +13,7 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -66,16 +66,16 @@ public class Member {
     private List<String> downloadMaps = new ArrayList<>();
 
     @Column(name = "created_at", nullable = false)
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 
     @Column(name = "updated_at", nullable = false)
-    private LocalDateTime updatedAt;
+    private Instant updatedAt;
 
     @Column(name = "last_login_at")
-    private LocalDateTime lastLoginAt;
+    private Instant lastLoginAt;
 
     @Column(name = "subscription_expired_at")
-    private LocalDateTime subscriptionExpiredAt;
+    private Instant subscriptionExpiredAt;
 
     public static Member createLocal(String email, String passwordHash, String name) {
         Member member = new Member();
@@ -87,7 +87,7 @@ public class Member {
         member.name = name.trim();
         member.currentDownloadCount = 0;
         member.maxDownloadCount = 5;
-        LocalDateTime now = LocalDateTime.now();
+        Instant now = Instant.now();
         member.createdAt = now;
         member.updatedAt = now;
         member.lastLoginAt = now;
@@ -95,7 +95,7 @@ public class Member {
     }
 
     public void recordLogin() {
-        lastLoginAt = LocalDateTime.now();
+        lastLoginAt = Instant.now();
     }
 
     public static String normalizeEmail(String email) {
