@@ -1,5 +1,6 @@
 package talflix.config;
 
+import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -32,6 +33,7 @@ public class SecurityConfig {
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))  // Spring Security가 서버의 HTTP 세션에 로그인 정보를 저장하지 않음
                 .authorizeHttpRequests(authorize -> authorize
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/members/signup",
@@ -44,7 +46,7 @@ public class SecurityConfig {
                                 "/api/home",
                                 "/api/home/**"
                         ).permitAll()  // 홈 화면 공개
-                        .anyRequest().authenticated()  // 나머지 API는 인증 필요함
+                        .anyRequest().permitAll() //.authenticated()  // 나머지 API는 인증 필요함
                 )
                 .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(
                         (request, response, exception) ->

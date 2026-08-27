@@ -16,7 +16,6 @@ import { contentByCode } from '../../data/contents.generated';
 import { getImageAsset } from '../../data/images.generated';
 import type { Content } from '../../types/content';
 import { LegacyIcon } from '../../components/LegacyIcon';
-import { ApiError } from '../../services/member/memberService';
 
 function ListHeader({
   title,
@@ -40,17 +39,18 @@ export function UserScreen() {
   useFocusEffect(
     useCallback(() => {
       if (!isAuthenticated) {
-        navigation.navigate('Auth');
         return;
       }
-      loadMember().catch(error => {
+      loadMember().catch(() => {
+        /* 프론트 화면 인증을 다시 적용할 때 복구한다.
         if (error instanceof ApiError && error.status === 401) {
           navigation.navigate('Auth');
           return;
         }
+        */
         Alert.alert('오류', '회원 정보를 불러오지 못했습니다.');
       });
-    }, [isAuthenticated, loadMember, navigation]),
+    }, [isAuthenticated, loadMember]),
   );
   const getItems = (codes: number[]) =>
     [...codes]
@@ -70,9 +70,15 @@ export function UserScreen() {
       {
         text: '로그아웃',
         onPress: () => {
-          state.logout().catch(() =>
-            Alert.alert('오류', '로그아웃하지 못했습니다. 다시 시도해 주세요.'),
-          );
+          state
+            .logout()
+            .then(() => navigation.navigate('Home'))
+            .catch(() =>
+              Alert.alert(
+                '오류',
+                '로그아웃하지 못했습니다. 다시 시도해 주세요.',
+              ),
+            );
         },
       },
     ]);

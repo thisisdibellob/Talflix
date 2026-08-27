@@ -26,36 +26,35 @@ public class MemberController {
 
     private final MemberAuthService memberAuthService;
 
-    @PostMapping("/signup")
+    //@PostMapping("/signup")
     @ResponseStatus(HttpStatus.CREATED)
     public AuthResponse signup(@Valid @RequestBody SignupRequest request) {
         return memberAuthService.signup(request);
     }
 
-    @PostMapping("/login")
+    //@PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return memberAuthService.login(request);
     }
 
-    // access 토큰으로 세션 인증용
-    @GetMapping("/me")
+    //@GetMapping("/me")
     public MemberResponse me(@AuthenticationPrincipal MemberPrincipal principal) {
         return memberAuthService.me(principal);
     }
 
     // access 토큰과 refresh 토큰 재발급
-    @PostMapping("/session/refresh")
+    //@PostMapping("/session/refresh")
     public AuthResponse refresh(@Valid @RequestBody RefreshTokenRequest request) {
         return memberAuthService.refresh(request);
     }
 
-    @PostMapping("/logout")
+    //@PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logout(@Valid @RequestBody RefreshTokenRequest request) {
         memberAuthService.logout(request.refreshToken());
     }
 
-    @DeleteMapping("/me")
+    //@DeleteMapping("/me")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void withdraw(@AuthenticationPrincipal MemberPrincipal principal) {
         memberAuthService.withdraw(principal.memberId());

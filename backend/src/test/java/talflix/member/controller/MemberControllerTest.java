@@ -77,6 +77,16 @@ class MemberControllerTest {
     }
 
     @Test
+    void invalidSignupRequestReturnsBadRequest() throws Exception {
+        mockMvc.perform(post("/api/members/signup")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"invalid","password":"password123","name":"테스트회원"}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void withdrawalRemovesAccount() throws Exception {
         TestTokens tokens = signup("withdraw@example.com");
 

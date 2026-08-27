@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { colors } from '../../constants/theme';
 import { HomeScreen } from '../../screens/home/HomeScreen';
@@ -7,7 +7,6 @@ import { NewWorkScreen } from '../../screens/new-work/NewWorkScreen';
 import { SearchScreen } from '../../screens/search/SearchScreen';
 import { UserScreen } from '../../screens/user/UserScreen';
 import { LegacyIcon, type LegacyIconName } from '../../components/LegacyIcon';
-import { useAppState } from '../AppState';
 
 export type MainTabParamList = {
   Home: undefined;
@@ -54,33 +53,34 @@ const tabScreenOptions = ({
 });
 
 export function MainTabs() {
+  /* 프론트 화면 인증을 다시 적용할 때 복구한다.
   const { ensureAuthentication, ready } = useAppState();
 
+  const protectedScreenListeners = ({ route, navigation }) => ({
+    tabPress: event => {
+      if (route.name === 'Home') {
+        return;
+      }
+      event.preventDefault();
+      if (ready) {
+        ensureAuthentication()
+          .then(authenticated => {
+            if (authenticated) {
+              navigation.navigate(route.name);
+            } else {
+              navigation.getParent()?.navigate('Auth');
+            }
+          })
+          .catch(() =>
+            Alert.alert('오류', '인증 상태를 확인하지 못했습니다.'),
+          );
+      }
+    },
+  });
+  */
+
   return (
-    <Tab.Navigator
-      screenOptions={tabScreenOptions}
-      screenListeners={({ route, navigation }) => ({
-        tabPress: event => {
-          if (route.name === 'Home') {
-            return;
-          }
-          event.preventDefault();
-          if (ready) {
-            ensureAuthentication()
-              .then(authenticated => {
-                if (authenticated) {
-                  navigation.navigate(route.name);
-                } else {
-                  navigation.getParent()?.navigate('Auth');
-                }
-              })
-              .catch(() =>
-                Alert.alert('오류', '인증 상태를 확인하지 못했습니다.'),
-              );
-          }
-        },
-      })}
-    >
+    <Tab.Navigator screenOptions={tabScreenOptions}>
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Search" component={SearchScreen} />
       <Tab.Screen name="NewWork" component={NewWorkScreen} />

@@ -23,14 +23,83 @@ export class ApiError extends Error {
 
 let refreshPromise: Promise<RefreshResult> | null = null;
 
+const genericServerMessages = new Set([
+  'Bad Request',
+  'Unauthorized',
+  'Forbidden',
+  'Not Found',
+  'Conflict',
+  'Too Many Requests',
+  'Internal Server Error',
+  'Bad Gateway',
+  'Service Unavailable',
+  'Gateway Timeout',
+]);
+
+function messageForStatus(status: number) {
+  switch (status) {
+    case 400:
+      return '입력값이 올바르지 않습니다. 입력 내용을 확인해 주세요.';
+    case 401:
+      return '로그인이 필요하거나 인증 정보가 만료되었습니다.';
+    case 403:
+      return '이 요청을 실행할 권한이 없습니다.';
+    case 404:
+      return '요청한 정보를 찾을 수 없습니다.';
+    case 409:
+      return '이미 존재하는 정보이거나 요청이 충돌했습니다.';
+    case 422:
+      return '입력 내용을 처리할 수 없습니다.';
+    case 429:
+      return '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.';
+    case 500:
+      return '서버 내부 오류가 발생했습니다.';
+    case 502:
+    case 503:
+    case 504:
+    case 522:
+      return '서버에 일시적으로 연결할 수 없습니다.';
+    default:
+      return '요청을 처리하지 못했습니다.';
+  }
+}
+
+function messageFromBody(body: unknown) {
+  if (typeof body === 'string') {
+    const message = body.trim();
+    return message && !message.startsWith('<') ? message : null;
+  }
+  if (!body || typeof body !== 'object') {
+    return null;
+  }
+
+  const error = body as Record<string, unknown>;
+  const fields = [error.detail, error.message, error.title, error.error];
+  return fields.find(value => typeof value === 'string' && value.trim()) as
+    | string
+    | undefined;
+}
+
 async function errorFromResponse(response: Response) {
-  let message = '요청을 처리하지 못했습니다.';
+  let serverMessage: string | null | undefined;
   try {
-    const error = await response.json();
-    message =
-      error.detail || error.message || error.title || error.error || message;
+    const rawBody = await response.text();
+    try {
+      serverMessage = messageFromBody(JSON.parse(rawBody));
+    } catch {
+      serverMessage = messageFromBody(rawBody);
+    }
   } catch {}
-  return new ApiError(message, response.status);
+
+  const isGenericMessage =
+    !serverMessage ||
+    genericServerMessages.has(serverMessage) ||
+    /^error code:\s*\d+$/i.test(serverMessage);
+  const message = isGenericMessage
+    ? messageForStatus(response.status)
+    : serverMessage;
+
+  return new ApiError(`${message} (HTTP ${response.status})`, response.status);
 }
 
 async function refreshAccessToken() {
@@ -44,14 +113,10 @@ async function refreshAccessToken() {
       throw new ApiError('로그인이 필요합니다.', 401);
     }
 
-    const response = await fetch(
-      `${API_BASE_URL}/api/members/session/refresh`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken: tokens.refreshToken }),
-      },
-    );
+    const response = await execute('/api/members/session/refresh', {
+      method: 'POST',
+      body: JSON.stringify({ refreshToken: tokens.refreshToken }),
+    });
 
     if (!response.ok) {
       if (response.status === 401) {
@@ -75,14 +140,21 @@ export async function refreshAuthentication() {
 }
 
 async function execute(path: string, init: RequestInit, accessToken?: string) {
-  return fetch(`${API_BASE_URL}${path}`, {
-    ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...init.headers,
-      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-    },
-  });
+  try {
+    return await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      headers: {
+        'Content-Type': 'application/json',
+        ...init.headers,
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      },
+    });
+  } catch {
+    throw new ApiError(
+      '서버에 연결할 수 없습니다. 네트워크와 서버 상태를 확인해 주세요.',
+      0,
+    );
+  }
 }
 
 export async function apiRequest<T>(

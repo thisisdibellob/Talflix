@@ -3,7 +3,7 @@ import {
   loadStoredTokens,
   saveStoredTokens,
 } from '../src/services/member/authStorage';
-import { apiRequest } from '../src/services/api/apiClient';
+import { ApiError, apiRequest } from '../src/services/api/apiClient';
 
 jest.mock('../src/services/member/authStorage', () => ({
   clearStoredTokens: jest.fn(),
@@ -35,6 +35,11 @@ function response(status: number, body: unknown = {}) {
     ok: status >= 200 && status < 300,
     status,
     json: jest.fn().mockResolvedValue(body),
+    text: jest
+      .fn()
+      .mockResolvedValue(
+        typeof body === 'string' ? body : JSON.stringify(body),
+      ),
   } as unknown as Response;
 }
 
@@ -96,5 +101,37 @@ describe('apiRequest authentication retry', () => {
         url.endsWith('/api/members/session/refresh'),
       ),
     ).toHaveLength(1);
+  });
+
+  it('uses a detailed message returned by the server', async () => {
+    globalThis.fetch = jest
+      .fn()
+      .mockResolvedValue(response(409, { detail: '이미 가입된 이메일입니다.' }));
+
+    await expect(apiRequest('/api/members/signup')).rejects.toMatchObject({
+      status: 409,
+      message: '이미 가입된 이메일입니다. (HTTP 409)',
+    });
+  });
+
+  it('maps an empty HTTP error to a Korean status message', async () => {
+    globalThis.fetch = jest.fn().mockResolvedValue(response(400, ''));
+
+    await expect(apiRequest('/api/members/signup')).rejects.toMatchObject({
+      status: 400,
+      message:
+        '입력값이 올바르지 않습니다. 입력 내용을 확인해 주세요. (HTTP 400)',
+    });
+  });
+
+  it('distinguishes a network failure from an HTTP error', async () => {
+    globalThis.fetch = jest.fn().mockRejectedValue(new TypeError('Network'));
+
+    await expect(apiRequest('/api/members/signup')).rejects.toEqual(
+      new ApiError(
+        '서버에 연결할 수 없습니다. 네트워크와 서버 상태를 확인해 주세요.',
+        0,
+      ),
+    );
   });
 });
