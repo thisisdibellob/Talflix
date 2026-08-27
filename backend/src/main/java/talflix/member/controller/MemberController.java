@@ -3,11 +3,11 @@ package talflix.member.controller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -16,6 +16,7 @@ import talflix.member.dto.LoginRequest;
 import talflix.member.dto.MemberResponse;
 import talflix.member.dto.RefreshTokenRequest;
 import talflix.member.dto.SignupRequest;
+import talflix.member.security.MemberPrincipal;
 import talflix.member.service.MemberAuthService;
 
 @RestController
@@ -38,8 +39,8 @@ public class MemberController {
 
     // access 토큰으로 세션 인증용
     @GetMapping("/me")
-    public MemberResponse me(@RequestHeader(name = "Authorization", required = false) String accessToken) {
-        return memberAuthService.me(accessToken);
+    public MemberResponse me(@AuthenticationPrincipal MemberPrincipal principal) {
+        return memberAuthService.me(principal);
     }
 
     // access 토큰과 refresh 토큰 재발급
@@ -56,7 +57,7 @@ public class MemberController {
 
     @DeleteMapping("/me")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void withdraw(@RequestHeader(name = "Authorization", required = false) String accessToken) {
-        memberAuthService.withdraw(accessToken);
+    public void withdraw(@AuthenticationPrincipal MemberPrincipal principal) {
+        memberAuthService.withdraw(principal.memberId());
     }
 }

@@ -24,6 +24,18 @@ class MemberControllerTest {
     MockMvc mockMvc;
 
     @Test
+    void meRequiresAccessToken() throws Exception {
+        mockMvc.perform(get("/api/members/me"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void nonHomeApiRequiresAccessToken() throws Exception {
+        mockMvc.perform(get("/api/escape-map/test"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void signupMeAndLogout() throws Exception {
         TestTokens tokens = signup("member@example.com");
 

@@ -17,6 +17,7 @@ import talflix.member.dto.SignupRequest;
 import talflix.member.repository.AuthSessionRepository;
 import talflix.member.repository.MemberRepository;
 import talflix.member.repository.RefreshSessionRepository;
+import talflix.member.security.MemberPrincipal;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -25,6 +26,7 @@ import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -63,9 +65,23 @@ public class MemberAuthService {
         return issueTokenPair(member);
     }
 
-    public MemberResponse me(String accessToken) {
+    public MemberResponse me(MemberPrincipal principal) {
+        return new MemberResponse(
+                principal.memberId(),
+                principal.email(),
+                principal.name(),
+                principal.grade()
+        );
+    }
+
+    public MemberPrincipal authenticate(String accessToken) {
         CachedAuthSession session = requireSession(accessToken);
-        return new MemberResponse(session.memberId(), session.email(), session.name(), session.grade());
+        return new MemberPrincipal(
+                session.memberId(),
+                session.email(),
+                session.name(),
+                session.grade()
+        );
     }
 
     @Transactional
@@ -111,9 +127,8 @@ public class MemberAuthService {
     }
 
     @Transactional
-    public void withdraw(String accessToken) {
-        CachedAuthSession session = requireSession(accessToken);
-        Member member = memberRepository.findById(session.memberId())
+    public void withdraw(UUID memberId) {
+        Member member = memberRepository.findById(memberId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."));
         List<String> tokenHashes = authSessionRepository.findTokenHashesByMemberUuid(member.getUuid());
         authSessionCache.evictAllRequired(tokenHashes);

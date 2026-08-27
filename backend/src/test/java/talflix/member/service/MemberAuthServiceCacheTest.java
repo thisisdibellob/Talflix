@@ -10,12 +10,11 @@ import talflix.member.domain.AuthSession;
 import talflix.member.domain.Grade;
 import talflix.member.domain.Member;
 import talflix.member.domain.RefreshSession;
-import talflix.member.dto.MemberResponse;
-import talflix.member.dto.RefreshTokenRequest;
 import talflix.member.exception.AuthSessionCacheUnavailableException;
 import talflix.member.repository.AuthSessionRepository;
 import talflix.member.repository.MemberRepository;
 import talflix.member.repository.RefreshSessionRepository;
+import talflix.member.security.MemberPrincipal;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -71,9 +70,9 @@ class MemberAuthServiceCacheTest {
         );
         when(authSessionCache.find(anyString())).thenReturn(Optional.of(cachedSession));
 
-        MemberResponse response = memberAuthService.me("Bearer token");
+        MemberPrincipal principal = memberAuthService.authenticate("Bearer token");
 
-        assertEquals(member.getUuid(), response.id());
+        assertEquals(member.getUuid(), principal.memberId());
         verify(authSessionRepository, never()).findByTokenHash(anyString());
         verify(memberRepository, never()).findById(member.getUuid());
     }
@@ -87,9 +86,9 @@ class MemberAuthServiceCacheTest {
         when(authSessionCache.find(anyString())).thenReturn(Optional.empty());
         when(authSessionRepository.findByTokenHash(anyString())).thenReturn(Optional.of(session));
 
-        MemberResponse response = memberAuthService.me("Bearer token");
+        MemberPrincipal principal = memberAuthService.authenticate("Bearer token");
 
-        assertEquals(member.getUuid(), response.id());
+        assertEquals(member.getUuid(), principal.memberId());
         verify(authSessionCache).put(anyString(), org.mockito.ArgumentMatchers.eq(cachedSession));
     }
 

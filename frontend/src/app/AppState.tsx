@@ -1,15 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {
-  AppState as ReactNativeAppState,
-  type AppStateStatus,
-} from 'react-native';
 import React, {
   createContext,
   useCallback,
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from 'react';
 import { refreshAuthentication } from '../services/api/apiClient';
@@ -35,31 +30,21 @@ type AppStateValue = {
   profileImage: number;
   profileName: string;
   member: Member | null;
+  isAuthenticated: boolean;
   toggleFavorite: (code: number) => void;
   toggleLike: (code: number) => void;
   recordDownloadPreference: (genres: string) => void;
   updateProfile: (image: number, name: string) => void;
   signup: (email: string, password: string, name: string) => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
+  ensureAuthentication: () => Promise<boolean>;
+  loadMember: () => Promise<void>;
   logout: () => Promise<void>;
   withdraw: () => Promise<void>;
 };
 
 const AppStateContext = createContext<AppStateValue | null>(null);
 const emptyUserLikes = () => Array.from({ length: 12 }, () => 0);
-const ACCESS_TOKEN_REFRESH_THRESHOLD_MS = 5 * 60 * 1000;
-
-function shouldRefreshAccessToken(expiresAt: string | null) {
-  if (!expiresAt) {
-    return true;
-  }
-  const expiresAtMillis = Date.parse(expiresAt);
-  return (
-    Number.isNaN(expiresAtMillis) ||
-    expiresAtMillis - Date.now() <= ACCESS_TOKEN_REFRESH_THRESHOLD_MS
-  );
-}
-
 function isExpired(expiresAt: string | null) {
   if (!expiresAt) {
     return true;
@@ -76,8 +61,10 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
   const [profileImage, setProfileImage] = useState(0);
   const [profileName, setProfileName] = useState('유저1730501');
   const [member, setMember] = useState<Member | null>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   const saveAuth = useCallback(async (result: memberService.AuthResult) => {
+    setIsAuthenticated(true);
     setMember(result.member);
     setProfileName(result.member.name);
     await Promise.all([
@@ -87,11 +74,19 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
   }, []);
 
   const clearAuth = useCallback(async () => {
+    setIsAuthenticated(false);
     setMember(null);
     await clearStoredTokens();
   }, []);
 
-  useEffect(() => subscribeToAuthCleared(() => setMember(null)), []);
+  useEffect(
+    () =>
+      subscribeToAuthCleared(() => {
+        setIsAuthenticated(false);
+        setMember(null);
+      }),
+    [],
+  );
 
   useEffect(() => {
     Promise.all([
@@ -117,82 +112,14 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
         );
         setProfileImage(Number(savedImage ?? 0));
         setProfileName(savedName || '유저1730501');
-        if (savedTokens) {
-          if (isExpired(savedTokens.refreshTokenExpiresAt)) {
-            await clearAuth();
-            setReady(true);
-            return;
-          }
-          try {
-            if (shouldRefreshAccessToken(savedTokens.accessTokenExpiresAt)) {
-              await refreshAuthentication();
-              setMember(await memberService.getMe());
-            } else {
-              setMember(await memberService.getMe());
-            }
-          } catch (error) {
-            if (
-              error instanceof memberService.ApiError &&
-              error.status === 401
-            ) {
-              await clearAuth();
-            }
-          }
+        if (savedTokens && !isExpired(savedTokens.refreshTokenExpiresAt)) {
+          setIsAuthenticated(true);
         } else {
           await clearAuth();
         }
         setReady(true);
       },
     );
-  }, [clearAuth]);
-
-  const nativeAppState = useRef<AppStateStatus>(
-    ReactNativeAppState.currentState,
-  );
-
-  useEffect(() => {
-    let mounted = true;
-    const subscription = ReactNativeAppState.addEventListener(
-      'change',
-      async nextState => {
-        const previousState = nativeAppState.current;
-        nativeAppState.current = nextState;
-        const returnedToForeground =
-          /inactive|background/.test(previousState) && nextState === 'active';
-        if (!returnedToForeground) {
-          return;
-        }
-
-        try {
-          const tokens = await loadStoredTokens();
-          if (!tokens || isExpired(tokens.refreshTokenExpiresAt)) {
-            await clearAuth();
-            return;
-          }
-          if (!shouldRefreshAccessToken(tokens.accessTokenExpiresAt)) {
-            return;
-          }
-
-          await refreshAuthentication();
-          const refreshedMember = await memberService.getMe();
-          if (mounted) {
-            setMember(refreshedMember);
-          }
-        } catch (error) {
-          if (
-            error instanceof memberService.ApiError &&
-            error.status === 401
-          ) {
-            await clearAuth();
-          }
-        }
-      },
-    );
-
-    return () => {
-      mounted = false;
-      subscription.remove();
-    };
   }, [clearAuth]);
 
   const toggleListValue = useCallback(
@@ -245,6 +172,33 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
     [saveAuth],
   );
 
+  const ensureAuthentication = useCallback(async () => {
+    const tokens = await loadStoredTokens();
+    if (!tokens || isExpired(tokens.refreshTokenExpiresAt)) {
+      await clearAuth();
+      return false;
+    }
+    if (isExpired(tokens.accessTokenExpiresAt)) {
+      try {
+        await refreshAuthentication();
+      } catch (error) {
+        if (error instanceof memberService.ApiError && error.status === 401) {
+          await clearAuth();
+          return false;
+        }
+        throw error;
+      }
+    }
+    setIsAuthenticated(true);
+    return true;
+  }, [clearAuth]);
+
+  const loadMember = useCallback(async () => {
+    const loadedMember = await memberService.getMe();
+    setMember(loadedMember);
+    setProfileName(loadedMember.name);
+  }, []);
+
   const logout = useCallback(async () => {
     const tokens = await loadStoredTokens();
     if (!tokens) {
@@ -277,21 +231,27 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
       profileImage,
       profileName,
       member,
+      isAuthenticated,
       toggleFavorite: code => toggleListValue(code, 'favorite'),
       toggleLike: code => toggleListValue(code, 'like'),
       recordDownloadPreference,
       updateProfile,
       signup,
       login,
+      ensureAuthentication,
+      loadMember,
       logout,
       withdraw,
     }),
     [
       favorites,
+      ensureAuthentication,
       likes,
       login,
+      loadMember,
       logout,
       member,
+      isAuthenticated,
       profileImage,
       profileName,
       ready,

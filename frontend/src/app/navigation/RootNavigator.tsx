@@ -5,6 +5,7 @@ import { ContentDetailScreen } from '../../screens/detail/ContentDetailScreen';
 import { MyListScreen } from '../../screens/my-list/MyListScreen';
 import { SettingsScreen } from '../../screens/settings/SettingsScreen';
 import { SplashScreen } from '../../screens/splash/SplashScreen';
+import { AuthScreen } from '../../screens/auth/AuthScreen';
 import type { RootStackParamList } from '../../types/content';
 import { MainTabs } from './MainTabs';
 
@@ -27,6 +28,7 @@ export function RootNavigator() {
         <Stack.Screen name="Detail" component={ContentDetailScreen} />
         <Stack.Screen name="MyList" component={MyListScreen} />
         <Stack.Screen name="Settings" component={SettingsScreen} />
+        <Stack.Screen name="Auth" component={AuthScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

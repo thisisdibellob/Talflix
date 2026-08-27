@@ -1,9 +1,5 @@
-// import {Platform} from 'react-native';
-import {downloadFile} from '../download/downloadService';
-
-// const API_BASE_URL =
-//   Platform.OS === 'android' ? 'http://localhost:8080' : 'http://localhost:8080';
-const API_BASE_URL = 'https://api.talflix.com';
+import { apiRequest } from '../api/apiClient';
+import { downloadFile } from '../download/downloadService';
 
 type MapDownloadResponse = {
     fileName: string;
@@ -16,15 +12,11 @@ type MapDetailResponse = {
 };
 
 export async function getEscapeMapImageUrls(code: string): Promise<string[]> {
-    const response = await fetch(
-        `${API_BASE_URL}/api/escape-map/${encodeURIComponent(code)}`,
+    const data = await apiRequest<MapDetailResponse>(
+        `/api/escape-map/${encodeURIComponent(code)}`,
+        {},
+        { authenticated: true },
     );
-
-    if (!response.ok) {
-        throw new Error(`맵 상세 API 오류: ${response.status}`);
-    }
-
-    const data: MapDetailResponse = await response.json();
 
     if (!Array.isArray(data.imageUrls) || data.imageUrls.length === 0) {
         throw new Error('맵 이미지 URL이 없습니다.');
@@ -34,15 +26,11 @@ export async function getEscapeMapImageUrls(code: string): Promise<string[]> {
 }
 
 export async function downloadEscapeMap(code: string): Promise<void> {
-    const response = await fetch(
-        `${API_BASE_URL}/api/escape-map/${encodeURIComponent(code)}/download`,
+    const data = await apiRequest<MapDownloadResponse>(
+        `/api/escape-map/${encodeURIComponent(code)}/download`,
+        {},
+        { authenticated: true },
     );
-
-    if (!response.ok) {
-        throw new Error(`다운로드 API 오류: ${response.status}`);
-    }
-
-    const data: MapDownloadResponse = await response.json();
 
     await downloadFile(data.downloadUrl, data.fileName);
 }

@@ -19,4 +19,5 @@ export type RootStackParamList = {
   Detail: { code?: string; id?: string };
   MyList: { kind?: 'favorite' | 'like'; creator?: string };
   Settings: undefined;
+  Auth: undefined;
 };

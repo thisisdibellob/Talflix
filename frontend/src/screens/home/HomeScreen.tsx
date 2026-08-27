@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import {
+  Alert,
   Image,
   FlatList,
   Pressable,
@@ -29,7 +30,7 @@ const heroCodes = ['001029', '003010', '002022', '401001', '003013'];
 
 export function HomeScreen({ navigation }: Props) {
   const { width } = useWindowDimensions();
-  const { userLikes } = useAppState();
+  const { ensureAuthentication, userLikes } = useAppState();
   const sections = useMemo(() => buildHomeSections(userLikes), [userLikes]);
   const heroes = heroCodes
     .map(code => contentByCode.get(code))
@@ -37,8 +38,17 @@ export function HomeScreen({ navigation }: Props) {
   const originals = contents.filter(
     item => Number(item.code) >= 901001 && Number(item.code) <= 901011,
   );
-  const open = (content: Content) =>
-    navigation.navigate('Detail', { code: content.code });
+  const open = (content: Content) => {
+    ensureAuthentication()
+      .then(authenticated => {
+        if (authenticated) {
+          navigation.navigate('Detail', { code: content.code });
+        } else {
+          navigation.navigate('Auth');
+        }
+      })
+      .catch(() => Alert.alert('오류', '인증 상태를 확인하지 못했습니다.'));
+  };
   const rows = [
     ...sections
       .slice(0, 4)
