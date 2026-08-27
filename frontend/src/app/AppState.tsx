@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Alert } from 'react-native';
 import React, {
   createContext,
   useCallback,
@@ -89,22 +90,30 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
   );
 
   useEffect(() => {
-    Promise.all([
-      loadNumberList(storageKeys.favorites),
-      loadNumberList(storageKeys.likes),
-      loadNumberList(storageKeys.userLikes),
-      AsyncStorage.getItem(storageKeys.profileImage),
-      AsyncStorage.getItem(storageKeys.profileName),
-      loadStoredTokens(),
-    ]).then(
-      async ([
-        savedFavorites,
-        savedLikes,
-        savedUserLikes,
-        savedImage,
-        savedName,
-        savedTokens,
-      ]) => {
+    let mounted = true;
+
+    const initialize = async () => {
+      try {
+        const [
+          savedFavorites,
+          savedLikes,
+          savedUserLikes,
+          savedImage,
+          savedName,
+          savedTokens,
+        ] = await Promise.all([
+          loadNumberList(storageKeys.favorites),
+          loadNumberList(storageKeys.likes),
+          loadNumberList(storageKeys.userLikes),
+          AsyncStorage.getItem(storageKeys.profileImage),
+          AsyncStorage.getItem(storageKeys.profileName),
+          loadStoredTokens(),
+        ]);
+
+        if (!mounted) {
+          return;
+        }
+
         setFavorites(savedFavorites);
         setLikes(savedLikes);
         setUserLikes(
@@ -117,9 +126,27 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
         } else {
           await clearAuth();
         }
-        setReady(true);
-      },
-    );
+      } catch {
+        if (mounted) {
+          setIsAuthenticated(false);
+          setMember(null);
+          Alert.alert(
+            '저장소 오류',
+            '저장된 정보를 불러오지 못했습니다. 비로그인 상태로 시작합니다.',
+          );
+        }
+      } finally {
+        if (mounted) {
+          setReady(true);
+        }
+      }
+    };
+
+    initialize();
+
+    return () => {
+      mounted = false;
+    };
   }, [clearAuth]);
 
   const toggleListValue = useCallback(
