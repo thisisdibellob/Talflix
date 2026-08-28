@@ -5,10 +5,13 @@ import com.facebook.react.bridge.NativeModule
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.uimanager.ViewManager
 
-class TalflixDownloadPackage : ReactPackage {
+class TalflixNativePackage : ReactPackage {
   override fun createNativeModules(
     reactContext: ReactApplicationContext,
-  ): List<NativeModule> = listOf(TalflixDownloadModule(reactContext))
+  ): List<NativeModule> = listOf(
+    TalflixDownloadModule(reactContext),
+    TalflixAppInfoModule(reactContext),
+  )
 
   override fun createViewManagers(
     reactContext: ReactApplicationContext,
