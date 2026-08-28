@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   Image,
+  NativeModules,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,6 +18,12 @@ import type { RootStackParamList } from '../../types/content';
 import { LegacyIcon } from '../../components/LegacyIcon';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
+
+type TalflixAppInfoModule = {
+  versionName: string;
+};
+
+const { versionName } = NativeModules.TalflixAppInfo as TalflixAppInfoModule;
 
 function Accordion({
   title,
@@ -123,7 +130,9 @@ export function SettingsScreen({ navigation }: Props) {
           open={open === 'version'}
           onPress={() => setOpen(open === 'version' ? null : 'version')}
         >
-          <Text style={styles.bodyText}>앱 버젼 정보 : talflix ver.1.3.2</Text>
+          <Text style={styles.bodyText}>
+            앱 버전 정보 : talflix ver.{versionName}
+          </Text>
         </Accordion>
       </ScrollView>
     </View>
