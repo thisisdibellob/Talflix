@@ -16,6 +16,7 @@ import { contentByCode } from '../../data/contents.generated';
 import { getImageAsset } from '../../data/images.generated';
 import type { Content } from '../../types/content';
 import { LegacyIcon } from '../../components/LegacyIcon';
+import { ApiError } from '../../services/member/memberService';
 
 function ListHeader({
   title,
@@ -39,18 +40,17 @@ export function UserScreen() {
   useFocusEffect(
     useCallback(() => {
       if (!isAuthenticated) {
+        navigation.navigate('Auth');
         return;
       }
-      loadMember().catch(() => {
-        /* 프론트 화면 인증을 다시 적용할 때 복구한다.
+      loadMember().catch(error => {
         if (error instanceof ApiError && error.status === 401) {
           navigation.navigate('Auth');
           return;
         }
-        */
         Alert.alert('오류', '회원 정보를 불러오지 못했습니다.');
       });
-    }, [isAuthenticated, loadMember]),
+    }, [isAuthenticated, loadMember, navigation]),
   );
   const getItems = (codes: number[]) =>
     [...codes]

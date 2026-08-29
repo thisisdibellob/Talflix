@@ -46,7 +46,7 @@ public class SecurityConfig {
                                 "/api/home",
                                 "/api/home/**"
                         ).permitAll()  // 홈 화면 공개
-                        .anyRequest().permitAll() //.authenticated()  // 나머지 API는 인증 필요함
+                        .anyRequest().authenticated()  // 나머지 API는 인증 필요함
                 )
                 .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(
                         (request, response, exception) ->

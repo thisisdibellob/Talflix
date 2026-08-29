@@ -133,8 +133,8 @@ function toContent(data: MapDetailResponse): Content {
 export async function getEscapeMapDetail(code: string): Promise<EscapeMapDetail> {
     const data = await apiRequest<MapDetailResponse>(
         `/api/escape-map/${encodeURIComponent(code)}`,
-        // {},
-        // { authenticated: true },
+        {},
+        { authenticated: true },
     );
 
     return {
@@ -151,7 +151,7 @@ export async function downloadEscapeMap(code: string): Promise<void> {
     const data = await apiRequest<MapDownloadResponse>(
         `/api/escape-map/${encodeURIComponent(code)}/download`,
         {},
-        // { authenticated: true },
+        { authenticated: true },
     );
 
     await downloadFile(data.downloadUrl, data.fileName);
