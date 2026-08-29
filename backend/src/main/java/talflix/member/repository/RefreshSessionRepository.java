@@ -1,26 +1,22 @@
 package talflix.member.repository;
 
-import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import talflix.member.domain.RefreshSession;
 
-import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public interface RefreshSessionRepository extends JpaRepository<RefreshSession, Long> {
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select session from RefreshSession session where session.tokenHash = :tokenHash")
-    Optional<RefreshSession> findByTokenHashForUpdate(@Param("tokenHash") String tokenHash);
+    @Query("select session.family.id from RefreshSession session where session.tokenHash = :tokenHash")
+    Optional<String> findFamilyIdByTokenHash(@Param("tokenHash") String tokenHash);
+
+    Optional<RefreshSession> findByTokenHashAndFamilyId(String tokenHash, String familyId);
+
+    List<RefreshSession> findAllByFamilyId(String familyId);
 
     void deleteAllByMemberUuid(UUID memberUuid);
-
-    @Modifying
-    @Query("delete from RefreshSession session where session.expiresAt <= :now")
-    int deleteExpiredSessions(@Param("now") Instant now);
 }

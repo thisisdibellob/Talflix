@@ -28,6 +28,10 @@ public class AuthSession {
     @JoinColumn(name = "member_uuid", nullable = false)
     private Member member;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "family_id", nullable = false)
+    private RefreshSessionFamily family;
+
     @Column(name = "token_hash", nullable = false, unique = true, length = 64)
     private String tokenHash;
 
@@ -37,9 +41,15 @@ public class AuthSession {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
-    public static AuthSession create(Member member, String tokenHash, Instant expiresAt) {
+    public static AuthSession create(
+            Member member,
+            RefreshSessionFamily family,
+            String tokenHash,
+            Instant expiresAt
+    ) {
         AuthSession session = new AuthSession();
         session.member = member;
+        session.family = family;
         session.tokenHash = tokenHash;
         session.expiresAt = expiresAt;
         session.createdAt = Instant.now();

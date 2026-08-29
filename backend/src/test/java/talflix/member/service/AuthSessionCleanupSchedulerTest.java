@@ -6,7 +6,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import talflix.member.repository.AuthSessionRepository;
-import talflix.member.repository.RefreshSessionRepository;
+import talflix.member.repository.RefreshSessionFamilyRepository;
 
 import java.time.Instant;
 
@@ -21,7 +21,7 @@ class AuthSessionCleanupSchedulerTest {
     AuthSessionRepository authSessionRepository;
 
     @Mock
-    RefreshSessionRepository refreshSessionRepository;
+    RefreshSessionFamilyRepository familyRepository;
 
     @InjectMocks
     AuthSessionCleanupScheduler scheduler;
@@ -29,11 +29,11 @@ class AuthSessionCleanupSchedulerTest {
     @Test
     void deletesSessionsExpiredBeforeExecutionTime() {
         when(authSessionRepository.deleteExpiredSessions(any(Instant.class))).thenReturn(3);
-        when(refreshSessionRepository.deleteExpiredSessions(any(Instant.class))).thenReturn(2);
+        when(familyRepository.deleteExpiredFamilies(any(Instant.class))).thenReturn(2);
 
         scheduler.deleteExpiredSessions();
 
         verify(authSessionRepository).deleteExpiredSessions(any(Instant.class));
-        verify(refreshSessionRepository).deleteExpiredSessions(any(Instant.class));
+        verify(familyRepository).deleteExpiredFamilies(any(Instant.class));
     }
 }

@@ -9,12 +9,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import talflix.member.domain.AuthSession;
 import talflix.member.domain.Grade;
 import talflix.member.domain.Member;
-import talflix.member.domain.RefreshSession;
+import talflix.member.domain.RefreshSessionFamily;
 import talflix.member.dto.LoginRequest;
-import talflix.member.exception.AuthSessionCacheUnavailableException;
 import talflix.member.exception.LoginRateLimitExceededException;
 import talflix.member.repository.AuthSessionRepository;
 import talflix.member.repository.MemberRepository;
+import talflix.member.repository.RefreshSessionFamilyRepository;
 import talflix.member.repository.RefreshSessionRepository;
 import talflix.member.security.MemberPrincipal;
 
@@ -44,6 +44,9 @@ class MemberAuthServiceCacheTest {
     RefreshSessionRepository refreshSessionRepository;
 
     @Mock
+    RefreshSessionFamilyRepository familyRepository;
+
+    @Mock
     PasswordEncoder passwordEncoder;
 
     @Mock
@@ -60,6 +63,7 @@ class MemberAuthServiceCacheTest {
                 memberRepository,
                 authSessionRepository,
                 refreshSessionRepository,
+                familyRepository,
                 passwordEncoder,
                 authSessionCache,
                 loginAttemptLimiter
@@ -89,7 +93,8 @@ class MemberAuthServiceCacheTest {
     void cacheMissLoadsSessionFromDatabaseAndCachesIt() {
         Member member = Member.createLocal("member@example.com", "hash", "회원");
         Instant expiresAt = Instant.now().plus(Duration.ofDays(30));
-        AuthSession session = AuthSession.create(member, "stored-hash", expiresAt);
+        RefreshSessionFamily family = RefreshSessionFamily.create(member, expiresAt);
+        AuthSession session = AuthSession.create(member, family, "stored-hash", expiresAt);
         CachedAuthSession cachedSession = CachedAuthSession.from(session);
         when(authSessionCache.find(anyString())).thenReturn(Optional.empty());
         when(authSessionRepository.findByTokenHash(anyString())).thenReturn(Optional.of(session));
@@ -131,24 +136,4 @@ class MemberAuthServiceCacheTest {
         verifyNoInteractions(memberRepository);
     }
 
-    @Test
-    void logoutDoesNotDeleteDatabaseSessionWhenRequiredEvictionFails() {
-        Member member = Member.createLocal("member@example.com", "hash", "회원");
-        RefreshSession refreshSession = RefreshSession.create(
-                member,
-                "refresh-hash",
-                "access-hash",
-                Instant.now().plus(Duration.ofDays(30))
-        );
-        when(refreshSessionRepository.findByTokenHashForUpdate(anyString())).thenReturn(Optional.of(refreshSession));
-        doThrow(new AuthSessionCacheUnavailableException(new RuntimeException("Valkey unavailable")))
-                .when(authSessionCache).evictRequired(anyString());
-
-        assertThrows(
-                AuthSessionCacheUnavailableException.class,
-                () -> memberAuthService.logout("refresh-token")
-        );
-
-        verify(authSessionRepository, never()).deleteByTokenHash(anyString());
-    }
 }

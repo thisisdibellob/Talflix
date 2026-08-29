@@ -19,6 +19,7 @@ import talflix.member.dto.RefreshTokenRequest;
 import talflix.member.dto.SignupRequest;
 import talflix.member.security.MemberPrincipal;
 import talflix.member.service.MemberAuthService;
+import talflix.member.service.RefreshTokenService;
 
 @RestController
 @RequestMapping("/api/members")
@@ -26,6 +27,7 @@ import talflix.member.service.MemberAuthService;
 public class MemberController {
 
     private final MemberAuthService memberAuthService;
+    private final RefreshTokenService refreshTokenService;
 
     @PostMapping("/signup")
     @ResponseStatus(HttpStatus.CREATED)
@@ -49,13 +51,13 @@ public class MemberController {
 
     @PostMapping("/session/refresh")
     public AuthResponse refresh(@Valid @RequestBody RefreshTokenRequest request) {
-        return memberAuthService.refresh(request);
+        return refreshTokenService.refresh(request);
     }
 
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void logout(@Valid @RequestBody RefreshTokenRequest request) {
-        memberAuthService.logout(request.refreshToken());
+        refreshTokenService.logout(request.refreshToken());
     }
 
     @DeleteMapping("/me")

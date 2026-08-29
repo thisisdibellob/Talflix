@@ -103,7 +103,7 @@ class MemberControllerTest {
     }
 
     @Test
-    void refreshRotatesBothTokens() throws Exception {
+    void reusedRefreshTokenRevokesItsFamily() throws Exception {
         TestTokens original = signup("refresh@example.com");
 
         String response = mockMvc.perform(post("/api/members/session/refresh")
@@ -121,6 +121,10 @@ class MemberControllerTest {
                         .header("Authorization", "Bearer " + original.accessToken()))
                 .andExpect(status().isUnauthorized());
 
+        mockMvc.perform(get("/api/members/me")
+                        .header("Authorization", "Bearer " + refreshedAccessToken))
+                .andExpect(status().isOk());
+
         mockMvc.perform(post("/api/members/session/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(refreshBody(original.refreshToken())))
@@ -128,11 +132,60 @@ class MemberControllerTest {
 
         mockMvc.perform(get("/api/members/me")
                         .header("Authorization", "Bearer " + refreshedAccessToken))
-                .andExpect(status().isOk());
+                .andExpect(status().isUnauthorized());
 
         mockMvc.perform(post("/api/members/session/refresh")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(refreshBody(refreshedRefreshToken)))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void reuseRevokesOnlyTheAffectedLoginFamily() throws Exception {
+        TestTokens firstDevice = signup("family@example.com");
+        TestTokens secondDevice = login("family@example.com");
+
+        mockMvc.perform(post("/api/members/session/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshBody(firstDevice.refreshToken())))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/members/session/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshBody(firstDevice.refreshToken())))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/members/me")
+                        .header("Authorization", "Bearer " + secondDevice.accessToken()))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/members/session/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshBody(secondDevice.refreshToken())))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void logoutRevokesOnlyTheRequestedLoginFamily() throws Exception {
+        TestTokens firstDevice = signup("logout-family@example.com");
+        TestTokens secondDevice = login("logout-family@example.com");
+
+        mockMvc.perform(post("/api/members/logout")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshBody(firstDevice.refreshToken())))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/members/me")
+                        .header("Authorization", "Bearer " + firstDevice.accessToken()))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/members/me")
+                        .header("Authorization", "Bearer " + secondDevice.accessToken()))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/members/session/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshBody(secondDevice.refreshToken())))
                 .andExpect(status().isOk());
     }
 
@@ -145,6 +198,20 @@ class MemberControllerTest {
                 .andExpect(jsonPath("$.accessTokenExpiresAt").value(endsWith("Z")))
                 .andExpect(jsonPath("$.refreshToken").isNotEmpty())
                 .andExpect(jsonPath("$.refreshTokenExpiresAt").value(endsWith("Z")))
+                .andReturn().getResponse().getContentAsString();
+        return new TestTokens(
+                JsonPath.read(response, "$.accessToken"),
+                JsonPath.read(response, "$.refreshToken")
+        );
+    }
+
+    private TestTokens login(String email) throws Exception {
+        String response = mockMvc.perform(post("/api/members/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"%s","password":"password123"}
+                                """.formatted(email)))
+                .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         return new TestTokens(
                 JsonPath.read(response, "$.accessToken"),
