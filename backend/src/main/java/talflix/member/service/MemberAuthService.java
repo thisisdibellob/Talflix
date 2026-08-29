@@ -45,6 +45,7 @@ public class MemberAuthService {
     private final RefreshSessionRepository refreshSessionRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthSessionCache authSessionCache;
+    private final LoginAttemptLimiter loginAttemptLimiter;
 
     @Transactional
     public AuthResponse signup(SignupRequest request) {
@@ -58,12 +59,16 @@ public class MemberAuthService {
     }
 
     @Transactional
-    public AuthResponse login(LoginRequest request) {
-        Member member = memberRepository.findByEmail(Member.normalizeEmail(request.email()))
+    public AuthResponse login(LoginRequest request, String clientIp) {
+        String email = Member.normalizeEmail(request.email());
+        loginAttemptLimiter.consume(clientIp, email);
+
+        Member member = memberRepository.findByEmail(email)
                 .orElseThrow(this::invalidCredentials);
         if (!passwordEncoder.matches(request.password(), member.getPasswordHash())) {
             throw invalidCredentials();
         }
+        loginAttemptLimiter.clearEmailAttempts(email);
         member.recordLogin();
         return issueTokenPair(member);
     }

@@ -10,7 +10,9 @@ import talflix.member.domain.AuthSession;
 import talflix.member.domain.Grade;
 import talflix.member.domain.Member;
 import talflix.member.domain.RefreshSession;
+import talflix.member.dto.LoginRequest;
 import talflix.member.exception.AuthSessionCacheUnavailableException;
+import talflix.member.exception.LoginRateLimitExceededException;
 import talflix.member.repository.AuthSessionRepository;
 import talflix.member.repository.MemberRepository;
 import talflix.member.repository.RefreshSessionRepository;
@@ -26,6 +28,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -46,6 +49,9 @@ class MemberAuthServiceCacheTest {
     @Mock
     AuthSessionCache authSessionCache;
 
+    @Mock
+    LoginAttemptLimiter loginAttemptLimiter;
+
     MemberAuthService memberAuthService;
 
     @BeforeEach
@@ -55,7 +61,8 @@ class MemberAuthServiceCacheTest {
                 authSessionRepository,
                 refreshSessionRepository,
                 passwordEncoder,
-                authSessionCache
+                authSessionCache,
+                loginAttemptLimiter
         );
     }
 
@@ -91,6 +98,37 @@ class MemberAuthServiceCacheTest {
 
         assertEquals(member.getUuid(), principal.memberId());
         verify(authSessionCache).put(anyString(), org.mockito.ArgumentMatchers.eq(cachedSession));
+    }
+
+    @Test
+    void successfulLoginConsumesLimitAndClearsEmailAttempts() {
+        Member member = Member.createLocal("member@example.com", "hash", "회원");
+        when(memberRepository.findByEmail("member@example.com")).thenReturn(Optional.of(member));
+        when(passwordEncoder.matches("password123", "hash")).thenReturn(true);
+
+        memberAuthService.login(
+                new LoginRequest(" MEMBER@EXAMPLE.COM ", "password123"),
+                "127.0.0.1"
+        );
+
+        verify(loginAttemptLimiter).consume("127.0.0.1", "member@example.com");
+        verify(loginAttemptLimiter).clearEmailAttempts("member@example.com");
+    }
+
+    @Test
+    void rateLimitStopsLoginBeforeDatabaseLookup() {
+        doThrow(new LoginRateLimitExceededException(60))
+                .when(loginAttemptLimiter).consume("127.0.0.1", "member@example.com");
+
+        assertThrows(
+                LoginRateLimitExceededException.class,
+                () -> memberAuthService.login(
+                        new LoginRequest("member@example.com", "password123"),
+                        "127.0.0.1"
+                )
+        );
+
+        verifyNoInteractions(memberRepository);
     }
 
     @Test

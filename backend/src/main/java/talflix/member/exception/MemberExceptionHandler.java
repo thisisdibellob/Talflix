@@ -1,0 +1,29 @@
+package talflix.member.exception;
+
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+@RestControllerAdvice
+public class MemberExceptionHandler {
+
+    @ExceptionHandler(LoginRateLimitExceededException.class)
+    public ResponseEntity<RateLimitErrorResponse> handleLoginRateLimit(
+            LoginRateLimitExceededException exception
+    ) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(exception.getRetryAfterSeconds()))
+                .body(new RateLimitErrorResponse(
+                        exception.getMessage(),
+                        exception.getRetryAfterSeconds()
+                ));
+    }
+
+    public record RateLimitErrorResponse(
+            String message,
+            long retryAfterSeconds
+    ) {
+    }
+}
