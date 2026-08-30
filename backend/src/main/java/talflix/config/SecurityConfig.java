@@ -39,7 +39,9 @@ public class SecurityConfig {
                                 "/api/members/signup",
                                 "/api/members/login",
                                 "/api/members/session/refresh",
-                                "/api/members/logout"
+                                "/api/members/logout",
+                                "/api/members/password/reset/request",
+                                "/api/members/password/reset/confirm"
                         ).permitAll()  // 인증 필요 없음
                         .requestMatchers(
                                 HttpMethod.GET,

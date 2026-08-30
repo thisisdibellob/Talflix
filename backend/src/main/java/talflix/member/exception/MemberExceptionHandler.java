@@ -21,6 +21,18 @@ public class MemberExceptionHandler {
                 ));
     }
 
+    @ExceptionHandler(PasswordResetRateLimitExceededException.class)
+    public ResponseEntity<RateLimitErrorResponse> handlePasswordResetRateLimit(
+            PasswordResetRateLimitExceededException exception
+    ) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(exception.getRetryAfterSeconds()))
+                .body(new RateLimitErrorResponse(
+                        exception.getMessage(),
+                        exception.getRetryAfterSeconds()
+                ));
+    }
+
     public record RateLimitErrorResponse(
             String message,
             long retryAfterSeconds

@@ -15,10 +15,13 @@ import org.springframework.web.bind.annotation.RestController;
 import talflix.member.dto.AuthResponse;
 import talflix.member.dto.LoginRequest;
 import talflix.member.dto.MemberResponse;
+import talflix.member.dto.PasswordResetConfirmRequest;
+import talflix.member.dto.PasswordResetRequest;
 import talflix.member.dto.RefreshTokenRequest;
 import talflix.member.dto.SignupRequest;
 import talflix.member.security.MemberPrincipal;
 import talflix.member.service.MemberAuthService;
+import talflix.member.service.PasswordResetService;
 import talflix.member.service.RefreshTokenService;
 
 @RestController
@@ -28,6 +31,7 @@ public class MemberController {
 
     private final MemberAuthService memberAuthService;
     private final RefreshTokenService refreshTokenService;
+    private final PasswordResetService passwordResetService;
 
     @PostMapping("/signup")
     @ResponseStatus(HttpStatus.CREATED)
@@ -41,6 +45,21 @@ public class MemberController {
             HttpServletRequest httpRequest
     ) {
         return memberAuthService.login(request, httpRequest.getRemoteAddr());
+    }
+
+    @PostMapping("/password/reset/request")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void requestPasswordReset(
+            @Valid @RequestBody PasswordResetRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        passwordResetService.request(request, httpRequest.getRemoteAddr());
+    }
+
+    @PostMapping("/password/reset/confirm")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void confirmPasswordReset(@Valid @RequestBody PasswordResetConfirmRequest request) {
+        passwordResetService.confirm(request);
     }
 
     // access 토큰으로 세션 인증용

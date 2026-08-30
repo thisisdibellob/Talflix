@@ -61,6 +61,18 @@ CREATE INDEX idx_refresh_session_member_uuid ON refresh_session(member_uuid);
 CREATE INDEX idx_refresh_session_expires_at ON refresh_session(expires_at);
 CREATE INDEX idx_refresh_session_family_id ON refresh_session(family_id);
 
+CREATE TABLE password_reset_token (
+    id BIGSERIAL PRIMARY KEY,
+    member_uuid UUID NOT NULL REFERENCES member(uuid) ON DELETE CASCADE,
+    token_hash VARCHAR(64) NOT NULL UNIQUE,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    used_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL
+);
+
+CREATE INDEX idx_password_reset_token_member_uuid ON password_reset_token(member_uuid);
+CREATE INDEX idx_password_reset_token_expires_at ON password_reset_token(expires_at);
+
 CREATE TABLE member_like_maps (
     member_uuid UUID NOT NULL REFERENCES member(uuid) ON DELETE CASCADE,
     map_code VARCHAR(6) NOT NULL

@@ -8,6 +8,16 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+import talflix.member.domain.Member;
+import talflix.member.domain.PasswordResetToken;
+import talflix.member.repository.MemberRepository;
+import talflix.member.repository.PasswordResetTokenRepository;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HexFormat;
 
 import static org.hamcrest.Matchers.endsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -23,6 +33,12 @@ class MemberControllerTest {
 
     @Autowired
     MockMvc mockMvc;
+
+    @Autowired
+    MemberRepository memberRepository;
+
+    @Autowired
+    PasswordResetTokenRepository passwordResetTokenRepository;
 
     @Test
     void meRequiresAccessToken() throws Exception {
@@ -189,6 +205,65 @@ class MemberControllerTest {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void passwordResetRequestDoesNotRevealUnknownEmail() throws Exception {
+        mockMvc.perform(post("/api/members/password/reset/request")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"unknown@example.com"}
+                                """))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void passwordResetChangesPasswordAndRevokesEverySession() throws Exception {
+        TestTokens tokens = signup("password-reset@example.com");
+        String resetToken = "password-reset-token";
+        Member member = memberRepository.findByEmail("password-reset@example.com").orElseThrow();
+        passwordResetTokenRepository.saveAndFlush(PasswordResetToken.create(
+                member,
+                hash(resetToken),
+                Instant.now().plus(Duration.ofMinutes(30))
+        ));
+
+        mockMvc.perform(post("/api/members/password/reset/confirm")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token":"%s","newPassword":"newPassword123"}
+                                """.formatted(resetToken)))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/members/me")
+                        .header("Authorization", "Bearer " + tokens.accessToken()))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/members/session/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(refreshBody(tokens.refreshToken())))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/members/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"password-reset@example.com","password":"password123"}
+                                """))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/members/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"password-reset@example.com","password":"newPassword123"}
+                                """))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/members/password/reset/confirm")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token":"%s","newPassword":"anotherPassword123"}
+                                """.formatted(resetToken)))
+                .andExpect(status().isBadRequest());
+    }
+
     private TestTokens signup(String email) throws Exception {
         String response = mockMvc.perform(post("/api/members/signup")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -229,6 +304,12 @@ class MemberControllerTest {
         return """
                 {"refreshToken":"%s"}
                 """.formatted(refreshToken);
+    }
+
+    private String hash(String value) throws Exception {
+        byte[] digest = MessageDigest.getInstance("SHA-256")
+                .digest(value.getBytes(StandardCharsets.UTF_8));
+        return HexFormat.of().formatHex(digest);
     }
 
     private record TestTokens(String accessToken, String refreshToken) {
