@@ -17,6 +17,10 @@ import {
 import * as memberService from '../services/member/memberService';
 import type { Member } from '../services/member/memberService';
 import {
+  signInWithGoogle,
+  signOutFromGoogle,
+} from '../services/member/googleSignInService';
+import {
   clearStoredTokens,
   loadStoredTokens,
   saveStoredTokens,
@@ -45,6 +49,7 @@ type AppStateValue = {
     email: string,
   ) => Promise<memberService.SignupResult>;
   login: (email: string, password: string) => Promise<void>;
+  googleLogin: () => Promise<void>;
   ensureAuthentication: () => Promise<boolean>;
   loadMember: () => Promise<void>;
   logout: () => Promise<void>;
@@ -210,6 +215,10 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
     [saveAuth],
   );
 
+  const googleLogin = useCallback(async () => {
+    await saveAuth(await signInWithGoogle());
+  }, [saveAuth]);
+
   const ensureAuthentication = useCallback(async () => {
     const tokens = await loadStoredTokens();
     if (!tokens || isExpired(tokens.refreshTokenExpiresAt)) {
@@ -237,23 +246,27 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
     setProfileName(loadedMember.name);
   }, []);
 
+  const clearLogoutState = useCallback(async () => {
+    await Promise.all([clearAuth(), signOutFromGoogle()]);
+  }, [clearAuth]);
+
   const logout = useCallback(async () => {
     const tokens = await loadStoredTokens();
     if (!tokens) {
-      await clearAuth();
+      await clearLogoutState();
       return;
     }
     try {
       await memberService.logout(tokens.refreshToken);
-      await clearAuth();
+      await clearLogoutState();
     } catch (error) {
       if (error instanceof memberService.ApiError && error.status === 401) {
-        await clearAuth();
+        await clearLogoutState();
         return;
       }
       throw error;
     }
-  }, [clearAuth]);
+  }, [clearLogoutState]);
 
   const withdraw = useCallback(async () => {
     await memberService.withdraw();
@@ -277,6 +290,7 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
       signup,
       resendSignupVerification,
       login,
+      googleLogin,
       ensureAuthentication,
       loadMember,
       logout,
@@ -287,6 +301,7 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
       ensureAuthentication,
       likes,
       login,
+      googleLogin,
       loadMember,
       logout,
       member,

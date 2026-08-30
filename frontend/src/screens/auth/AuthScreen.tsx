@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAppState } from '../../app/AppState';
+import { GoogleSignInCancelledError } from '../../services/member/googleSignInService';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { colors } from '../../constants/theme';
 import type { RootStackParamList } from '../../types/content';
@@ -20,7 +21,7 @@ type Props = {
 };
 
 export function AuthScreen({ navigation }: Props) {
-  const { login, signup, resendSignupVerification } = useAppState();
+  const { login, googleLogin, signup, resendSignupVerification } = useAppState();
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -92,6 +93,21 @@ export function AuthScreen({ navigation }: Props) {
       setVerificationExpiresAt(result.verificationExpiresAt);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : '요청에 실패했습니다.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const submitGoogleLogin = async () => {
+    setError('');
+    setLoading(true);
+    try {
+      await googleLogin();
+      navigation.goBack();
+    } catch (reason) {
+      if (!(reason instanceof GoogleSignInCancelledError)) {
+        setError(reason instanceof Error ? reason.message : 'Google 로그인에 실패했습니다.');
+      }
     } finally {
       setLoading(false);
     }
@@ -176,6 +192,23 @@ export function AuthScreen({ navigation }: Props) {
           )}
         </Pressable>
         {mode === 'login' && (
+          <>
+            <View style={styles.dividerRow}>
+              <View style={styles.dividerLine} />
+              <Text style={styles.dividerText}>또는</Text>
+              <View style={styles.dividerLine} />
+            </View>
+            <Pressable
+              style={styles.googleButton}
+              onPress={submitGoogleLogin}
+              disabled={loading}
+            >
+              <Text style={styles.googleMark}>G</Text>
+              <Text style={styles.googleButtonText}>Google로 계속하기</Text>
+            </Pressable>
+          </>
+        )}
+        {mode === 'login' && (
           <Pressable onPress={() => navigation.navigate('PasswordResetRequest')}>
             <Text style={styles.forgotPasswordText}>비밀번호를 잊으셨나요?</Text>
           </Pressable>
@@ -229,6 +262,24 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   primaryText: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 20,
+  },
+  dividerLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: colors.muted },
+  dividerText: { color: colors.muted, marginHorizontal: 12, fontSize: 12 },
+  googleButton: {
+    height: 52,
+    borderRadius: 7,
+    backgroundColor: '#ffffff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    marginTop: 16,
+  },
+  googleMark: { color: '#4285f4', fontSize: 20, fontWeight: '800', marginRight: 12 },
+  googleButtonText: { color: '#202124', fontSize: 16, fontWeight: '600' },
   forgotPasswordText: {
     color: '#ffffff',
     textAlign: 'center',

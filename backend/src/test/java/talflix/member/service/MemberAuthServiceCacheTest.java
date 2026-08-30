@@ -55,6 +55,9 @@ class MemberAuthServiceCacheTest {
     @Mock
     LoginAttemptLimiter loginAttemptLimiter;
 
+    @Mock
+    AuthTokenIssuer authTokenIssuer;
+
     MemberAuthService memberAuthService;
 
     @BeforeEach
@@ -66,7 +69,8 @@ class MemberAuthServiceCacheTest {
                 familyRepository,
                 passwordEncoder,
                 authSessionCache,
-                loginAttemptLimiter
+                loginAttemptLimiter,
+                authTokenIssuer
         );
     }
 

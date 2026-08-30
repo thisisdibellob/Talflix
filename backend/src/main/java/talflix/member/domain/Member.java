@@ -31,7 +31,7 @@ public class Member {
     @Column(nullable = false, unique = true, length = 320)
     private String email;
 
-    @Column(name = "password_hash", nullable = false, length = 100)
+    @Column(name = "password_hash", length = 100)
     private String passwordHash;
 
     @Column(nullable = false, length = 30)
@@ -88,6 +88,25 @@ public class Member {
         member.provider = "LOCAL";
         member.grade = Grade.BASIC;
         member.name = name.trim();
+        member.currentDownloadCount = 0;
+        member.maxDownloadCount = 5;
+        Instant now = Instant.now();
+        member.createdAt = now;
+        member.updatedAt = now;
+        member.lastLoginAt = now;
+        member.emailVerifiedAt = now;
+        return member;
+    }
+
+    public static Member createOAuth(String email, String name, String provider) {
+        Member member = new Member();
+        member.uuid = UUID.randomUUID();
+        member.email = normalizeEmail(email);
+        member.passwordHash = null;
+        member.provider = provider;
+        member.grade = Grade.BASIC;
+        String normalizedName = name == null || name.isBlank() ? "Talflix 회원" : name.trim();
+        member.name = normalizedName.substring(0, Math.min(normalizedName.length(), 30));
         member.currentDownloadCount = 0;
         member.maxDownloadCount = 5;
         Instant now = Instant.now();

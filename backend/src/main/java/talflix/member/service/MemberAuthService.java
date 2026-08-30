@@ -6,10 +6,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-import talflix.member.domain.AuthSession;
 import talflix.member.domain.Member;
-import talflix.member.domain.RefreshSession;
-import talflix.member.domain.RefreshSessionFamily;
+import talflix.member.domain.AuthSession;
 import talflix.member.dto.AuthResponse;
 import talflix.member.dto.LoginRequest;
 import talflix.member.dto.MemberResponse;
@@ -35,6 +33,7 @@ public class MemberAuthService {
     private final PasswordEncoder passwordEncoder;
     private final AuthSessionCache authSessionCache;
     private final LoginAttemptLimiter loginAttemptLimiter;
+    private final AuthTokenIssuer authTokenIssuer;
 
     @Transactional
     public AuthResponse login(LoginRequest request, String clientIp) {
@@ -43,12 +42,13 @@ public class MemberAuthService {
 
         Member member = memberRepository.findByEmail(email)
                 .orElseThrow(this::invalidCredentials);
-        if (!passwordEncoder.matches(request.password(), member.getPasswordHash())) {
+        if (member.getPasswordHash() == null
+                || !passwordEncoder.matches(request.password(), member.getPasswordHash())) {
             throw invalidCredentials();
         }
         loginAttemptLimiter.clearEmailAttempts(email);
         member.recordLogin();
-        return issueTokenPair(member);
+        return authTokenIssuer.issue(member);
     }
 
     public MemberResponse me(MemberPrincipal principal) {
@@ -80,41 +80,6 @@ public class MemberAuthService {
         authSessionRepository.deleteAllByMemberUuid(member.getUuid());
         familyRepository.deleteAllByMemberUuid(member.getUuid());
         memberRepository.delete(member);
-    }
-
-    private AuthResponse issueTokenPair(Member member) {
-        String accessToken = AuthTokenSupport.createToken();
-        String refreshToken = AuthTokenSupport.createToken();
-        Instant now = Instant.now();
-        Instant accessTokenExpiresAt = now.plus(AuthTokenSupport.ACCESS_TOKEN_TTL);
-        Instant refreshTokenExpiresAt = now.plus(AuthTokenSupport.REFRESH_TOKEN_TTL);
-        String accessTokenHash = AuthTokenSupport.hash(accessToken);
-        RefreshSessionFamily family = familyRepository.save(
-                RefreshSessionFamily.create(member, refreshTokenExpiresAt)
-        );
-
-        authSessionRepository.save(AuthSession.create(
-                member,
-                family,
-                accessTokenHash,
-                accessTokenExpiresAt
-        ));
-
-        refreshSessionRepository.save(RefreshSession.create(
-                member,
-                family,
-                AuthTokenSupport.hash(refreshToken),
-                accessTokenHash,
-                refreshTokenExpiresAt
-        ));
-
-        return new AuthResponse(
-                accessToken,
-                accessTokenExpiresAt,
-                refreshToken,
-                refreshTokenExpiresAt,
-                MemberResponse.from(member)
-        );
     }
 
     private CachedAuthSession requireSession(String accessToken) {

@@ -1,7 +1,7 @@
 CREATE TABLE member (
     uuid UUID PRIMARY KEY,
     email VARCHAR(320) NOT NULL UNIQUE,
-    password_hash VARCHAR(100) NOT NULL,
+    password_hash VARCHAR(100),
     provider VARCHAR(30) NOT NULL,
     grade VARCHAR(20) NOT NULL,
     name VARCHAR(30) NOT NULL,
@@ -13,6 +13,19 @@ CREATE TABLE member (
     email_verified_at TIMESTAMP WITH TIME ZONE NOT NULL,
     subscription_expired_at TIMESTAMP WITH TIME ZONE
 );
+
+CREATE TABLE member_identity (
+    id BIGSERIAL PRIMARY KEY,
+    member_uuid UUID NOT NULL REFERENCES member(uuid) ON DELETE CASCADE,
+    provider VARCHAR(30) NOT NULL,
+    provider_subject VARCHAR(255) NOT NULL,
+    provider_email VARCHAR(320),
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    CONSTRAINT uk_member_identity_provider_subject UNIQUE (provider, provider_subject),
+    CONSTRAINT uk_member_identity_member_provider UNIQUE (member_uuid, provider)
+);
+
+CREATE INDEX idx_member_identity_member_uuid ON member_identity(member_uuid);
 
 CREATE TABLE pending_signup (
     id UUID PRIMARY KEY,

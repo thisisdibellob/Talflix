@@ -51,6 +51,26 @@ export function login(email: string, password: string) {
   });
 }
 
+export type OAuthProvider = 'google';
+
+export function loginWithOAuth(provider: OAuthProvider, idToken: string) {
+  return apiRequest<AuthResult>(`/api/members/oauth/${provider}/login`, {
+    method: 'POST',
+    body: JSON.stringify({ idToken }),
+  });
+}
+
+export function linkOAuthAccount(provider: OAuthProvider, idToken: string) {
+  return apiRequest<void>(
+    `/api/members/oauth/${provider}/link`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ idToken }),
+    },
+    { authenticated: true },
+  );
+}
+
 export function requestPasswordReset(email: string) {
   return apiRequest<void>('/api/members/password/reset/request', {
     method: 'POST',

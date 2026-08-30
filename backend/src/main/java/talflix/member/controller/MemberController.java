@@ -10,10 +10,13 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import talflix.member.dto.AuthResponse;
 import talflix.member.dto.LoginRequest;
+import talflix.member.dto.OAuthLoginRequest;
+import talflix.member.domain.OAuthProvider;
 import talflix.member.dto.MemberResponse;
 import talflix.member.dto.PasswordResetConfirmRequest;
 import talflix.member.dto.PasswordResetRequest;
@@ -24,6 +27,7 @@ import talflix.member.dto.SignupResponse;
 import talflix.member.dto.SignupVerificationResendRequest;
 import talflix.member.security.MemberPrincipal;
 import talflix.member.service.MemberAuthService;
+import talflix.member.service.OAuthLoginService;
 import talflix.member.service.PasswordResetService;
 import talflix.member.service.RefreshTokenService;
 import talflix.member.service.SignupService;
@@ -37,6 +41,7 @@ public class MemberController {
     private final RefreshTokenService refreshTokenService;
     private final PasswordResetService passwordResetService;
     private final SignupService signupService;
+    private final OAuthLoginService oAuthLoginService;
 
     @PostMapping("/signup")
     @ResponseStatus(HttpStatus.ACCEPTED)
@@ -67,6 +72,24 @@ public class MemberController {
             HttpServletRequest httpRequest
     ) {
         return memberAuthService.login(request, httpRequest.getRemoteAddr());
+    }
+
+    @PostMapping("/oauth/{provider}/login")
+    public AuthResponse oauthLogin(
+            @PathVariable String provider,
+            @Valid @RequestBody OAuthLoginRequest request
+    ) {
+        return oAuthLoginService.login(OAuthProvider.fromPath(provider), request.idToken());
+    }
+
+    @PostMapping("/oauth/{provider}/link")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void linkOAuthAccount(
+            @AuthenticationPrincipal MemberPrincipal principal,
+            @PathVariable String provider,
+            @Valid @RequestBody OAuthLoginRequest request
+    ) {
+        oAuthLoginService.link(principal.memberId(), OAuthProvider.fromPath(provider), request.idToken());
     }
 
     @PostMapping("/password/reset/request")

@@ -40,6 +40,7 @@ public class SecurityConfig {
                                 "/api/members/signup/confirm",
                                 "/api/members/signup/verification/resend",
                                 "/api/members/login",
+                                "/api/members/oauth/*/login",
                                 "/api/members/session/refresh",
                                 "/api/members/logout",
                                 "/api/members/password/reset/request",
