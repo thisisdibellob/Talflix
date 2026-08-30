@@ -13,7 +13,6 @@ import talflix.member.domain.RefreshSessionFamily;
 import talflix.member.dto.AuthResponse;
 import talflix.member.dto.LoginRequest;
 import talflix.member.dto.MemberResponse;
-import talflix.member.dto.SignupRequest;
 import talflix.member.repository.AuthSessionRepository;
 import talflix.member.repository.MemberRepository;
 import talflix.member.repository.RefreshSessionFamilyRepository;
@@ -36,17 +35,6 @@ public class MemberAuthService {
     private final PasswordEncoder passwordEncoder;
     private final AuthSessionCache authSessionCache;
     private final LoginAttemptLimiter loginAttemptLimiter;
-
-    @Transactional
-    public AuthResponse signup(SignupRequest request) {
-        String email = Member.normalizeEmail(request.email());
-        if (memberRepository.existsByEmail(email)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 가입된 이메일입니다.");
-        }
-        Member member = Member.createLocal(email, passwordEncoder.encode(request.password()), request.name());
-        memberRepository.save(member);
-        return issueTokenPair(member);
-    }
 
     @Transactional
     public AuthResponse login(LoginRequest request, String clientIp) {

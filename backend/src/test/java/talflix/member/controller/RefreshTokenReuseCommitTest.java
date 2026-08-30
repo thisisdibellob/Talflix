@@ -8,7 +8,13 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import talflix.member.repository.PendingSignupRepository;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -26,6 +32,9 @@ class RefreshTokenReuseCommitTest {
 
     @Autowired
     MockMvc mockMvc;
+
+    @Autowired
+    PendingSignupRepository pendingSignupRepository;
 
     @Test
     void familyRevocationCommitsBeforeReuseReturnsUnauthorized() throws Exception {
@@ -106,12 +115,33 @@ class RefreshTokenReuseCommitTest {
     }
 
     private TestTokens signup(String email) throws Exception {
-        String response = mockMvc.perform(post("/api/members/signup")
+        mockMvc.perform(post("/api/members/signup")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"email":"%s","password":"password123","name":"테스트회원"}
                                 """.formatted(email)))
-                .andExpect(status().isCreated())
+                .andExpect(status().isAccepted());
+
+        String verificationToken = "signup-verification-" + email;
+        var pendingSignup = pendingSignupRepository.findByEmail(email).orElseThrow();
+        pendingSignup.renewToken(
+                hash(verificationToken),
+                Instant.now().plus(Duration.ofMinutes(30))
+        );
+        pendingSignupRepository.saveAndFlush(pendingSignup);
+        mockMvc.perform(post("/api/members/signup/confirm")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token":"%s"}
+                                """.formatted(verificationToken)))
+                .andExpect(status().isNoContent());
+
+        String response = mockMvc.perform(post("/api/members/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"%s","password":"password123"}
+                                """.formatted(email)))
+                .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         return tokensFrom(response);
     }
@@ -136,6 +166,12 @@ class RefreshTokenReuseCommitTest {
         return """
                 {"refreshToken":"%s"}
                 """.formatted(refreshToken);
+    }
+
+    private String hash(String value) throws Exception {
+        byte[] digest = MessageDigest.getInstance("SHA-256")
+                .digest(value.getBytes(StandardCharsets.UTF_8));
+        return HexFormat.of().formatHex(digest);
     }
 
     private record TestTokens(String accessToken, String refreshToken) {

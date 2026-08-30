@@ -74,6 +74,9 @@ public class Member {
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
+    @Column(name = "email_verified_at", nullable = false)
+    private Instant emailVerifiedAt;
+
     @Column(name = "subscription_expired_at")
     private Instant subscriptionExpiredAt;
 
@@ -91,6 +94,7 @@ public class Member {
         member.createdAt = now;
         member.updatedAt = now;
         member.lastLoginAt = now;
+        member.emailVerifiedAt = now;
         return member;
     }
 

@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import talflix.member.repository.AuthSessionRepository;
 import talflix.member.repository.PasswordResetTokenRepository;
+import talflix.member.repository.PendingSignupRepository;
 import talflix.member.repository.RefreshSessionFamilyRepository;
 
 import java.time.Instant;
@@ -20,6 +21,7 @@ public class AuthSessionCleanupScheduler {
     private final AuthSessionRepository authSessionRepository;
     private final RefreshSessionFamilyRepository familyRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final PendingSignupRepository pendingSignupRepository;
 
     @Scheduled(cron = "${server-update-time}", zone = "Asia/Seoul")
     @Transactional
@@ -31,12 +33,14 @@ public class AuthSessionCleanupScheduler {
                 now,
                 now.minus(Duration.ofDays(1))
         );
+        int deletedPendingSignupCount = pendingSignupRepository.deleteExpiredSignups(now);
         log.info(
                 "[SCHEDULER] Deleted {} expired access sessions, {} expired refresh families, "
-                        + "and {} password reset tokens",
+                        + "{} password reset tokens, and {} pending signups",
                 deletedCount,
                 deletedFamilyCount,
-                deletedResetTokenCount
+                deletedResetTokenCount,
+                deletedPendingSignupCount
         );
     }
 }

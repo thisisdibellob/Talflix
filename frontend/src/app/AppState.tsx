@@ -36,7 +36,14 @@ type AppStateValue = {
   toggleLike: (code: number) => void;
   recordDownloadPreference: (genres: string) => void;
   updateProfile: (image: number, name: string) => void;
-  signup: (email: string, password: string, name: string) => Promise<void>;
+  signup: (
+    email: string,
+    password: string,
+    name: string,
+  ) => Promise<memberService.SignupResult>;
+  resendSignupVerification: (
+    email: string,
+  ) => Promise<memberService.SignupResult>;
   login: (email: string, password: string) => Promise<void>;
   ensureAuthentication: () => Promise<boolean>;
   loadMember: () => Promise<void>;
@@ -187,10 +194,14 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
 
   const signup = useCallback(
     async (email: string, password: string, name: string) => {
-      await saveAuth(await memberService.signup(email, password, name));
+      return memberService.signup(email, password, name);
     },
-    [saveAuth],
+    [],
   );
+
+  const resendSignupVerification = useCallback(async (email: string) => {
+    return memberService.resendSignupVerification(email);
+  }, []);
 
   const login = useCallback(
     async (email: string, password: string) => {
@@ -264,6 +275,7 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
       recordDownloadPreference,
       updateProfile,
       signup,
+      resendSignupVerification,
       login,
       ensureAuthentication,
       loadMember,
@@ -287,6 +299,7 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
       updateProfile,
       userLikes,
       signup,
+      resendSignupVerification,
       withdraw,
     ],
   );

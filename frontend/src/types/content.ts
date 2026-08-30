@@ -22,4 +22,5 @@ export type RootStackParamList = {
   Auth: undefined;
   PasswordResetRequest: undefined;
   PasswordReset: { token?: string };
+  EmailVerification: { token?: string };
 };

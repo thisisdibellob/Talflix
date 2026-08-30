@@ -12,6 +12,7 @@ import talflix.member.domain.Member;
 import talflix.member.domain.PasswordResetToken;
 import talflix.member.repository.MemberRepository;
 import talflix.member.repository.PasswordResetTokenRepository;
+import talflix.member.repository.PendingSignupRepository;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -19,7 +20,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
 
-import static org.hamcrest.Matchers.endsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -39,6 +39,9 @@ class MemberControllerTest {
 
     @Autowired
     PasswordResetTokenRepository passwordResetTokenRepository;
+
+    @Autowired
+    PendingSignupRepository pendingSignupRepository;
 
     @Test
     void meRequiresAccessToken() throws Exception {
@@ -100,6 +103,22 @@ class MemberControllerTest {
                                 {"email":"invalid","password":"password123","name":"테스트회원"}
                                 """))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void signupCreatesMemberOnlyAfterEmailConfirmation() throws Exception {
+        String email = "verify-first@example.com";
+        String verificationToken = requestSignup(email);
+
+        org.junit.jupiter.api.Assertions.assertTrue(
+                memberRepository.findByEmail(email).isEmpty()
+        );
+
+        confirmSignup(verificationToken);
+
+        org.junit.jupiter.api.Assertions.assertTrue(
+                memberRepository.findByEmail(email).isPresent()
+        );
     }
 
     @Test
@@ -265,19 +284,36 @@ class MemberControllerTest {
     }
 
     private TestTokens signup(String email) throws Exception {
-        String response = mockMvc.perform(post("/api/members/signup")
+        confirmSignup(requestSignup(email));
+        return login(email);
+    }
+
+    private String requestSignup(String email) throws Exception {
+        mockMvc.perform(post("/api/members/signup")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(signupBody(email)))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.accessToken").isNotEmpty())
-                .andExpect(jsonPath("$.accessTokenExpiresAt").value(endsWith("Z")))
-                .andExpect(jsonPath("$.refreshToken").isNotEmpty())
-                .andExpect(jsonPath("$.refreshTokenExpiresAt").value(endsWith("Z")))
-                .andReturn().getResponse().getContentAsString();
-        return new TestTokens(
-                JsonPath.read(response, "$.accessToken"),
-                JsonPath.read(response, "$.refreshToken")
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.email").value(email.toLowerCase()))
+                .andExpect(jsonPath("$.verificationRequired").value(true))
+                .andExpect(jsonPath("$.verificationExpiresAt").isNotEmpty());
+
+        String verificationToken = "signup-verification-" + email.toLowerCase();
+        var pendingSignup = pendingSignupRepository.findByEmail(email.toLowerCase()).orElseThrow();
+        pendingSignup.renewToken(
+                hash(verificationToken),
+                Instant.now().plus(Duration.ofMinutes(30))
         );
+        pendingSignupRepository.saveAndFlush(pendingSignup);
+        return verificationToken;
+    }
+
+    private void confirmSignup(String verificationToken) throws Exception {
+        mockMvc.perform(post("/api/members/signup/confirm")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token":"%s"}
+                                """.formatted(verificationToken)))
+                .andExpect(status().isNoContent());
     }
 
     private TestTokens login(String email) throws Exception {

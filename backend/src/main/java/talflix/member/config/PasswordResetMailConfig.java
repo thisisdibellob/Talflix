@@ -32,4 +32,14 @@ public class PasswordResetMailConfig {
         executor.setThreadNamePrefix("password-reset-mail-");
         return executor;
     }
+
+    @Bean(name = "signupVerificationMailExecutor")
+    ThreadPoolTaskExecutor signupVerificationMailExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(2);
+        executor.setMaxPoolSize(4);
+        executor.setQueueCapacity(100);
+        executor.setThreadNamePrefix("signup-verification-mail-");
+        return executor;
+    }
 }

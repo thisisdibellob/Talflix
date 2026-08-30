@@ -8,6 +8,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import talflix.member.repository.AuthSessionRepository;
 import talflix.member.repository.PasswordResetTokenRepository;
 import talflix.member.repository.RefreshSessionFamilyRepository;
+import talflix.member.repository.PendingSignupRepository;
 
 import java.time.Instant;
 
@@ -27,6 +28,9 @@ class AuthSessionCleanupSchedulerTest {
     @Mock
     PasswordResetTokenRepository passwordResetTokenRepository;
 
+    @Mock
+    PendingSignupRepository pendingSignupRepository;
+
     @InjectMocks
     AuthSessionCleanupScheduler scheduler;
 
@@ -38,6 +42,7 @@ class AuthSessionCleanupSchedulerTest {
                 any(Instant.class),
                 any(Instant.class)
         )).thenReturn(1);
+        when(pendingSignupRepository.deleteExpiredSignups(any(Instant.class))).thenReturn(4);
 
         scheduler.deleteExpiredSessions();
 
@@ -47,5 +52,6 @@ class AuthSessionCleanupSchedulerTest {
                 any(Instant.class),
                 any(Instant.class)
         );
+        verify(pendingSignupRepository).deleteExpiredSignups(any(Instant.class));
     }
 }

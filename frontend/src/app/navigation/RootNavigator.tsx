@@ -11,6 +11,7 @@ import { SplashScreen } from '../../screens/splash/SplashScreen';
 import { AuthScreen } from '../../screens/auth/AuthScreen';
 import { PasswordResetRequestScreen } from '../../screens/auth/PasswordResetRequestScreen';
 import { PasswordResetScreen } from '../../screens/auth/PasswordResetScreen';
+import { EmailVerificationScreen } from '../../screens/auth/EmailVerificationScreen';
 import type { RootStackParamList } from '../../types/content';
 import { MainTabs } from './MainTabs';
 
@@ -21,6 +22,7 @@ const linking: LinkingOptions<RootStackParamList> = {
     screens: {
       Detail: 'post',
       PasswordReset: 'password-reset',
+      EmailVerification: 'email-verification',
     },
   },
 };
@@ -43,6 +45,10 @@ export function RootNavigator() {
           component={PasswordResetRequestScreen}
         />
         <Stack.Screen name="PasswordReset" component={PasswordResetScreen} />
+        <Stack.Screen
+          name="EmailVerification"
+          component={EmailVerificationScreen}
+        />
       </Stack.Navigator>
     </NavigationContainer>
   );

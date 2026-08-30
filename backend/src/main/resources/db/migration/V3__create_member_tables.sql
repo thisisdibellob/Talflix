@@ -10,8 +10,22 @@ CREATE TABLE member (
     created_at TIMESTAMP WITH TIME ZONE NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
     last_login_at TIMESTAMP WITH TIME ZONE,
+    email_verified_at TIMESTAMP WITH TIME ZONE NOT NULL,
     subscription_expired_at TIMESTAMP WITH TIME ZONE
 );
+
+CREATE TABLE pending_signup (
+    id UUID PRIMARY KEY,
+    email VARCHAR(320) NOT NULL UNIQUE,
+    password_hash VARCHAR(100) NOT NULL,
+    name VARCHAR(30) NOT NULL,
+    token_hash VARCHAR(64) NOT NULL UNIQUE,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL
+);
+
+CREATE INDEX idx_pending_signup_expires_at ON pending_signup(expires_at);
 
 CREATE TABLE refresh_session_family (
     id VARCHAR(64) PRIMARY KEY,

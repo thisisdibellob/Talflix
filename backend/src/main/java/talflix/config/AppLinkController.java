@@ -49,7 +49,7 @@ public class AppLinkController {
     public AppleAppSiteAssociation appleAppSiteAssociation() {
         AppleAppLinkDetail detail = new AppleAppLinkDetail(
                 appleAppId,
-                List.of("/password-reset")
+                List.of("/password-reset", "/email-verification")
         );
         return new AppleAppSiteAssociation(
                 new AppleAppLinks(List.of(), List.of(detail))

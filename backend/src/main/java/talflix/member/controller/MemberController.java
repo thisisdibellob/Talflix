@@ -19,10 +19,14 @@ import talflix.member.dto.PasswordResetConfirmRequest;
 import talflix.member.dto.PasswordResetRequest;
 import talflix.member.dto.RefreshTokenRequest;
 import talflix.member.dto.SignupRequest;
+import talflix.member.dto.SignupConfirmRequest;
+import talflix.member.dto.SignupResponse;
+import talflix.member.dto.SignupVerificationResendRequest;
 import talflix.member.security.MemberPrincipal;
 import talflix.member.service.MemberAuthService;
 import talflix.member.service.PasswordResetService;
 import talflix.member.service.RefreshTokenService;
+import talflix.member.service.SignupService;
 
 @RestController
 @RequestMapping("/api/members")
@@ -32,11 +36,29 @@ public class MemberController {
     private final MemberAuthService memberAuthService;
     private final RefreshTokenService refreshTokenService;
     private final PasswordResetService passwordResetService;
+    private final SignupService signupService;
 
     @PostMapping("/signup")
-    @ResponseStatus(HttpStatus.CREATED)
-    public AuthResponse signup(@Valid @RequestBody SignupRequest request) {
-        return memberAuthService.signup(request);
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public SignupResponse signup(
+            @Valid @RequestBody SignupRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        return signupService.request(request, httpRequest.getRemoteAddr());
+    }
+
+    @PostMapping("/signup/confirm")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void confirmSignup(@Valid @RequestBody SignupConfirmRequest request) {
+        signupService.confirm(request);
+    }
+
+    @PostMapping("/signup/verification/resend")
+    public SignupResponse resendSignupVerification(
+            @Valid @RequestBody SignupVerificationResendRequest request,
+            HttpServletRequest httpRequest
+    ) {
+        return signupService.resend(request, httpRequest.getRemoteAddr());
     }
 
     @PostMapping("/login")

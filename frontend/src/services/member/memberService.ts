@@ -17,10 +17,30 @@ export type AuthResult = {
   member: Member;
 };
 
+export type SignupResult = {
+  email: string;
+  verificationRequired: boolean;
+  verificationExpiresAt: string;
+};
+
 export function signup(email: string, password: string, name: string) {
-  return apiRequest<AuthResult>('/api/members/signup', {
+  return apiRequest<SignupResult>('/api/members/signup', {
     method: 'POST',
     body: JSON.stringify({ email, password, name }),
+  });
+}
+
+export function resendSignupVerification(email: string) {
+  return apiRequest<SignupResult>('/api/members/signup/verification/resend', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+}
+
+export function confirmSignup(token: string) {
+  return apiRequest<void>('/api/members/signup/confirm', {
+    method: 'POST',
+    body: JSON.stringify({ token }),
   });
 }
 

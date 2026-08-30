@@ -33,6 +33,18 @@ public class MemberExceptionHandler {
                 ));
     }
 
+    @ExceptionHandler(SignupRateLimitExceededException.class)
+    public ResponseEntity<RateLimitErrorResponse> handleSignupRateLimit(
+            SignupRateLimitExceededException exception
+    ) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(exception.getRetryAfterSeconds()))
+                .body(new RateLimitErrorResponse(
+                        exception.getMessage(),
+                        exception.getRetryAfterSeconds()
+                ));
+    }
+
     public record RateLimitErrorResponse(
             String message,
             long retryAfterSeconds
