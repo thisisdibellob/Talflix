@@ -104,6 +104,11 @@ export function AuthScreen({ navigation }: Props) {
             <Text style={styles.primaryText}>{mode === 'login' ? '로그인' : '가입하기'}</Text>
           )}
         </Pressable>
+        {mode === 'login' && (
+          <Pressable onPress={() => navigation.navigate('PasswordResetRequest')}>
+            <Text style={styles.forgotPasswordText}>비밀번호를 잊으셨나요?</Text>
+          </Pressable>
+        )}
         <Pressable onPress={switchMode}>
           <Text style={styles.switchText}>
             {mode === 'login' ? '계정이 없나요? 회원가입' : '이미 계정이 있나요? 로그인'}
@@ -137,5 +142,10 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   primaryText: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  forgotPasswordText: {
+    color: '#ffffff',
+    textAlign: 'center',
+    marginTop: 20,
+  },
   switchText: { color: colors.muted, textAlign: 'center', marginTop: 24 },
 });

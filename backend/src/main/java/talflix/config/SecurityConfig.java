@@ -45,6 +45,8 @@ public class SecurityConfig {
                         ).permitAll()  // 인증 필요 없음
                         .requestMatchers(
                                 HttpMethod.GET,
+                                "/.well-known/assetlinks.json",
+                                "/.well-known/apple-app-site-association",
                                 "/api/home",
                                 "/api/home/**"
                         ).permitAll()  // 홈 화면 공개

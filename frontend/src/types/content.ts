@@ -20,4 +20,6 @@ export type RootStackParamList = {
   MyList: { kind?: 'favorite' | 'like'; creator?: string };
   Settings: undefined;
   Auth: undefined;
+  PasswordResetRequest: undefined;
+  PasswordReset: { token?: string };
 };

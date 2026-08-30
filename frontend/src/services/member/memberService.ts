@@ -31,6 +31,20 @@ export function login(email: string, password: string) {
   });
 }
 
+export function requestPasswordReset(email: string) {
+  return apiRequest<void>('/api/members/password/reset/request', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+}
+
+export function confirmPasswordReset(token: string, newPassword: string) {
+  return apiRequest<void>('/api/members/password/reset/confirm', {
+    method: 'POST',
+    body: JSON.stringify({ token, newPassword }),
+  });
+}
+
 export function getMe() {
   return apiRequest<Member>('/api/members/me', {}, { authenticated: true });
 }
