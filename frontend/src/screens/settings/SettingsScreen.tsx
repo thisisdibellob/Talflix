@@ -16,6 +16,7 @@ import { colors } from '../../constants/theme';
 import { getImageAsset } from '../../data/images.generated';
 import type { RootStackParamList } from '../../types/content';
 import { LegacyIcon } from '../../components/LegacyIcon';
+import { openPrivacyPolicy } from '../../services/privacyPolicyService';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
 
@@ -76,6 +77,11 @@ export function SettingsScreen({ navigation }: Props) {
           },
         },
       ],
+    );
+  };
+  const openPrivacy = () => {
+    openPrivacyPolicy().catch(() =>
+      Alert.alert('오류', '개인정보처리방침을 열지 못했습니다.'),
     );
   };
 
@@ -159,6 +165,16 @@ export function SettingsScreen({ navigation }: Props) {
         >
           <Text style={styles.bodyText}>앱 버젼 정보 : talflix ver.1.3.2</Text>
         </Accordion>
+        <View style={styles.section}>
+          <Pressable
+            accessibilityRole="link"
+            style={styles.sectionHeader}
+            onPress={openPrivacy}
+          >
+            <Text style={styles.sectionTitle}>개인정보처리방침</Text>
+            <LegacyIcon name="arrow" size={18} color={colors.muted} />
+          </Pressable>
+        </View>
       </ScrollView>
     </View>
   );

@@ -50,6 +50,7 @@ public class SecurityConfig {
                                 HttpMethod.GET,
                                 "/.well-known/assetlinks.json",
                                 "/.well-known/apple-app-site-association",
+                                "/api/privacy",
                                 "/api/home",
                                 "/api/home/**"
                         ).permitAll()  // 홈 화면 공개
