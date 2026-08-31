@@ -110,7 +110,7 @@ describe('apiRequest authentication retry', () => {
 
     await expect(apiRequest('/api/members/signup')).rejects.toMatchObject({
       status: 409,
-      message: '이미 가입된 이메일입니다. (HTTP 409)',
+      message: '이미 가입된 이메일입니다.',
     });
   });
 
@@ -119,8 +119,7 @@ describe('apiRequest authentication retry', () => {
 
     await expect(apiRequest('/api/members/signup')).rejects.toMatchObject({
       status: 400,
-      message:
-        '입력값이 올바르지 않습니다. 입력 내용을 확인해 주세요. (HTTP 400)',
+      message: '입력값이 올바르지 않습니다. 입력 내용을 확인해 주세요.',
     });
   });
 

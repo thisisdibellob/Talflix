@@ -95,11 +95,12 @@ async function errorFromResponse(response: Response) {
     !serverMessage ||
     genericServerMessages.has(serverMessage) ||
     /^error code:\s*\d+$/i.test(serverMessage);
-  const message = isGenericMessage
-    ? messageForStatus(response.status)
-    : serverMessage;
+  const message =
+    isGenericMessage || !serverMessage
+      ? messageForStatus(response.status)
+      : serverMessage;
 
-  return new ApiError(`${message} (HTTP ${response.status})`, response.status);
+  return new ApiError(message, response.status);
 }
 
 async function refreshAccessToken() {

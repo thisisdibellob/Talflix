@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -15,6 +17,7 @@ import { GoogleSignInCancelledError } from '../../services/member/googleSignInSe
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { colors } from '../../constants/theme';
 import type { RootStackParamList } from '../../types/content';
+import { validateAuthInput } from './authValidation';
 
 type Props = {
   navigation: NativeStackNavigationProp<RootStackParamList>;
@@ -22,15 +25,20 @@ type Props = {
 
 export function AuthScreen({ navigation }: Props) {
   const { login, googleLogin, signup, resendSignupVerification } = useAppState();
+  const { height: screenHeight } = useWindowDimensions();
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [passwordConfirm, setPasswordConfirm] = useState('');
   const [name, setName] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [signupEmail, setSignupEmail] = useState('');
   const [verificationExpiresAt, setVerificationExpiresAt] = useState('');
   const [remainingSeconds, setRemainingSeconds] = useState(0);
+  const formOffset = signupEmail
+    ? 0
+    : screenHeight * (mode === 'login' ? 0.1 : 0.2);
 
   useEffect(() => {
     if (!verificationExpiresAt) {
@@ -53,12 +61,15 @@ export function AuthScreen({ navigation }: Props) {
 
   const submit = async () => {
     setError('');
-    if (!email.trim() || !password || (mode === 'signup' && !name.trim())) {
-      setError('모든 항목을 입력해 주세요.');
-      return;
-    }
-    if (mode === 'signup' && password.length < 8) {
-      setError('비밀번호는 8자 이상이어야 합니다.');
+    const validationError = validateAuthInput(
+      mode,
+      email,
+      password,
+      name,
+      passwordConfirm,
+    );
+    if (validationError) {
+      setError(validationError);
       return;
     }
     setLoading(true);
@@ -67,7 +78,7 @@ export function AuthScreen({ navigation }: Props) {
         await login(email, password);
         navigation.goBack();
       } else {
-        const result = await signup(email, password, name);
+        const result = await signup(email, password, passwordConfirm, name);
         setSignupEmail(result.email);
         setVerificationExpiresAt(result.verificationExpiresAt);
       }
@@ -83,6 +94,7 @@ export function AuthScreen({ navigation }: Props) {
     setError('');
     setSignupEmail('');
     setVerificationExpiresAt('');
+    setPasswordConfirm('');
   };
 
   const resend = async () => {
@@ -115,11 +127,19 @@ export function AuthScreen({ navigation }: Props) {
 
   return (
     <View style={styles.screen}>
-      <ScreenHeader title="" onBack={navigation.goBack} />
+      <View style={styles.headerLayer}>
+        <ScreenHeader title="" onBack={navigation.goBack} />
+      </View>
       <KeyboardAvoidingView
         style={styles.body}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
+        <View
+          style={[
+            styles.formContent,
+            { transform: [{ translateY: -formOffset }] },
+          ]}
+        >
         {signupEmail ? (
           <>
             <Text style={styles.title}>이메일을 확인해 주세요</Text>
@@ -152,8 +172,9 @@ export function AuthScreen({ navigation }: Props) {
           </>
         ) : (
           <>
-        <Text style={styles.title}>{mode === 'login' ? '로그인' : '회원가입'}</Text>
-        <Text style={styles.subtitle}>Talflix 계정으로 나만의 콘텐츠를 관리하세요.</Text>
+        <Text style={[styles.title, styles.formTitle]}>
+          {mode === 'login' ? '로그인' : '회원가입'}
+        </Text>
         {mode === 'signup' && (
           <TextInput
             value={name}
@@ -173,6 +194,7 @@ export function AuthScreen({ navigation }: Props) {
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
+          maxLength={320}
         />
         <TextInput
           value={password}
@@ -181,8 +203,21 @@ export function AuthScreen({ navigation }: Props) {
           placeholderTextColor={colors.muted}
           style={styles.input}
           secureTextEntry
-          onSubmitEditing={submit}
+          maxLength={72}
+          onSubmitEditing={mode === 'login' ? submit : undefined}
         />
+        {mode === 'signup' && (
+          <TextInput
+            value={passwordConfirm}
+            onChangeText={setPasswordConfirm}
+            placeholder="비밀번호 확인"
+            placeholderTextColor={colors.muted}
+            style={styles.input}
+            secureTextEntry
+            maxLength={72}
+            onSubmitEditing={submit}
+          />
+        )}
         {!!error && <Text style={styles.error}>{error}</Text>}
         <Pressable style={styles.primaryButton} onPress={submit} disabled={loading}>
           {loading ? (
@@ -203,7 +238,11 @@ export function AuthScreen({ navigation }: Props) {
               onPress={submitGoogleLogin}
               disabled={loading}
             >
-              <Text style={styles.googleMark}>G</Text>
+              <Image
+                source={require('../../../assets/images/google-logo.png')}
+                style={styles.googleLogo}
+                resizeMode="contain"
+              />
               <Text style={styles.googleButtonText}>Google로 계속하기</Text>
             </Pressable>
           </>
@@ -220,6 +259,7 @@ export function AuthScreen({ navigation }: Props) {
         </Pressable>
           </>
         )}
+        </View>
       </KeyboardAvoidingView>
     </View>
   );
@@ -227,8 +267,15 @@ export function AuthScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
+  headerLayer: {
+    zIndex: 1,
+    elevation: 1,
+    backgroundColor: colors.background,
+  },
   body: { flex: 1, justifyContent: 'center', paddingHorizontal: 28 },
+  formContent: { width: '100%' },
   title: { color: colors.text, fontSize: 30, fontWeight: '700' },
+  formTitle: { marginBottom: 32 },
   subtitle: { color: colors.muted, fontSize: 14, marginTop: 10, marginBottom: 32 },
   timer: {
     color: colors.text,
@@ -278,7 +325,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     marginTop: 16,
   },
-  googleMark: { color: '#4285f4', fontSize: 20, fontWeight: '800', marginRight: 12 },
+  googleLogo: { width: 20, height: 20, marginRight: 12 },
   googleButtonText: { color: '#202124', fontSize: 16, fontWeight: '600' },
   forgotPasswordText: {
     color: '#ffffff',

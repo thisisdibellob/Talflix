@@ -118,7 +118,7 @@ class RefreshTokenReuseCommitTest {
         mockMvc.perform(post("/api/members/signup")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"email":"%s","password":"password123","name":"테스트회원"}
+                                {"email":"%s","password":"password123","passwordConfirm":"password123","name":"테스트회원"}
                                 """.formatted(email)))
                 .andExpect(status().isAccepted());
 

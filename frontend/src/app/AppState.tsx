@@ -43,6 +43,7 @@ type AppStateValue = {
   signup: (
     email: string,
     password: string,
+    passwordConfirm: string,
     name: string,
   ) => Promise<memberService.SignupResult>;
   resendSignupVerification: (
@@ -198,8 +199,13 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
   }, []);
 
   const signup = useCallback(
-    async (email: string, password: string, name: string) => {
-      return memberService.signup(email, password, name);
+    async (
+      email: string,
+      password: string,
+      passwordConfirm: string,
+      name: string,
+    ) => {
+      return memberService.signup(email, password, passwordConfirm, name);
     },
     [],
   );

@@ -23,10 +23,15 @@ export type SignupResult = {
   verificationExpiresAt: string;
 };
 
-export function signup(email: string, password: string, name: string) {
+export function signup(
+  email: string,
+  password: string,
+  passwordConfirm: string,
+  name: string,
+) {
   return apiRequest<SignupResult>('/api/members/signup', {
     method: 'POST',
-    body: JSON.stringify({ email, password, name }),
+    body: JSON.stringify({ email, password, passwordConfirm, name }),
   });
 }
 

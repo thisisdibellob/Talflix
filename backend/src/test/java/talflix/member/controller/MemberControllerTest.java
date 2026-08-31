@@ -100,9 +100,31 @@ class MemberControllerTest {
         mockMvc.perform(post("/api/members/signup")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"email":"invalid","password":"password123","name":"테스트회원"}
+                                {"email":"invalid","password":"password123","passwordConfirm":"password123","name":"테스트회원"}
                                 """))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void mismatchedSignupPasswordConfirmationReturnsBadRequest() throws Exception {
+        mockMvc.perform(post("/api/members/signup")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"member@example.com","password":"password123","passwordConfirm":"different123","name":"테스트회원"}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void unknownEmailLoginReturnsInvalidCredentialsMessage() throws Exception {
+        mockMvc.perform(post("/api/members/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"unknown@example.com","password":"password123"}
+                                """))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message")
+                        .value("이메일 또는 비밀번호가 올바르지 않습니다."));
     }
 
     @Test
@@ -332,7 +354,7 @@ class MemberControllerTest {
 
     private String signupBody(String email) {
         return """
-                {"email":"%s","password":"password123","name":"테스트회원"}
+                {"email":"%s","password":"password123","passwordConfirm":"password123","name":"테스트회원"}
                 """.formatted(email);
     }
 
