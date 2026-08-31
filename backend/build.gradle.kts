@@ -24,11 +24,13 @@ dependencies {
 	testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
 	testCompileOnly("org.projectlombok:lombok")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+	testRuntimeOnly("com.h2database:h2")
 	testAnnotationProcessor("org.projectlombok:lombok")
 
 	// AWS S3
 	implementation(platform("software.amazon.awssdk:bom:2.47.3"))
 	implementation("software.amazon.awssdk:s3")
+	implementation("software.amazon.awssdk:sesv2")
 	implementation("software.amazon.awssdk:rds")
 	implementation("software.amazon.awssdk:signin")
 	implementation("software.amazon.jdbc:aws-advanced-jdbc-wrapper:4.3.0")
@@ -37,6 +39,9 @@ dependencies {
 
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
 	implementation("org.springframework.boot:spring-boot-starter-data-jpa")
+	implementation("org.springframework.boot:spring-boot-starter-validation")
+	implementation("org.springframework.boot:spring-boot-starter-security")
+	implementation("org.springframework.security:spring-security-oauth2-jose")
 
 	runtimeOnly("org.postgresql:postgresql")
 

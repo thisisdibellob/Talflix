@@ -22,13 +22,13 @@ import { contentByCode } from '../../data/contents.generated';
 import { getImageAsset } from '../../data/images.generated';
 import {
   downloadEscapeMap,
-  getEscapeMapImageUrls,
+  getEscapeMapDetail,
+  type EscapeMapDetail,
 } from '../../services/content/contentService';
-import type { RootStackParamList } from '../../types/content';
+import type { Content, RootStackParamList } from '../../types/content';
 import {
   formatGenres,
   formatReleaseDate,
-  recommendationsFor,
 } from '../../utils/catalog';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Detail'>;
@@ -106,20 +106,34 @@ function DetailRow({
 export function ContentDetailScreen({ navigation, route }: Props) {
   const linkedId = (route.params as { id?: string }).id;
   const code = route.params.code ?? linkedId?.replace('talchulmapContent', '');
-  const content = code ? contentByCode.get(code) : undefined;
   const { width } = useWindowDimensions();
   const { favorites, likes, toggleFavorite, toggleLike } = useAppState();
+  const [detail, setDetail] = useState<EscapeMapDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(true);
+  const [detailFailed, setDetailFailed] = useState(false);
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [imagesLoading, setImagesLoading] = useState(true);
   const [imagesFailed, setImagesFailed] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const recommendations = useMemo(
-    () => (content ? recommendationsFor(content) : []),
-    [content],
-  );
+  const content = detail?.content;
+  const recommendations = useMemo(() => {
+    if (!detail) {
+      return [];
+    }
+
+    return detail.recommendMaps.flatMap(({ code: recommendationCode, title }) => {
+      const localContent = contentByCode.get(recommendationCode);
+      return localContent
+        ? [{ ...localContent, title } satisfies Content]
+        : [];
+    });
+  }, [detail]);
 
   useEffect(() => {
-    if (!content) {
+    if (!code) {
+      setDetail(null);
+      setDetailFailed(true);
+      setDetailLoading(false);
       setImageUrls([]);
       setImagesLoading(false);
       return;
@@ -127,24 +141,31 @@ export function ContentDetailScreen({ navigation, route }: Props) {
 
     let cancelled = false;
 
+    setDetail(null);
+    setDetailLoading(true);
+    setDetailFailed(false);
     setImageUrls([]);
     setActiveImageIndex(0);
     setImagesLoading(true);
     setImagesFailed(false);
 
-    getEscapeMapImageUrls(content.code)
-      .then(urls => {
+    getEscapeMapDetail(code)
+      .then(response => {
         if (!cancelled) {
-          setImageUrls(urls);
+          setDetail(response);
+          setImageUrls(response.imageUrls);
+          setImagesFailed(response.imageUrls.length === 0);
         }
       })
       .catch(() => {
         if (!cancelled) {
+          setDetailFailed(true);
           setImagesFailed(true);
         }
       })
       .finally(() => {
         if (!cancelled) {
+          setDetailLoading(false);
           setImagesLoading(false);
         }
       });
@@ -152,12 +173,20 @@ export function ContentDetailScreen({ navigation, route }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [content]);
+  }, [code]);
 
-  if (!content) {
+  if (detailLoading) {
     return (
-      <View style={styles.screen}>
-        <Text style={styles.missing}>콘텐츠를 찾을 수 없습니다.</Text>
+      <View style={[styles.screen, styles.centered]}>
+        <ActivityIndicator color={colors.point} />
+      </View>
+    );
+  }
+
+  if (detailFailed || !content) {
+    return (
+      <View style={[styles.screen, styles.centered]}>
+        <Text style={styles.missing}>콘텐츠를 불러올 수 없습니다.</Text>
       </View>
     );
   }
@@ -377,8 +406,9 @@ export function ContentDetailScreen({ navigation, route }: Props) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
+  centered: { alignItems: 'center', justifyContent: 'center' },
   content: { paddingBottom: 80 },
-  missing: { color: colors.text, textAlign: 'center', marginTop: 100 },
+  missing: { color: colors.text, textAlign: 'center' },
   imagePlaceholder: {
     aspectRatio: 16 / 9,
     alignItems: 'center',
