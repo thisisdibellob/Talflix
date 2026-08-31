@@ -270,8 +270,8 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
 
   const withdraw = useCallback(async () => {
     await memberService.withdraw();
-    await clearAuth();
-  }, [clearAuth]);
+    await clearLogoutState();
+  }, [clearLogoutState]);
 
   const value = useMemo<AppStateValue>(
     () => ({
