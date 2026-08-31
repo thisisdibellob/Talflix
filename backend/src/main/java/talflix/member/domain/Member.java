@@ -1,0 +1,139 @@
+package talflix.member.domain;
+
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+
+@Entity
+@Table(name = "member")
+@Getter
+@NoArgsConstructor
+public class Member {
+
+    @Id
+    private UUID uuid;
+
+    @Column(nullable = false, unique = true, length = 320)
+    private String email;
+
+    @Column(name = "password_hash", length = 100)
+    private String passwordHash;
+
+    @Column(nullable = false, length = 30)
+    private String provider;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Grade grade;
+
+    @Column(nullable = false, length = 30)
+    private String name;
+
+    @Column(name = "current_download_count", nullable = false)
+    private Integer currentDownloadCount;
+
+    @Column(name = "max_download_count", nullable = false)
+    private Integer maxDownloadCount;
+
+    @ElementCollection
+    @CollectionTable(name = "member_like_maps", joinColumns = @JoinColumn(name = "member_uuid"))
+    @Column(name = "map_code", nullable = false, length = 6)
+    private List<String> likeMaps = new ArrayList<>();
+
+    @ElementCollection
+    @CollectionTable(name = "member_favorite_maps", joinColumns = @JoinColumn(name = "member_uuid"))
+    @Column(name = "map_code", nullable = false, length = 6)
+    private List<String> zzimMaps = new ArrayList<>();
+
+    @ElementCollection
+    @CollectionTable(name = "member_download_maps", joinColumns = @JoinColumn(name = "member_uuid"))
+    @Column(name = "map_code", nullable = false, length = 6)
+    private List<String> downloadMaps = new ArrayList<>();
+
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    @Column(name = "last_login_at")
+    private Instant lastLoginAt;
+
+    @Column(name = "email_verified_at", nullable = false)
+    private Instant emailVerifiedAt;
+
+    @Column(name = "subscription_expired_at")
+    private Instant subscriptionExpiredAt;
+
+    public static Member createLocal(String email, String passwordHash, String name) {
+        Member member = new Member();
+        member.uuid = UUID.randomUUID();
+        member.email = normalizeEmail(email);
+        member.passwordHash = passwordHash;
+        member.provider = "LOCAL";
+        member.grade = Grade.BASIC;
+        member.name = name.trim();
+        member.currentDownloadCount = 0;
+        member.maxDownloadCount = 5;
+        Instant now = Instant.now();
+        member.createdAt = now;
+        member.updatedAt = now;
+        member.lastLoginAt = now;
+        member.emailVerifiedAt = now;
+        return member;
+    }
+
+    public static Member createOAuth(String email, String name, String provider) {
+        Member member = new Member();
+        member.uuid = UUID.randomUUID();
+        member.email = normalizeEmail(email);
+        member.passwordHash = null;
+        member.provider = provider;
+        member.grade = Grade.BASIC;
+        String normalizedName = name == null || name.isBlank() ? "Talflix 회원" : name.trim();
+        member.name = normalizedName.substring(0, Math.min(normalizedName.length(), 30));
+        member.currentDownloadCount = 0;
+        member.maxDownloadCount = 5;
+        Instant now = Instant.now();
+        member.createdAt = now;
+        member.updatedAt = now;
+        member.lastLoginAt = now;
+        member.emailVerifiedAt = now;
+        return member;
+    }
+
+    public void recordLogin() {
+        lastLoginAt = Instant.now();
+    }
+
+    public void changePassword(String passwordHash) {
+        this.passwordHash = passwordHash;
+        this.updatedAt = Instant.now();
+    }
+
+    public static String normalizeEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    @PrePersist
+    void initializeId() {
+        if (uuid == null) {
+            uuid = UUID.randomUUID();
+        }
+    }
+}

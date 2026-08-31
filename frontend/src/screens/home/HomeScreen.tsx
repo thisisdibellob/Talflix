@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import {
+  Alert,
   Image,
   FlatList,
   Pressable,
@@ -20,6 +21,7 @@ import { ContentRow } from '../../components/ContentRow';
 import type { MainTabParamList } from '../../app/navigation/MainTabs';
 import type { Content, RootStackParamList } from '../../types/content';
 import { buildHomeSections } from '../../utils/catalog';
+import { openPrivacyPolicy } from '../../services/privacyPolicyService';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'Home'>,
@@ -29,7 +31,7 @@ const heroCodes = ['001029', '003010', '002022', '401001', '003013'];
 
 export function HomeScreen({ navigation }: Props) {
   const { width } = useWindowDimensions();
-  const { userLikes } = useAppState();
+  const { ensureAuthentication, userLikes } = useAppState();
   const sections = useMemo(() => buildHomeSections(userLikes), [userLikes]);
   const heroes = heroCodes
     .map(code => contentByCode.get(code))
@@ -37,8 +39,17 @@ export function HomeScreen({ navigation }: Props) {
   const originals = contents.filter(
     item => Number(item.code) >= 901001 && Number(item.code) <= 901011,
   );
-  const open = (content: Content) =>
-    navigation.navigate('Detail', { code: content.code });
+  const open = (content: Content) => {
+    ensureAuthentication()
+      .then(authenticated => {
+        if (authenticated) {
+          navigation.navigate('Detail', { code: content.code });
+        } else {
+          navigation.navigate('Auth');
+        }
+      })
+      .catch(() => Alert.alert('오류', '인증 상태를 확인하지 못했습니다.'));
+  };
   const rows = [
     ...sections
       .slice(0, 4)
@@ -52,6 +63,11 @@ export function HomeScreen({ navigation }: Props) {
       .slice(4)
       .map(section => ({ ...section, variant: 'mini' as const })),
   ];
+  const openPrivacy = () => {
+    openPrivacyPolicy().catch(() =>
+      Alert.alert('오류', '개인정보처리방침을 열지 못했습니다.'),
+    );
+  };
 
   return (
     <FlatList
@@ -106,8 +122,18 @@ export function HomeScreen({ navigation }: Props) {
         <View style={styles.footer}>
           <Text style={styles.footerText}>
             {
-              '이 사이트는 Mojang과 관련이 없습니다.\n\n앱 관련 제보나 문의 사항은 이메일 thisisdibellob@gmail.com로 문의주시길 바랍니다.\n\n특정 컨텐츠와 관련하여 문제가 제시될 시 임의로 수정 혹은 삭제 조치가 이루어질 수 있습니다.\n\n개인정보처리방침 : https://sites.google.com/view/talflix-privacy/%ED%99%88\n\n© 2025 thisisdibellob. All rights reserved.\n\n탈플릭스 앱과 사이트는 보호됩니다'
+              '이 사이트는 Mojang과 관련이 없습니다.\n\n앱 관련 제보나 문의 사항은 이메일 thisisdibellob@gmail.com로 문의주시길 바랍니다.\n\n특정 컨텐츠와 관련하여 문제가 제시될 시 임의로 수정 혹은 삭제 조치가 이루어질 수 있습니다.'
             }
+          </Text>
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel="개인정보처리방침 열기"
+            onPress={openPrivacy}
+          >
+            <Text style={styles.privacyLink}>개인정보처리방침</Text>
+          </Pressable>
+          <Text style={styles.footerText}>
+            {'© 2025 thisisdibellob. All rights reserved.\n\n탈플릭스 앱과 사이트는 보호됩니다'}
           </Text>
         </View>
       }
@@ -144,5 +170,13 @@ const styles = StyleSheet.create({
     fontSize: 10,
     lineHeight: 15,
     textAlign: 'center',
+  },
+  privacyLink: {
+    color: colors.muted,
+    fontSize: 11,
+    lineHeight: 16,
+    marginVertical: 16,
+    textAlign: 'center',
+    textDecorationLine: 'underline',
   },
 });

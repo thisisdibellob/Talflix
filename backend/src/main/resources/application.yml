@@ -12,6 +12,10 @@ spring:
   cache:
     type: redis
 
+talflix:
+  auth:
+    session-cache-enabled: ${AUTH_SESSION_CACHE_ENABLED:true}
+
 logging:
   level:
     talflix.home.service: DEBUG
