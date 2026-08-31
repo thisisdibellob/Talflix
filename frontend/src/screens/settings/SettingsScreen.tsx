@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -15,6 +16,7 @@ import { colors } from '../../constants/theme';
 import { getImageAsset } from '../../data/images.generated';
 import type { RootStackParamList } from '../../types/content';
 import { LegacyIcon } from '../../components/LegacyIcon';
+import { openPrivacyPolicy } from '../../services/privacyPolicyService';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
 
@@ -42,12 +44,13 @@ function Accordion({
 }
 
 export function SettingsScreen({ navigation }: Props) {
-  const { profileImage, profileName, updateProfile } = useAppState();
+  const { member, profileImage, profileName, updateProfile, withdraw } =
+    useAppState();
   const [selectedImage, setSelectedImage] = useState(profileImage);
   const [name, setName] = useState(profileName);
-  const [open, setOpen] = useState<'profile' | 'question' | 'version' | null>(
-    null,
-  );
+  const [open, setOpen] = useState<
+    'profile' | 'account' | 'question' | 'version' | null
+  >(null);
   const saveName = (value: string) => {
     setName(value);
     updateProfile(selectedImage, value);
@@ -55,6 +58,31 @@ export function SettingsScreen({ navigation }: Props) {
   const chooseImage = (value: number) => {
     setSelectedImage(value);
     updateProfile(value, name);
+  };
+  const confirmWithdraw = () => {
+    Alert.alert(
+      '회원 탈퇴',
+      '계정과 서버에 저장된 회원 정보가 삭제됩니다. 계속할까요?',
+      [
+        { text: '취소', style: 'cancel' },
+        {
+          text: '탈퇴',
+          style: 'destructive',
+          onPress: () => {
+            withdraw()
+              .then(() => navigation.navigate('Main'))
+              .catch(() =>
+                Alert.alert('오류', '회원 탈퇴에 실패했습니다. 다시 시도해 주세요.'),
+              );
+          },
+        },
+      ],
+    );
+  };
+  const openPrivacy = () => {
+    openPrivacyPolicy().catch(() =>
+      Alert.alert('오류', '개인정보처리방침을 열지 못했습니다.'),
+    );
   };
 
   return (
@@ -107,6 +135,18 @@ export function SettingsScreen({ navigation }: Props) {
             style={styles.input}
           />
         </Accordion>
+        {member && (
+          <Accordion
+            title="계정 관리"
+            open={open === 'account'}
+            onPress={() => setOpen(open === 'account' ? null : 'account')}
+          >
+            <Text style={styles.accountEmail}>{member.email}</Text>
+            <Pressable style={styles.withdrawButton} onPress={confirmWithdraw}>
+              <Text style={styles.withdrawText}>회원 탈퇴</Text>
+            </Pressable>
+          </Accordion>
+        )}
         <Accordion
           title="문의 사항"
           open={open === 'question'}
@@ -125,6 +165,16 @@ export function SettingsScreen({ navigation }: Props) {
         >
           <Text style={styles.bodyText}>앱 버젼 정보 : talflix ver.1.3.2</Text>
         </Accordion>
+        <View style={styles.section}>
+          <Pressable
+            accessibilityRole="link"
+            style={styles.sectionHeader}
+            onPress={openPrivacy}
+          >
+            <Text style={styles.sectionTitle}>개인정보처리방침</Text>
+            <LegacyIcon name="arrow" size={18} color={colors.muted} />
+          </Pressable>
+        </View>
       </ScrollView>
     </View>
   );
@@ -182,4 +232,14 @@ const styles = StyleSheet.create({
     marginHorizontal: 10,
     marginTop: 10,
   },
+  accountEmail: { color: colors.muted, fontSize: 13, marginVertical: 12 },
+  withdrawButton: {
+    alignSelf: 'flex-start',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.danger,
+    borderRadius: 5,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+  },
+  withdrawText: { color: colors.danger, fontSize: 13 },
 });

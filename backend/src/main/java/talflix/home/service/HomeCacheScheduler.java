@@ -12,10 +12,9 @@ public class HomeCacheScheduler {
 
     private final HomeService homeService;
 
-    @Scheduled(cron = "0 0 4 * * *", zone = "Asia/Seoul")
-    public void refreshHomeCacheAt4AM() {
+    @Scheduled(cron = "${server-update-time}", zone = "Asia/Seoul")
+    public void refreshHomeCache() {
         homeService.refreshHomeCache();
-        log.info("[SCHEDULER] Home cache refreshed at 04:00 (Asia/Seoul)");
+        log.info("[SCHEDULER] Home cache refreshed");
     }
 }
-

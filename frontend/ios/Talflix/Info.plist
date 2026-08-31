@@ -12,12 +12,26 @@
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>GIDClientID</key>
+	<string>774376795318-o88s9gcb42thl4jqvq404296ecmf3j6a.apps.googleusercontent.com</string>
+	<key>GIDServerClientID</key>
+	<string>774376795318-kvncvrptc26t00q2r2rmo0ll2bkpka9j.apps.googleusercontent.com</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>talflix</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.774376795318-o88s9gcb42thl4jqvq404296ecmf3j6a</string>
 			</array>
 		</dict>
 	</array>
