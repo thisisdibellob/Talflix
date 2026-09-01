@@ -16,9 +16,16 @@ class PrivacyControllerTest {
 
     @Test
     void returnsPrivacyPolicyAsHtml() throws Exception {
-        mockMvc.perform(get("/api/privacy"))
+        mockMvc.perform(get("/privacy"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith("text/html"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("탈플릭스 개인정보처리방침")));
+    }
+
+    @Test
+    void keepsLegacyPrivacyPathAvailable() throws Exception {
+        mockMvc.perform(get("/api/privacy"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("text/html"));
     }
 }
