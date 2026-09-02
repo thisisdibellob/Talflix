@@ -14,6 +14,7 @@ import talflix.escapemap.repository.EscapeMapRepository;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -27,10 +28,10 @@ public class MapDownloadService {
     @Value("${talflix.storage.bucket}")
     private String bucket;
 
-    public MapDownloadResponse createDownloadUrl(String code) {
-        EscapeMap escapeMap = escapeMapRepository.findByCode(code)
+    public MapDownloadResponse createDownloadUrl(UUID uuid) {
+        EscapeMap escapeMap = escapeMapRepository.findByUuid(uuid)
                 .orElseThrow(() ->
-                        new EscapeMapNotFoundException(code)
+                        new EscapeMapNotFoundException(uuid.toString())
                 );
 
         String objectKey =

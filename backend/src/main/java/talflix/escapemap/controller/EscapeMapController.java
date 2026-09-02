@@ -10,6 +10,7 @@ import talflix.escapemap.service.EscapeMapService;
 import talflix.escapemap.service.MapDownloadService;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("api/escape-map")
@@ -24,15 +25,15 @@ public class EscapeMapController {
         return escapeMapService.getAllMapsInfo();
     }
 
-    @GetMapping("/{code}")
-    public DetailMapInfoResponse info(@PathVariable String code) {
-        return escapeMapService.getMapInfo(code);
+    @GetMapping("/{uuid}")
+    public DetailMapInfoResponse info(@PathVariable UUID uuid) {
+        return escapeMapService.getMapInfo(uuid);
     }
 
-    @GetMapping("/{code}/download")
-    public ResponseEntity<MapDownloadResponse> download(@PathVariable String code) {
+    @GetMapping("/{uuid}/download")
+    public ResponseEntity<MapDownloadResponse> download(@PathVariable UUID uuid) {
 
-        MapDownloadResponse response = mapDownloadService.createDownloadUrl(code);
+        MapDownloadResponse response = mapDownloadService.createDownloadUrl(uuid);
 
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())

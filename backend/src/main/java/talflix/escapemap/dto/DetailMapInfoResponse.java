@@ -5,9 +5,10 @@ import talflix.escapemap.domain.type.*;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 public record DetailMapInfoResponse(
-        String code,
+        UUID uuid,
         Quality quality,
         Difficulty difficulty,
         Playtime playtime,
@@ -27,7 +28,7 @@ public record DetailMapInfoResponse(
 
     public static DetailMapInfoResponse from(EscapeMap escapeMap) {
         return new DetailMapInfoResponse(
-                escapeMap.getCode(),
+                escapeMap.getUuid(),
                 escapeMap.getQuality(),
                 escapeMap.getDifficulty(),
                 escapeMap.getPlaytime(),
@@ -52,7 +53,7 @@ public record DetailMapInfoResponse(
             List<String> imageUrls
     ) {
         return new DetailMapInfoResponse(
-                escapeMap.getCode(),
+                escapeMap.getUuid(),
                 escapeMap.getQuality(),
                 escapeMap.getDifficulty(),
                 escapeMap.getPlaytime(),

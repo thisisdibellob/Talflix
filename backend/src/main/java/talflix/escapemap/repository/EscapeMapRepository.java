@@ -12,11 +12,14 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 @Repository
 public interface EscapeMapRepository extends JpaRepository<EscapeMap, Long> {
 
     Optional<EscapeMap> findByCode(String code);
+
+    Optional<EscapeMap> findByUuid(UUID uuid);
 
     @Override
     @EntityGraph(attributePaths = "genres")

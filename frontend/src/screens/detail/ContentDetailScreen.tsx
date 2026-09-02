@@ -23,6 +23,7 @@ import { getImageAsset } from '../../data/images.generated';
 import {
   downloadEscapeMap,
   getEscapeMapDetail,
+  getEscapeMapDetailByCode,
   type EscapeMapDetail,
 } from '../../services/content/contentService';
 import type { Content, RootStackParamList } from '../../types/content';
@@ -105,6 +106,7 @@ function DetailRow({
 
 export function ContentDetailScreen({ navigation, route }: Props) {
   const linkedId = (route.params as { id?: string }).id;
+  const uuid = route.params.uuid;
   const code = route.params.code ?? linkedId?.replace('talchulmapContent', '');
   const { width } = useWindowDimensions();
   const { favorites, likes, toggleFavorite, toggleLike } = useAppState();
@@ -121,16 +123,21 @@ export function ContentDetailScreen({ navigation, route }: Props) {
       return [];
     }
 
-    return detail.recommendMaps.flatMap(({ code: recommendationCode, title }) => {
-      const localContent = contentByCode.get(recommendationCode);
-      return localContent
-        ? [{ ...localContent, title } satisfies Content]
-        : [];
-    });
+    return detail.recommendMaps.flatMap(
+      ({ uuid: recommendationUuid, code: recommendationCode, title }) => {
+        const localContent = contentByCode.get(recommendationCode);
+        return localContent
+          ? [{
+              uuid: recommendationUuid,
+              content: { ...localContent, title } satisfies Content,
+            }]
+          : [];
+      },
+    );
   }, [detail]);
 
   useEffect(() => {
-    if (!code) {
+    if (!uuid && !code) {
       setDetail(null);
       setDetailFailed(true);
       setDetailLoading(false);
@@ -149,7 +156,11 @@ export function ContentDetailScreen({ navigation, route }: Props) {
     setImagesLoading(true);
     setImagesFailed(false);
 
-    getEscapeMapDetail(code)
+    const detailRequest = uuid
+      ? getEscapeMapDetail(uuid)
+      : getEscapeMapDetailByCode(code!);
+
+    detailRequest
       .then(response => {
         if (!cancelled) {
           setDetail(response);
@@ -173,7 +184,7 @@ export function ContentDetailScreen({ navigation, route }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [code]);
+  }, [code, uuid]);
 
   if (detailLoading) {
     return (
@@ -196,7 +207,7 @@ export function ContentDetailScreen({ navigation, route }: Props) {
   const liked = likes.includes(numericCode);
   const download = async () => {
     try {
-      await downloadEscapeMap(content.code);
+      await downloadEscapeMap(detail.uuid);
     } catch {
       Alert.alert(
           '다운로드 실패',
@@ -206,7 +217,7 @@ export function ContentDetailScreen({ navigation, route }: Props) {
   };
   const share = () =>
     Share.share({
-      message: `탈플릭스 탈출맵 ${content.title}\ntalflix://post?id=talchulmapContent${content.code}`,
+      message: `탈플릭스 탈출맵 ${content.title}\ntalflix://post?uuid=${detail.uuid}`,
     });
   const openSource = () => {
     if (content.sourceUrl) {
@@ -386,11 +397,11 @@ export function ContentDetailScreen({ navigation, route }: Props) {
       <View style={styles.recommendGrid}>
         {recommendations.map(item => (
           <ContentCard
-            key={item.code}
-            content={item}
+            key={item.content.code}
+            content={item.content}
             width={(width - 50) / 2}
-            onPress={selected =>
-              navigation.push('Detail', { code: selected.code })
+            onPress={() =>
+              navigation.push('Detail', { uuid: item.uuid })
             }
           />
         ))}

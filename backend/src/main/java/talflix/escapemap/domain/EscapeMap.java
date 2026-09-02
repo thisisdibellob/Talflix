@@ -10,6 +10,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 @Entity
 @Getter
@@ -19,6 +20,9 @@ public class EscapeMap {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(nullable = false, unique = true, updatable = false)
+    private UUID uuid;
 
     @Column(nullable = false, unique = true, length = 6)
     private String code;
@@ -103,6 +107,7 @@ public class EscapeMap {
         EscapeMap escapeMap = new EscapeMap();
 
         escapeMap.code = Objects.requireNonNull(code);
+        escapeMap.uuid = UUID.randomUUID();
         escapeMap.quality = Objects.requireNonNull(quality);
         escapeMap.difficulty = Objects.requireNonNull(difficulty);
         escapeMap.playtime = Objects.requireNonNull(playtime);

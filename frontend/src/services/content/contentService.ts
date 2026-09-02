@@ -37,12 +37,14 @@ type Genre =
     | 'OPENWORLD';
 
 type SimpleMapInfo = {
+    uuid: string;
     code: string;
     title: string;
 };
 
 type MapDetailResponse = {
     code: string;
+    uuid: string;
     quality: Quality;
     difficulty: Difficulty;
     playtime: Playtime;
@@ -62,6 +64,7 @@ type MapDetailResponse = {
 
 export type EscapeMapDetail = {
     content: Content;
+    uuid: string;
     imageUrls: string[];
     recommendMaps: SimpleMapInfo[];
     likeCount: number;
@@ -130,15 +133,16 @@ function toContent(data: MapDetailResponse): Content {
     };
 }
 
-export async function getEscapeMapDetail(code: string): Promise<EscapeMapDetail> {
+async function requestEscapeMapDetail(path: string): Promise<EscapeMapDetail> {
     const data = await apiRequest<MapDetailResponse>(
-        `/api/escape-map/${encodeURIComponent(code)}`,
+        path,
         {},
         { authenticated: true },
     );
 
     return {
         content: toContent(data),
+        uuid: data.uuid,
         imageUrls: Array.isArray(data.imageUrls) ? data.imageUrls : [],
         recommendMaps: data.recommendMaps,
         likeCount: data.likeCount,
@@ -147,9 +151,21 @@ export async function getEscapeMapDetail(code: string): Promise<EscapeMapDetail>
     };
 }
 
-export async function downloadEscapeMap(code: string): Promise<void> {
+export function getEscapeMapDetail(uuid: string): Promise<EscapeMapDetail> {
+    return requestEscapeMapDetail(
+        `/api/escape-map/${encodeURIComponent(uuid)}`,
+    );
+}
+
+export function getEscapeMapDetailByCode(code: string): Promise<EscapeMapDetail> {
+    return requestEscapeMapDetail(
+        `/api/escape-map/by-code/${encodeURIComponent(code)}`,
+    );
+}
+
+export async function downloadEscapeMap(uuid: string): Promise<void> {
     const data = await apiRequest<MapDownloadResponse>(
-        `/api/escape-map/${encodeURIComponent(code)}/download`,
+        `/api/escape-map/${encodeURIComponent(uuid)}/download`,
         {},
         { authenticated: true },
     );

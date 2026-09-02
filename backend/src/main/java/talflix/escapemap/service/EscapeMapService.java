@@ -10,6 +10,7 @@ import talflix.escapemap.exception.EscapeMapNotFoundException;
 import talflix.escapemap.repository.EscapeMapRepository;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -27,11 +28,15 @@ public class EscapeMapService {
                 .toList();
     }
 
-    public DetailMapInfoResponse getMapInfo(String code) {
+    public DetailMapInfoResponse getMapInfo(UUID uuid) {
 
-        EscapeMap findMap = escapeMapRepository.findByCode(code)
-                .orElseThrow(() -> new EscapeMapNotFoundException(code));
+        EscapeMap findMap = escapeMapRepository.findByUuid(uuid)
+                .orElseThrow(() -> new EscapeMapNotFoundException(uuid.toString()));
 
+        return getMapInfo(findMap);
+    }
+
+    private DetailMapInfoResponse getMapInfo(EscapeMap findMap) {
         List<SimpleMapInfo> recommendMaps = recommendService.getRecommendMaps(findMap);
         List<String> imageUrls = mapImageService.createImageUrls(findMap.getCode());
 
