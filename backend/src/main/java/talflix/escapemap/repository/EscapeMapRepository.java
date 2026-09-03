@@ -1,8 +1,10 @@
 package talflix.escapemap.repository;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -20,6 +22,10 @@ public interface EscapeMapRepository extends JpaRepository<EscapeMap, Long> {
     Optional<EscapeMap> findByCode(String code);
 
     Optional<EscapeMap> findByUuid(UUID uuid);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select escapeMap from EscapeMap escapeMap where escapeMap.uuid = :uuid")
+    Optional<EscapeMap> findByUuidForUpdate(@Param("uuid") UUID uuid);
 
     @Override
     @EntityGraph(attributePaths = "genres")

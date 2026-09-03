@@ -10,3 +10,55 @@ ALTER TABLE escape_map
 
 CREATE UNIQUE INDEX ux_escape_map_uuid
     ON escape_map(uuid);
+
+CREATE TEMPORARY TABLE member_like_maps_ordered AS
+SELECT member_uuid,
+       map_code,
+       ROW_NUMBER() OVER (
+           PARTITION BY member_uuid
+           ORDER BY map_code
+       ) - 1 AS map_order
+FROM member_like_maps;
+
+DELETE FROM member_like_maps;
+
+ALTER TABLE member_like_maps
+    ADD COLUMN map_order INTEGER;
+
+INSERT INTO member_like_maps (member_uuid, map_code, map_order)
+SELECT member_uuid, map_code, map_order
+FROM member_like_maps_ordered;
+
+DROP TABLE member_like_maps_ordered;
+
+ALTER TABLE member_like_maps
+    ALTER COLUMN map_order SET NOT NULL;
+
+CREATE UNIQUE INDEX ux_member_like_maps_order
+    ON member_like_maps(member_uuid, map_order);
+
+CREATE TEMPORARY TABLE member_favorite_maps_ordered AS
+SELECT member_uuid,
+       map_code,
+       ROW_NUMBER() OVER (
+           PARTITION BY member_uuid
+           ORDER BY map_code
+       ) - 1 AS map_order
+FROM member_favorite_maps;
+
+DELETE FROM member_favorite_maps;
+
+ALTER TABLE member_favorite_maps
+    ADD COLUMN map_order INTEGER;
+
+INSERT INTO member_favorite_maps (member_uuid, map_code, map_order)
+SELECT member_uuid, map_code, map_order
+FROM member_favorite_maps_ordered;
+
+DROP TABLE member_favorite_maps_ordered;
+
+ALTER TABLE member_favorite_maps
+    ALTER COLUMN map_order SET NOT NULL;
+
+CREATE UNIQUE INDEX ux_member_favorite_maps_order
+    ON member_favorite_maps(member_uuid, map_order);

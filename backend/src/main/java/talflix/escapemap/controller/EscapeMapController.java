@@ -3,12 +3,12 @@ package talflix.escapemap.controller;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-import talflix.escapemap.dto.MapDownloadResponse;
-import talflix.escapemap.dto.DetailMapInfoResponse;
-import talflix.escapemap.dto.SimpleMapInfo;
+import talflix.escapemap.dto.*;
 import talflix.escapemap.service.EscapeMapService;
 import talflix.escapemap.service.MapDownloadService;
+import talflix.member.security.MemberPrincipal;
 
 import java.util.List;
 import java.util.UUID;
@@ -36,14 +36,43 @@ public class EscapeMapController {
         return escapeMapService.getCreatorsMapSimpleInfo(creator);
     }
 
-    @GetMapping("/{uuid}/download")
-    public ResponseEntity<MapDownloadResponse> download(@PathVariable UUID uuid) {
+    @GetMapping("/my")
+    public MemberMapInfo getMembersMapSimpleInfo(@AuthenticationPrincipal MemberPrincipal principal) {
+        return escapeMapService.getMembersMapSimpleInfo(principal.memberId());
+    }
 
-        MapDownloadResponse response = mapDownloadService.createDownloadUrl(uuid);
+    @GetMapping("/{mapUuid}/download")
+    public ResponseEntity<MapDownloadResponse> download(@PathVariable UUID mapUuid) {
+
+        MapDownloadResponse response = mapDownloadService.createDownloadUrl(mapUuid);
 
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(response);
+    }
+
+    @PutMapping("/{mapUuid}/like")
+    public MapReactionResponse like(@AuthenticationPrincipal MemberPrincipal principal,
+                                    @PathVariable UUID mapUuid) {
+        return escapeMapService.like(principal.memberId(), mapUuid);
+    }
+
+    @DeleteMapping("/{mapUuid}/like")
+    public MapReactionResponse unlike(@AuthenticationPrincipal MemberPrincipal principal,
+                                      @PathVariable UUID mapUuid) {
+        return escapeMapService.unlike(principal.memberId(), mapUuid);
+    }
+
+    @PutMapping("/{mapUuid}/zzim")
+    public MapReactionResponse zzim(@AuthenticationPrincipal MemberPrincipal principal,
+                                    @PathVariable UUID mapUuid) {
+        return escapeMapService.zzim(principal.memberId(), mapUuid);
+    }
+
+    @DeleteMapping("/{mapUuid}/zzim")
+    public MapReactionResponse removeZzim(@AuthenticationPrincipal MemberPrincipal principal,
+                                         @PathVariable UUID mapUuid) {
+        return escapeMapService.removeZzim(principal.memberId(), mapUuid);
     }
 
 

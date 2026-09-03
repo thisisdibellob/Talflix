@@ -8,10 +8,12 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OrderColumn;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -52,11 +54,13 @@ public class Member {
 
     @ElementCollection
     @CollectionTable(name = "member_like_maps", joinColumns = @JoinColumn(name = "member_uuid"))
+    @OrderColumn(name = "map_order")
     @Column(name = "map_code", nullable = false, length = 6)
     private List<String> likeMaps = new ArrayList<>();
 
     @ElementCollection
     @CollectionTable(name = "member_favorite_maps", joinColumns = @JoinColumn(name = "member_uuid"))
+    @OrderColumn(name = "map_order")
     @Column(name = "map_code", nullable = false, length = 6)
     private List<String> zzimMaps = new ArrayList<>();
 
@@ -135,5 +139,31 @@ public class Member {
         if (uuid == null) {
             uuid = UUID.randomUUID();
         }
+    }
+
+    public boolean addLike(String code) {
+        if (likeMaps.contains(code)) {
+            return false;
+        }
+
+        likeMaps.add(code);
+        return true;
+    }
+
+    public boolean removeLike(String code) {
+        return likeMaps.remove(code);
+    }
+
+    public boolean addZzim(String code) {
+        if (zzimMaps.contains(code)) {
+            return false;
+        }
+
+        zzimMaps.add(code);
+        return true;
+    }
+
+    public boolean removeZzim(String code) {
+        return zzimMaps.remove(code);
     }
 }
