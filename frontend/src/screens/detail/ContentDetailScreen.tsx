@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -15,10 +15,9 @@ import {
 } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useAppState } from '../../app/AppState';
-import { ContentCard } from '../../components/ContentCard';
+import { SimpleMapCard } from '../../components/SimpleMapCard';
 import { LegacyIcon, type LegacyIconName } from '../../components/LegacyIcon';
 import { colors } from '../../constants/theme';
-import { contentByCode } from '../../data/contents.generated';
 import { getImageAsset } from '../../data/images.generated';
 import {
   downloadEscapeMap,
@@ -26,7 +25,7 @@ import {
   getEscapeMapDetailByCode,
   type EscapeMapDetail,
 } from '../../services/content/contentService';
-import type { Content, RootStackParamList } from '../../types/content';
+import type { RootStackParamList } from '../../types/content';
 import {
   formatGenres,
   formatReleaseDate,
@@ -118,23 +117,7 @@ export function ContentDetailScreen({ navigation, route }: Props) {
   const [imagesFailed, setImagesFailed] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const content = detail?.content;
-  const recommendations = useMemo(() => {
-    if (!detail) {
-      return [];
-    }
-
-    return detail.recommendMaps.flatMap(
-      ({ uuid: recommendationUuid, code: recommendationCode, title }) => {
-        const localContent = contentByCode.get(recommendationCode);
-        return localContent
-          ? [{
-              uuid: recommendationUuid,
-              content: { ...localContent, title } satisfies Content,
-            }]
-          : [];
-      },
-    );
-  }, [detail]);
+  const recommendations = detail?.recommendMaps ?? [];
 
   useEffect(() => {
     if (!uuid && !code) {
@@ -395,13 +378,13 @@ export function ContentDetailScreen({ navigation, route }: Props) {
 
       <Text style={styles.recommendTitle}>추천작</Text>
       <View style={styles.recommendGrid}>
-        {recommendations.map(item => (
-          <ContentCard
-            key={item.content.code}
-            content={item.content}
+        {recommendations.map(map => (
+          <SimpleMapCard
+            key={map.uuid}
+            map={map}
             width={(width - 50) / 2}
             onPress={() =>
-              navigation.push('Detail', { uuid: item.uuid })
+              navigation.push('Detail', { uuid: map.uuid })
             }
           />
         ))}

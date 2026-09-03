@@ -1,5 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
   StyleSheet,
   Text,
@@ -9,9 +10,14 @@ import {
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useAppState } from '../../app/AppState';
 import { ContentCard } from '../../components/ContentCard';
+import { SimpleMapCard } from '../../components/SimpleMapCard';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { colors } from '../../constants/theme';
-import { contentByCode, contents } from '../../data/contents.generated';
+import { contentByCode } from '../../data/contents.generated';
+import {
+  getCreatorMaps,
+  type SimpleMapInfo,
+} from '../../services/content/contentService';
 import type { Content, RootStackParamList } from '../../types/content';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MyList'>;
@@ -23,16 +29,52 @@ export function MyListScreen({ navigation, route }: Props) {
   const cardWidth = (width - 40 - (columns - 1) * 10) / columns;
   const creator = route.params?.creator;
   const kind = route.params?.kind ?? 'favorite';
-  const items = useMemo(() => {
-    if (creator) {
-      return contents.filter(item => item.creator === creator);
+  const [creatorMaps, setCreatorMaps] = useState<SimpleMapInfo[]>([]);
+  const [creatorMapsLoading, setCreatorMapsLoading] = useState(false);
+  const [creatorMapsFailed, setCreatorMapsFailed] = useState(false);
+
+  useEffect(() => {
+    if (!creator) {
+      setCreatorMaps([]);
+      setCreatorMapsLoading(false);
+      setCreatorMapsFailed(false);
+      return;
     }
+
+    let cancelled = false;
+    setCreatorMaps([]);
+    setCreatorMapsLoading(true);
+    setCreatorMapsFailed(false);
+
+    getCreatorMaps(creator)
+      .then(maps => {
+        if (!cancelled) {
+          setCreatorMaps(maps);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setCreatorMapsFailed(true);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setCreatorMapsLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [creator]);
+
+  const items = useMemo(() => {
     const codes = kind === 'like' ? likes : favorites;
     return [...codes]
       .reverse()
       .map(code => contentByCode.get(String(code).padStart(6, '0')))
       .filter((item): item is Content => Boolean(item));
-  }, [creator, favorites, kind, likes]);
+  }, [favorites, kind, likes]);
   const title = creator
     ? ''
     : kind === 'like'
@@ -49,26 +91,55 @@ export function MyListScreen({ navigation, route }: Props) {
           <Text style={styles.creatorName}>{creator}</Text>
         </View>
       )}
-      <FlatList
-        key={columns}
-        data={items}
-        keyExtractor={item => item.code}
-        numColumns={columns}
-        columnWrapperStyle={styles.row}
-        contentContainerStyle={styles.list}
-        renderItem={({ item }) => (
-          <ContentCard
-            width={cardWidth}
-            content={item}
-            onPress={content =>
-              navigation.navigate('Detail', { code: content.code })
-            }
-          />
-        )}
-        ListEmptyComponent={
-          <Text style={styles.empty}>저장된 콘텐츠가 없습니다.</Text>
-        }
-      />
+      {creatorMapsLoading ? (
+        <ActivityIndicator style={styles.loading} color={colors.point} />
+      ) : creator ? (
+        <FlatList
+          key={`creator-${columns}`}
+          data={creatorMaps}
+          keyExtractor={item => item.uuid}
+          numColumns={columns}
+          columnWrapperStyle={styles.row}
+          contentContainerStyle={styles.list}
+          renderItem={({ item }) => (
+            <SimpleMapCard
+              width={cardWidth}
+              map={item}
+              onPress={map =>
+                navigation.navigate('Detail', { uuid: map.uuid })
+              }
+            />
+          )}
+          ListEmptyComponent={
+            <Text style={styles.empty}>
+              {creatorMapsFailed
+                ? '제작자의 맵을 불러올 수 없습니다.'
+                : '등록된 콘텐츠가 없습니다.'}
+            </Text>
+          }
+        />
+      ) : (
+        <FlatList
+          key={columns}
+          data={items}
+          keyExtractor={item => item.code}
+          numColumns={columns}
+          columnWrapperStyle={styles.row}
+          contentContainerStyle={styles.list}
+          renderItem={({ item }) => (
+            <ContentCard
+              width={cardWidth}
+              content={item}
+              onPress={content =>
+                navigation.navigate('Detail', { code: content.code })
+              }
+            />
+          )}
+          ListEmptyComponent={
+            <Text style={styles.empty}>저장된 콘텐츠가 없습니다.</Text>
+          }
+        />
+      )}
     </View>
   );
 }
@@ -85,6 +156,7 @@ const styles = StyleSheet.create({
     marginTop: 35,
   },
   empty: { color: colors.muted, textAlign: 'center', marginTop: 80 },
+  loading: { marginTop: 80 },
   creatorHeader: { alignItems: 'center', height: 200, marginBottom: 50 },
   avatar: {
     width: 150,

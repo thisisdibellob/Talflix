@@ -36,14 +36,12 @@ type Genre =
     | 'MULTI'
     | 'OPENWORLD';
 
-type SimpleMapInfo = {
+export type SimpleMapInfo = {
     uuid: string;
-    code: string;
     title: string;
 };
 
 type MapDetailResponse = {
-    code: string;
     uuid: string;
     quality: Quality;
     difficulty: Difficulty;
@@ -112,11 +110,11 @@ function enumIndex<T>(values: T[], value: T): number {
     return index < 0 ? 0 : index + 1;
 }
 
-function toContent(data: MapDetailResponse): Content {
+function toContent(data: MapDetailResponse, contentKey: string): Content {
     const selectedGenres = new Set(data.genres);
 
     return {
-        code: data.code,
+        code: contentKey,
         quality: enumIndex(qualities, data.quality),
         difficulty: enumIndex(difficulties, data.difficulty),
         playTime: enumIndex(playtimes, data.playtime),
@@ -133,7 +131,10 @@ function toContent(data: MapDetailResponse): Content {
     };
 }
 
-async function requestEscapeMapDetail(path: string): Promise<EscapeMapDetail> {
+async function requestEscapeMapDetail(
+    path: string,
+    contentKey?: string,
+): Promise<EscapeMapDetail> {
     const data = await apiRequest<MapDetailResponse>(
         path,
         {},
@@ -141,7 +142,7 @@ async function requestEscapeMapDetail(path: string): Promise<EscapeMapDetail> {
     );
 
     return {
-        content: toContent(data),
+        content: toContent(data, contentKey ?? data.uuid),
         uuid: data.uuid,
         imageUrls: Array.isArray(data.imageUrls) ? data.imageUrls : [],
         recommendMaps: data.recommendMaps,
@@ -160,6 +161,15 @@ export function getEscapeMapDetail(uuid: string): Promise<EscapeMapDetail> {
 export function getEscapeMapDetailByCode(code: string): Promise<EscapeMapDetail> {
     return requestEscapeMapDetail(
         `/api/escape-map/by-code/${encodeURIComponent(code)}`,
+        code,
+    );
+}
+
+export function getCreatorMaps(creator: string): Promise<SimpleMapInfo[]> {
+    return apiRequest<SimpleMapInfo[]>(
+        `/api/escape-map/creator/${encodeURIComponent(creator)}`,
+        {},
+        { authenticated: true },
     );
 }
 
