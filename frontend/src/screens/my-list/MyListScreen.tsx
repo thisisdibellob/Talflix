@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -9,16 +9,14 @@ import {
 } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useAppState } from '../../app/AppState';
-import { ContentCard } from '../../components/ContentCard';
 import { SimpleMapCard } from '../../components/SimpleMapCard';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { colors } from '../../constants/theme';
-import { contentByCode } from '../../data/contents.generated';
 import {
   getCreatorMaps,
   type SimpleMapInfo,
 } from '../../services/content/contentService';
-import type { Content, RootStackParamList } from '../../types/content';
+import type { RootStackParamList } from '../../types/content';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'MyList'>;
 
@@ -68,13 +66,11 @@ export function MyListScreen({ navigation, route }: Props) {
     };
   }, [creator]);
 
-  const items = useMemo(() => {
-    const codes = kind === 'like' ? likes : favorites;
-    return [...codes]
-      .reverse()
-      .map(code => contentByCode.get(String(code).padStart(6, '0')))
-      .filter((item): item is Content => Boolean(item));
-  }, [favorites, kind, likes]);
+  const items = creator
+    ? creatorMaps
+    : kind === 'like'
+    ? likes
+    : favorites;
   const title = creator
     ? ''
     : kind === 'like'
@@ -93,10 +89,10 @@ export function MyListScreen({ navigation, route }: Props) {
       )}
       {creatorMapsLoading ? (
         <ActivityIndicator style={styles.loading} color={colors.point} />
-      ) : creator ? (
+      ) : (
         <FlatList
-          key={`creator-${columns}`}
-          data={creatorMaps}
+          key={`${creator ? 'creator' : kind}-${columns}`}
+          data={creator ? items : [...items].reverse()}
           keyExtractor={item => item.uuid}
           numColumns={columns}
           columnWrapperStyle={styles.row}
@@ -114,29 +110,10 @@ export function MyListScreen({ navigation, route }: Props) {
             <Text style={styles.empty}>
               {creatorMapsFailed
                 ? '제작자의 맵을 불러올 수 없습니다.'
-                : '등록된 콘텐츠가 없습니다.'}
+                : creator
+                ? '등록된 콘텐츠가 없습니다.'
+                : '저장된 콘텐츠가 없습니다.'}
             </Text>
-          }
-        />
-      ) : (
-        <FlatList
-          key={columns}
-          data={items}
-          keyExtractor={item => item.code}
-          numColumns={columns}
-          columnWrapperStyle={styles.row}
-          contentContainerStyle={styles.list}
-          renderItem={({ item }) => (
-            <ContentCard
-              width={cardWidth}
-              content={item}
-              onPress={content =>
-                navigation.navigate('Detail', { code: content.code })
-              }
-            />
-          )}
-          ListEmptyComponent={
-            <Text style={styles.empty}>저장된 콘텐츠가 없습니다.</Text>
           }
         />
       )}

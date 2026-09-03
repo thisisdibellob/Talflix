@@ -41,6 +41,16 @@ export type SimpleMapInfo = {
     title: string;
 };
 
+export type MemberMapInfo = {
+    likeMaps: SimpleMapInfo[];
+    zzimMaps: SimpleMapInfo[];
+};
+
+export type MapReactionResponse = {
+    active: boolean;
+    count: number;
+};
+
 type MapDetailResponse = {
     uuid: string;
     quality: Quality;
@@ -169,6 +179,36 @@ export function getCreatorMaps(creator: string): Promise<SimpleMapInfo[]> {
     return apiRequest<SimpleMapInfo[]>(
         `/api/escape-map/creator/${encodeURIComponent(creator)}`,
         {},
+        { authenticated: true },
+    );
+}
+
+export function getMemberMaps(): Promise<MemberMapInfo> {
+    return apiRequest<MemberMapInfo>(
+        '/api/escape-map/my',
+        {},
+        { authenticated: true },
+    );
+}
+
+export function setLike(
+    mapUuid: string,
+    active: boolean,
+): Promise<MapReactionResponse> {
+    return apiRequest<MapReactionResponse>(
+        `/api/escape-map/${encodeURIComponent(mapUuid)}/like`,
+        { method: active ? 'PUT' : 'DELETE' },
+        { authenticated: true },
+    );
+}
+
+export function setZzim(
+    mapUuid: string,
+    active: boolean,
+): Promise<MapReactionResponse> {
+    return apiRequest<MapReactionResponse>(
+        `/api/escape-map/${encodeURIComponent(mapUuid)}/zzim`,
+        { method: active ? 'PUT' : 'DELETE' },
         { authenticated: true },
     );
 }

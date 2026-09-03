@@ -108,7 +108,7 @@ export function ContentDetailScreen({ navigation, route }: Props) {
   const uuid = route.params.uuid;
   const code = route.params.code ?? linkedId?.replace('talchulmapContent', '');
   const { width } = useWindowDimensions();
-  const { favorites, likes, toggleFavorite, toggleLike } = useAppState();
+  const { favorites, likes, setFavorite, setLike } = useAppState();
   const [detail, setDetail] = useState<EscapeMapDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(true);
   const [detailFailed, setDetailFailed] = useState(false);
@@ -185,9 +185,9 @@ export function ContentDetailScreen({ navigation, route }: Props) {
     );
   }
 
-  const numericCode = Number(content.code);
-  const favorite = favorites.includes(numericCode);
-  const liked = likes.includes(numericCode);
+  const mapInfo = { uuid: detail.uuid, title: content.title };
+  const favorite = favorites.some(item => item.uuid === detail.uuid);
+  const liked = likes.some(item => item.uuid === detail.uuid);
   const download = async () => {
     try {
       await downloadEscapeMap(detail.uuid);
@@ -346,13 +346,13 @@ export function ContentDetailScreen({ navigation, route }: Props) {
           icon={favorite ? 'check' : 'plus'}
           label="찜하기"
           color={favorite ? colors.point : colors.muted}
-          onPress={() => toggleFavorite(numericCode)}
+          onPress={() => setFavorite(mapInfo, !favorite)}
         />
         <Action
           icon={liked ? 'likeFill' : 'like'}
           label="좋아요"
           color={liked ? colors.point : colors.muted}
-          onPress={() => toggleLike(numericCode)}
+          onPress={() => setLike(mapInfo, !liked)}
         />
         <Action
           icon="share"
