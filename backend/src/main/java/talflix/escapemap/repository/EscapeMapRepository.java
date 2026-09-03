@@ -47,4 +47,6 @@ public interface EscapeMapRepository extends JpaRepository<EscapeMap, Long> {
 
     List<EscapeMap> findByCodeStartingWith(String codePrefix);
 
+    List<EscapeMap> findByCreator(String creator);
+
 }

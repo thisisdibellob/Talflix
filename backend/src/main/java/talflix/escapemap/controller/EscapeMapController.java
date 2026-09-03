@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import talflix.escapemap.dto.MapDownloadResponse;
 import talflix.escapemap.dto.DetailMapInfoResponse;
+import talflix.escapemap.dto.SimpleMapInfo;
 import talflix.escapemap.service.EscapeMapService;
 import talflix.escapemap.service.MapDownloadService;
 
@@ -28,6 +29,11 @@ public class EscapeMapController {
     @GetMapping("/{uuid}")
     public DetailMapInfoResponse info(@PathVariable UUID uuid) {
         return escapeMapService.getMapInfo(uuid);
+    }
+
+    @GetMapping("/creator/{creator}")
+    public List<SimpleMapInfo> getCreatorsMapSimpleInfo(@PathVariable String creator) {
+        return escapeMapService.getCreatorsMapSimpleInfo(creator);
     }
 
     @GetMapping("/{uuid}/download")

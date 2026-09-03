@@ -42,4 +42,11 @@ public class EscapeMapService {
 
         return DetailMapInfoResponse.from(findMap, recommendMaps, imageUrls);
     }
+
+    public List<SimpleMapInfo> getCreatorsMapSimpleInfo(String creator) {
+        return escapeMapRepository.findByCreator(creator)
+                .stream()
+                .map(SimpleMapInfo::from)
+                .toList();
+    }
 }
