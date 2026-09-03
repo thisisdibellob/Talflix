@@ -37,6 +37,9 @@ ALTER TABLE member_like_maps
 CREATE UNIQUE INDEX ux_member_like_maps_order
     ON member_like_maps(member_uuid, map_order);
 
+CREATE UNIQUE INDEX ux_member_like_maps_member_map
+    ON member_like_maps(member_uuid, map_code);
+
 CREATE TEMPORARY TABLE member_favorite_maps_ordered AS
 SELECT member_uuid,
        map_code,
@@ -62,3 +65,6 @@ ALTER TABLE member_favorite_maps
 
 CREATE UNIQUE INDEX ux_member_favorite_maps_order
     ON member_favorite_maps(member_uuid, map_order);
+
+CREATE UNIQUE INDEX ux_member_favorite_maps_member_map
+    ON member_favorite_maps(member_uuid, map_code);
