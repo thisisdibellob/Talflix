@@ -63,6 +63,8 @@ type MapDetailResponse = {
     language: Language;
     genres: Genre[];
     sourceUrl: string | null;
+    isLike: boolean;
+    isFavorite: boolean;
     likeCount: number;
     favoriteCount: number;
     downloadCount: number;
@@ -75,6 +77,8 @@ export type EscapeMapDetail = {
     uuid: string;
     imageUrls: string[];
     recommendMaps: SimpleMapInfo[];
+    isLike: boolean;
+    isFavorite: boolean;
     likeCount: number;
     favoriteCount: number;
     downloadCount: number;
@@ -156,6 +160,8 @@ async function requestEscapeMapDetail(
         uuid: data.uuid,
         imageUrls: Array.isArray(data.imageUrls) ? data.imageUrls : [],
         recommendMaps: data.recommendMaps,
+        isLike: data.isLike,
+        isFavorite: data.isFavorite,
         likeCount: data.likeCount,
         favoriteCount: data.favoriteCount,
         downloadCount: data.downloadCount,

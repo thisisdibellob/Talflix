@@ -19,6 +19,8 @@ public record DetailMapInfoResponse(
         Language language,
         List<Genre> genres,
         String sourceUrl,
+        boolean isLike,
+        boolean isFavorite,
         Integer likeCount,
         Integer favoriteCount,
         Integer downloadCount,
@@ -26,31 +28,12 @@ public record DetailMapInfoResponse(
         List<String> imageUrls
 ) {
 
-    public static DetailMapInfoResponse from(EscapeMap escapeMap) {
-        return new DetailMapInfoResponse(
-                escapeMap.getUuid(),
-                escapeMap.getQuality(),
-                escapeMap.getDifficulty(),
-                escapeMap.getPlaytime(),
-                escapeMap.getTitle(),
-                escapeMap.getReleaseDate(),
-                escapeMap.getPlayers(),
-                escapeMap.getCreator(),
-                escapeMap.getLanguage(),
-                List.copyOf(escapeMap.getGenres()),
-                escapeMap.getSourceUrl(),
-                escapeMap.getLikeCount(),
-                escapeMap.getFavoriteCount(),
-                escapeMap.getDownloadCount(),
-                null,
-                List.of()
-        );
-    }
-
-    public static DetailMapInfoResponse from(
+    public static DetailMapInfoResponse create(
             EscapeMap escapeMap,
             List<SimpleMapInfo> recommendMaps,
-            List<String> imageUrls
+            List<String> imageUrls,
+            boolean isLike,
+            boolean isFavorite
     ) {
         return new DetailMapInfoResponse(
                 escapeMap.getUuid(),
@@ -64,6 +47,8 @@ public record DetailMapInfoResponse(
                 escapeMap.getLanguage(),
                 List.copyOf(escapeMap.getGenres()),
                 escapeMap.getSourceUrl(),
+                isLike,
+                isFavorite,
                 escapeMap.getLikeCount(),
                 escapeMap.getFavoriteCount(),
                 escapeMap.getDownloadCount(),

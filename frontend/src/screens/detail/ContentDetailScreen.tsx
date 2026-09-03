@@ -108,7 +108,13 @@ export function ContentDetailScreen({ navigation, route }: Props) {
   const uuid = route.params.uuid;
   const code = route.params.code ?? linkedId?.replace('talchulmapContent', '');
   const { width } = useWindowDimensions();
-  const { favorites, likes, setFavorite, setLike } = useAppState();
+  const {
+    favorites,
+    likes,
+    setFavorite,
+    setLike,
+    syncMapReactionState,
+  } = useAppState();
   const [detail, setDetail] = useState<EscapeMapDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(true);
   const [detailFailed, setDetailFailed] = useState(false);
@@ -147,6 +153,11 @@ export function ContentDetailScreen({ navigation, route }: Props) {
       .then(response => {
         if (!cancelled) {
           setDetail(response);
+          syncMapReactionState(
+            { uuid: response.uuid, title: response.content.title },
+            response.isLike,
+            response.isFavorite,
+          );
           setImageUrls(response.imageUrls);
           setImagesFailed(response.imageUrls.length === 0);
         }
@@ -167,7 +178,7 @@ export function ContentDetailScreen({ navigation, route }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [code, uuid]);
+  }, [code, syncMapReactionState, uuid]);
 
   if (detailLoading) {
     return (

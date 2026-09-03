@@ -29,27 +29,27 @@ public class EscapeMapService {
     private final MapImageService mapImageService;
     private final MemberRepository memberRepository;
 
-    public List<DetailMapInfoResponse> getAllMapsInfo() {
-        return escapeMapRepository.findAll()
-                .stream()
-                .map(DetailMapInfoResponse::from)
-                .toList();
-    }
-
-    public DetailMapInfoResponse getMapInfo(UUID mapUuid) {
+    public DetailMapInfoResponse getMapInfo(UUID memberUuid, UUID mapUuid) {
         EscapeMap findMap = escapeMapRepository.findByUuid(mapUuid)
                 .orElseThrow(() ->
                         new EscapeMapNotFoundException(mapUuid.toString())
                 );
 
-        return getMapInfo(findMap);
-    }
+        Member member = getMember(memberUuid);
+        boolean isLike = member.getLikeMaps().contains(findMap.getCode());
+        boolean isFavorite = member.getZzimMaps().contains(findMap.getCode());
 
-    private DetailMapInfoResponse getMapInfo(EscapeMap findMap) {
         List<SimpleMapInfo> recommendMaps = recommendService.getRecommendMaps(findMap);
         List<String> imageUrls = mapImageService.createImageUrls(findMap.getCode());
 
-        return DetailMapInfoResponse.from(findMap, recommendMaps, imageUrls);
+
+        return DetailMapInfoResponse.create(
+                findMap,
+                recommendMaps,
+                imageUrls,
+                isLike,
+                isFavorite
+        );
     }
 
     public List<SimpleMapInfo> getCreatorsMapSimpleInfo(String creator) {

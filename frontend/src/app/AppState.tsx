@@ -12,6 +12,7 @@ import React, {
 import { refreshAuthentication } from '../services/api/apiClient';
 import {
   loadNumberList,
+  removeLegacyReactionData,
   saveNumberList,
   storageKeys,
 } from '../services/storage/preferences';
@@ -45,6 +46,11 @@ type AppStateValue = {
   isAuthenticated: boolean;
   setFavorite: (map: SimpleMapInfo, active: boolean) => void;
   setLike: (map: SimpleMapInfo, active: boolean) => void;
+  syncMapReactionState: (
+    map: SimpleMapInfo,
+    isLike: boolean,
+    isFavorite: boolean,
+  ) => void;
   refreshMapReactions: () => Promise<void>;
   recordDownloadPreference: (genres: string) => void;
   updateProfile: (image: number, name: string) => void;
@@ -100,11 +106,12 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
   const confirmedStateRevision = useRef(0);
 
   const refreshMapReactions = useCallback(async () => {
-    const revisionAtStart = confirmedStateRevision.current;
-    const maps = await getMemberMaps();
-    if (revisionAtStart !== confirmedStateRevision.current) {
-      return;
-    }
+    let maps: Awaited<ReturnType<typeof getMemberMaps>>;
+    let revisionAtStart: number;
+    do {
+      revisionAtStart = confirmedStateRevision.current;
+      maps = await getMemberMaps();
+    } while (revisionAtStart !== confirmedStateRevision.current);
 
     confirmedLikeUuids.current = new Set(maps.likeMaps.map(map => map.uuid));
     confirmedFavoriteUuids.current = new Set(
@@ -157,6 +164,40 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
       return merged;
     });
   }, []);
+
+  const syncMapReactionState = useCallback(
+    (map: SimpleMapInfo, isLike: boolean, isFavorite: boolean) => {
+      confirmedStateRevision.current += 1;
+
+      const syncReaction = (
+        type: 'like' | 'favorite',
+        active: boolean,
+      ) => {
+        if (pendingReactions.current.has(`${type}:${map.uuid}`)) {
+          return;
+        }
+
+        const confirmedUuids = type === 'like'
+          ? confirmedLikeUuids.current
+          : confirmedFavoriteUuids.current;
+        const setter = type === 'like' ? setLikes : setFavorites;
+
+        if (active) {
+          confirmedUuids.add(map.uuid);
+        } else {
+          confirmedUuids.delete(map.uuid);
+        }
+        setter(previous => {
+          const withoutMap = previous.filter(item => item.uuid !== map.uuid);
+          return active ? [...withoutMap, map] : withoutMap;
+        });
+      };
+
+      syncReaction('like', isLike);
+      syncReaction('favorite', isFavorite);
+    },
+    [],
+  );
 
   const saveAuth = useCallback(async (result: memberService.AuthResult) => {
     setIsAuthenticated(true);
@@ -218,6 +259,7 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
 
     const initialize = async () => {
       try {
+        await removeLegacyReactionData();
         const [
           savedUserLikes,
           savedImage,
@@ -517,6 +559,7 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
       isAuthenticated,
       setFavorite: (map, active) => scheduleReaction('favorite', map, active),
       setLike: (map, active) => scheduleReaction('like', map, active),
+      syncMapReactionState,
       refreshMapReactions,
       recordDownloadPreference,
       updateProfile,
@@ -544,6 +587,7 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
       ready,
       recordDownloadPreference,
       scheduleReaction,
+      syncMapReactionState,
       refreshMapReactions,
       updateProfile,
       userLikes,

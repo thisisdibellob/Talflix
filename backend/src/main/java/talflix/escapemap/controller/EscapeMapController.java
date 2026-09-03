@@ -21,14 +21,10 @@ public class EscapeMapController {
     private final EscapeMapService escapeMapService;
     private final MapDownloadService mapDownloadService;
 
-    //@GetMapping
-    public List<DetailMapInfoResponse> infos() {
-        return escapeMapService.getAllMapsInfo();
-    }
-
     @GetMapping("/{uuid}")
-    public DetailMapInfoResponse info(@PathVariable UUID uuid) {
-        return escapeMapService.getMapInfo(uuid);
+    public DetailMapInfoResponse info(@AuthenticationPrincipal MemberPrincipal principal,
+                                      @PathVariable UUID uuid) {
+        return escapeMapService.getMapInfo(principal.memberId(), uuid);
     }
 
     @GetMapping("/creator/{creator}")
