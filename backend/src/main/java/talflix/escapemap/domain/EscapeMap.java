@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import jakarta.persistence.Id;
+import talflix.common.text.SearchTextNormalizer;
 import talflix.escapemap.domain.type.*;
 
 import java.time.LocalDate;
@@ -42,6 +43,9 @@ public class EscapeMap {
     @Column(nullable = false)
     private String title;
 
+    @Column(name = "normalized_title", nullable = false)
+    private String normalizedTitle;
+
     private LocalDate releaseDate;
 
     @Column(nullable = false)
@@ -49,6 +53,9 @@ public class EscapeMap {
 
     @Column(nullable = false)
     private String creator;
+
+    @Column(name = "normalized_creator", nullable = false)
+    private String normalizedCreator;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -112,9 +119,11 @@ public class EscapeMap {
         escapeMap.difficulty = Objects.requireNonNull(difficulty);
         escapeMap.playtime = Objects.requireNonNull(playtime);
         escapeMap.title = Objects.requireNonNull(title);
+        escapeMap.normalizedTitle = SearchTextNormalizer.normalize(title);
         escapeMap.releaseDate = releaseDate;
         escapeMap.players = Objects.requireNonNull(players);
         escapeMap.creator = Objects.requireNonNull(creator);
+        escapeMap.normalizedCreator = SearchTextNormalizer.normalize(creator);
         escapeMap.language = Objects.requireNonNull(language);
         escapeMap.genres = new ArrayList<>(Objects.requireNonNull(genres));
         escapeMap.licence = Objects.requireNonNull(licence);
@@ -172,9 +181,11 @@ public class EscapeMap {
         this.difficulty = newDifficulty;
         this.playtime = newPlaytime;
         this.title = newTitle;
+        this.normalizedTitle = SearchTextNormalizer.normalize(newTitle);
         this.releaseDate = releaseDate;
         this.players = newPlayers;
         this.creator = newCreator;
+        this.normalizedCreator = SearchTextNormalizer.normalize(newCreator);
         this.language = newLanguage;
         this.licence = newLicence;
         this.source = newSource;
@@ -183,6 +194,13 @@ public class EscapeMap {
         this.genres.addAll(newGenres);
 
         return true;
+    }
+
+    @PrePersist
+    @PreUpdate
+    private void normalizeSearchText() {
+        normalizedTitle = SearchTextNormalizer.normalize(title);
+        normalizedCreator = SearchTextNormalizer.normalize(creator);
     }
 
     public void increaseLikeCount() {

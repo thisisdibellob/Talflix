@@ -2,8 +2,10 @@ package talflix.escapemap.repository;
 
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -17,7 +19,7 @@ import java.util.Set;
 import java.util.UUID;
 
 @Repository
-public interface EscapeMapRepository extends JpaRepository<EscapeMap, Long> {
+public interface EscapeMapRepository extends JpaRepository<EscapeMap, Long>, JpaSpecificationExecutor<EscapeMap> {
 
     Optional<EscapeMap> findByCode(String code);
 
@@ -54,5 +56,44 @@ public interface EscapeMapRepository extends JpaRepository<EscapeMap, Long> {
     List<EscapeMap> findByCodeStartingWith(String codePrefix);
 
     List<EscapeMap> findByCreator(String creator);
+
+    @Query(
+            value = """
+                    select escapeMap
+                    from EscapeMap escapeMap
+                    where locate(:name, escapeMap.normalizedTitle) > 0
+                    order by
+                        case
+                            when escapeMap.normalizedTitle = :name then 0
+                            else 1
+                        end,
+                        length(escapeMap.title),
+                        escapeMap.title
+                    """,
+            countQuery = """
+                    select count(escapeMap)
+                    from EscapeMap escapeMap
+                    where locate(:name, escapeMap.normalizedTitle) > 0
+                    """
+    )
+    Page<EscapeMap> searchByMapName(@Param("name") String name, Pageable pageable);
+
+    @Query(
+            value = """
+                    select escapeMap
+                    from EscapeMap escapeMap
+                    where locate(:name, escapeMap.normalizedCreator) > 0
+                    order by
+                        length(escapeMap.creator),
+                        escapeMap.creator,
+                        escapeMap.title
+                    """,
+            countQuery = """
+                    select count(escapeMap)
+                    from EscapeMap escapeMap
+                    where locate(:name, escapeMap.normalizedCreator) > 0
+                    """
+    )
+    Page<EscapeMap> searchByCreatorName(@Param("name") String name, Pageable pageable);
 
 }

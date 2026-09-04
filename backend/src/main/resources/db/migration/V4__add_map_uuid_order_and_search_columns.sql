@@ -1,3 +1,4 @@
+-- Adds map identifiers, ordered member-map collections, and normalized search fields.
 ALTER TABLE escape_map
     ADD COLUMN uuid UUID;
 
@@ -68,3 +69,19 @@ CREATE UNIQUE INDEX ux_member_favorite_maps_order
 
 CREATE UNIQUE INDEX ux_member_favorite_maps_member_map
     ON member_favorite_maps(member_uuid, map_code);
+
+ALTER TABLE escape_map
+    ADD COLUMN normalized_title VARCHAR(255);
+
+ALTER TABLE escape_map
+    ADD COLUMN normalized_creator VARCHAR(255);
+
+UPDATE escape_map
+SET normalized_title = lower(regexp_replace(title, '\s+', '', 'g')),
+    normalized_creator = lower(regexp_replace(creator, '\s+', '', 'g'));
+
+ALTER TABLE escape_map
+    ALTER COLUMN normalized_title SET NOT NULL;
+
+ALTER TABLE escape_map
+    ALTER COLUMN normalized_creator SET NOT NULL;
