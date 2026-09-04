@@ -50,34 +50,6 @@ export function formatGenres(value: string) {
     .join(', ');
 }
 
-export function searchByTitle(query: string) {
-  const normalized = query.replaceAll(' ', '').toLocaleLowerCase();
-  if (!normalized) {
-    return [];
-  }
-  return contents
-    .filter(content =>
-      content.title
-        .replaceAll(' ', '')
-        .toLocaleLowerCase()
-        .includes(normalized),
-    )
-    .sort((a, b) => a.title.length - b.title.length);
-}
-
-export function searchCreators(query: string) {
-  const normalized = query.toLocaleLowerCase();
-  return [
-    ...new Set(
-      contents
-        .filter(content =>
-          content.creator.toLocaleLowerCase().includes(normalized),
-        )
-        .map(content => content.creator),
-    ),
-  ].sort((a, b) => a.length - b.length);
-}
-
 export function sample(items: Content[], count = 20) {
   return [...items]
     .sort(() => Math.random() - 0.5)
