@@ -68,7 +68,8 @@ public interface EscapeMapRepository extends JpaRepository<EscapeMap, Long>, Jpa
                             else 1
                         end,
                         length(escapeMap.title),
-                        escapeMap.title
+                        escapeMap.title,
+                        escapeMap.id
                     """,
             countQuery = """
                     select count(escapeMap)
@@ -86,7 +87,8 @@ public interface EscapeMapRepository extends JpaRepository<EscapeMap, Long>, Jpa
                     order by
                         length(escapeMap.creator),
                         escapeMap.creator,
-                        escapeMap.title
+                        escapeMap.title,
+                        escapeMap.id
                     """,
             countQuery = """
                     select count(escapeMap)
