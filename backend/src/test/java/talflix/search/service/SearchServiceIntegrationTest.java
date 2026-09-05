@@ -1,10 +1,12 @@
 package talflix.search.service;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 import talflix.escapemap.domain.EscapeMap;
 import talflix.escapemap.domain.type.Difficulty;
@@ -15,12 +17,15 @@ import talflix.escapemap.domain.type.Playtime;
 import talflix.escapemap.domain.type.Quality;
 import talflix.escapemap.dto.SimpleMapInfo;
 import talflix.escapemap.repository.EscapeMapRepository;
+import talflix.escapemap.service.MapImageService;
 import talflix.search.domain.SearchNameTarget;
 import talflix.search.dto.SearchCategoryRequest;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
 
 @SpringBootTest
 @Transactional
@@ -31,6 +36,15 @@ class SearchServiceIntegrationTest {
 
     @Autowired
     EscapeMapRepository escapeMapRepository;
+
+    @MockitoBean
+    MapImageService mapImageService;
+
+    @BeforeEach
+    void setUp() {
+        when(mapImageService.createThumbnailUrl(anyString()))
+                .thenReturn("thumbnail-url");
+    }
 
     @Test
     void treatsLikeWildcardsAsNormalCharactersAndIgnoresSpaces() {

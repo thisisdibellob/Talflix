@@ -1,5 +1,5 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../constants/theme';
 import type { SimpleMapInfo } from '../services/content/contentService';
 
@@ -10,12 +10,27 @@ type Props = {
 };
 
 export function SimpleMapCard({ map, onPress, width }: Props) {
+  const [thumbnailFailed, setThumbnailFailed] = useState(false);
+
+  useEffect(() => {
+    setThumbnailFailed(false);
+  }, [map.thumbnailUrl]);
+
   return (
     <Pressable
       style={[styles.container, width ? { width } : undefined]}
       onPress={() => onPress(map)}
     >
-      <View style={styles.placeholder} />
+      {map.thumbnailUrl && !thumbnailFailed ? (
+        <Image
+          source={{ uri: map.thumbnailUrl }}
+          style={styles.thumbnail}
+          resizeMode="cover"
+          onError={() => setThumbnailFailed(true)}
+        />
+      ) : (
+        <View style={styles.placeholder} />
+      )}
       <Text style={styles.title} numberOfLines={1}>
         {map.title}
       </Text>
@@ -25,7 +40,13 @@ export function SimpleMapCard({ map, onPress, width }: Props) {
 
 const styles = StyleSheet.create({
   container: { width: 172, marginRight: 10, marginBottom: 12 },
+  thumbnail: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+    borderRadius: 10,
+  },
   placeholder: {
+    width: '100%',
     aspectRatio: 16 / 9,
     borderRadius: 10,
     backgroundColor: colors.surface,

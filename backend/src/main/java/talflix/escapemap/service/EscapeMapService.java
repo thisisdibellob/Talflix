@@ -27,6 +27,7 @@ public class EscapeMapService {
     private final EscapeMapRepository escapeMapRepository;
     private final RecommendService recommendService;
     private final MapImageService mapImageService;
+    private final SimpleMapInfoMapper simpleMapInfoMapper;
     private final MemberRepository memberRepository;
 
     public DetailMapInfoResponse getMapInfo(UUID memberUuid, UUID mapUuid) {
@@ -55,7 +56,7 @@ public class EscapeMapService {
     public List<SimpleMapInfo> getCreatorsMapSimpleInfo(String creator) {
         return escapeMapRepository.findByCreator(creator)
                 .stream()
-                .map(SimpleMapInfo::from)
+                .map(simpleMapInfoMapper::from)
                 .toList();
     }
 
@@ -83,7 +84,7 @@ public class EscapeMapService {
         return mapCodes.stream()
                 .map(mapByCode::get)
                 .filter(Objects::nonNull)
-                .map(SimpleMapInfo::from)
+                .map(simpleMapInfoMapper::from)
                 .toList();
     }
 

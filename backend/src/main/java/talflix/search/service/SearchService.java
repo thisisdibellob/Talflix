@@ -13,6 +13,7 @@ import talflix.escapemap.domain.EscapeMap;
 import talflix.escapemap.domain.type.Language;
 import talflix.escapemap.dto.SimpleMapInfo;
 import talflix.escapemap.repository.EscapeMapRepository;
+import talflix.escapemap.service.SimpleMapInfoMapper;
 import talflix.search.domain.SearchNameTarget;
 import talflix.search.domain.SearchOrigin;
 import talflix.search.dto.SearchCategoryRequest;
@@ -31,6 +32,7 @@ public class SearchService {
     private static final int MAX_PAGE_SIZE = 20;
 
     private final EscapeMapRepository escapeMapRepository;
+    private final SimpleMapInfoMapper simpleMapInfoMapper;
 
     public Page<SimpleMapInfo> searchName(
             String name,
@@ -49,10 +51,10 @@ public class SearchService {
         return switch (target) {
             case MAP_NAME -> escapeMapRepository
                     .searchByMapName(normalizedName, limitedPageable)
-                    .map(SimpleMapInfo::from);
+                    .map(simpleMapInfoMapper::from);
             case CREATOR -> escapeMapRepository
                     .searchByCreatorName(normalizedName, limitedPageable)
-                    .map(SimpleMapInfo::from);
+                    .map(simpleMapInfoMapper::from);
         };
     }
 
@@ -73,7 +75,7 @@ public class SearchService {
 
         return escapeMapRepository
                 .findAll(specification, limitedPageable)
-                .map(SimpleMapInfo::from);
+                .map(simpleMapInfoMapper::from);
     }
 
     private Specification<EscapeMap> categorySpecification(SearchCategoryRequest request) {

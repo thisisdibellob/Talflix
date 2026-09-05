@@ -20,6 +20,7 @@ import talflix.escapemap.domain.type.Playtime;
 import talflix.escapemap.domain.type.Quality;
 import talflix.escapemap.dto.SimpleMapInfo;
 import talflix.escapemap.repository.EscapeMapRepository;
+import talflix.escapemap.service.SimpleMapInfoMapper;
 import talflix.search.domain.SearchNameTarget;
 import talflix.search.dto.SearchCategoryRequest;
 
@@ -31,6 +32,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.lenient;
 
 @ExtendWith(MockitoExtension.class)
 class SearchServiceTest {
@@ -38,11 +40,19 @@ class SearchServiceTest {
     @Mock
     EscapeMapRepository escapeMapRepository;
 
+    @Mock
+    SimpleMapInfoMapper simpleMapInfoMapper;
+
     SearchService searchService;
 
     @BeforeEach
     void setUp() {
-        searchService = new SearchService(escapeMapRepository);
+        searchService = new SearchService(escapeMapRepository, simpleMapInfoMapper);
+        lenient().when(simpleMapInfoMapper.from(any(EscapeMap.class)))
+                .thenAnswer(invocation -> {
+                    EscapeMap escapeMap = invocation.getArgument(0);
+                    return SimpleMapInfo.from(escapeMap, "thumbnail-url");
+                });
     }
 
     @Test

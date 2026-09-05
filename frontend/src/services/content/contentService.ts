@@ -39,6 +39,7 @@ type Genre =
 export type SimpleMapInfo = {
     uuid: string;
     title: string;
+    thumbnailUrl: string;
 };
 
 export type MemberMapInfo = {

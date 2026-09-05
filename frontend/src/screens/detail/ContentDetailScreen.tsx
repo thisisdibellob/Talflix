@@ -154,7 +154,11 @@ export function ContentDetailScreen({ navigation, route }: Props) {
         if (!cancelled) {
           setDetail(response);
           syncMapReactionState(
-            { uuid: response.uuid, title: response.content.title },
+            {
+              uuid: response.uuid,
+              title: response.content.title,
+              thumbnailUrl: response.imageUrls[0] ?? '',
+            },
             response.isLike,
             response.isFavorite,
           );
@@ -196,7 +200,11 @@ export function ContentDetailScreen({ navigation, route }: Props) {
     );
   }
 
-  const mapInfo = { uuid: detail.uuid, title: content.title };
+  const mapInfo = {
+    uuid: detail.uuid,
+    title: content.title,
+    thumbnailUrl: detail.imageUrls[0] ?? '',
+  };
   const favorite = favorites.some(item => item.uuid === detail.uuid);
   const liked = likes.some(item => item.uuid === detail.uuid);
   const download = async () => {

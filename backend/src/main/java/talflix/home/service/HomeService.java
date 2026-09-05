@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import talflix.escapemap.domain.type.*;
 import talflix.escapemap.dto.SimpleMapInfo;
 import talflix.escapemap.repository.EscapeMapRepository;
+import talflix.escapemap.service.SimpleMapInfoMapper;
 import talflix.home.dto.CategoryInfo;
 import talflix.home.dto.HomeResponse;
 
@@ -19,6 +20,7 @@ public class HomeService {
 
     private final EscapeMapRepository escapeMapRepository;
     private final HomeMapCacheService homeMapCacheService;
+    private final SimpleMapInfoMapper simpleMapInfoMapper;
 
     private static final int COUNT_PER_CATEGORY = 20;
 
@@ -70,7 +72,7 @@ public class HomeService {
         List<SimpleMapInfo> simpleMapsInfo = escapeMapRepository
                 .findByCodeStartingWith("901")
                 .stream()
-                .map(SimpleMapInfo::from)
+                .map(simpleMapInfoMapper::from)
                 .toList();
 
         return new CategoryInfo("탈플릭스 오리지널 작품", simpleMapsInfo);
@@ -81,7 +83,7 @@ public class HomeService {
         List<SimpleMapInfo> simpleMapsInfo = escapeMapRepository
                 .findRecentMaps(PageRequest.of(0, COUNT_PER_CATEGORY))
                 .stream()
-                .map(SimpleMapInfo::from)
+                .map(simpleMapInfoMapper::from)
                 .toList();
 
         return new CategoryInfo("최신작", simpleMapsInfo);
@@ -105,7 +107,7 @@ public class HomeService {
 
         List<SimpleMapInfo> simpleMapsInfo = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getPlaytime() == Playtime.TIME_5M)
-                .map(SimpleMapInfo::from)
+                .map(simpleMapInfoMapper::from)
                 .toList();
 
         return new CategoryInfo("빠르게 끝낼 수 있는 간단한 탈출맵", shuffled(simpleMapsInfo));
@@ -115,7 +117,7 @@ public class HomeService {
 
         List<SimpleMapInfo> simpleMapsInfo = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getDifficulty() == Difficulty.HARD)
-                .map(SimpleMapInfo::from)
+                .map(simpleMapInfoMapper::from)
                 .toList();
 
         return new CategoryInfo("난이도 최상 탈출맵", shuffled(simpleMapsInfo));
@@ -125,7 +127,7 @@ public class HomeService {
 
         List<SimpleMapInfo> simpleMapsInfo = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getPlaytime().compareTo(Playtime.TIME_1H) >= 0)
-                .map(SimpleMapInfo::from)
+                .map(simpleMapInfoMapper::from)
                 .toList();
 
         return new CategoryInfo("대규모 탈출맵", shuffled(simpleMapsInfo));
@@ -135,7 +137,7 @@ public class HomeService {
 
         List<SimpleMapInfo> simpleMapsInfo = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getLanguage() != Language.KOREA)
-                .map(SimpleMapInfo::from)
+                .map(simpleMapInfoMapper::from)
                 .toList();
 
         return new CategoryInfo("해외 탈출맵", shuffled(simpleMapsInfo));
@@ -152,7 +154,7 @@ public class HomeService {
 
         List<SimpleMapInfo> simpleMapsInfo = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getQuality().compareTo(Quality.GOOD) >= 0)
-                .map(SimpleMapInfo::from)
+                .map(simpleMapInfoMapper::from)
                 .toList();
 
         return new CategoryInfo("퀄리티가 보장된 탈출맵", shuffled(simpleMapsInfo));
@@ -183,7 +185,7 @@ public class HomeService {
 
         List<SimpleMapInfo> simpleMapsInfo = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getPlayers() == 1)
-                .map(SimpleMapInfo::from)
+                .map(simpleMapInfoMapper::from)
                 .toList();
 
         return new CategoryInfo("최고의 몰입을 선사하는 1인용 탈출맵", shuffled(simpleMapsInfo));
@@ -200,7 +202,7 @@ public class HomeService {
 
         List<SimpleMapInfo> simpleMapsInfo = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getQuality() == Quality.MASTERPIECE)
-                .map(SimpleMapInfo::from)
+                .map(simpleMapInfoMapper::from)
                 .toList();
 
         return new CategoryInfo("세기의 명작 탈출맵", shuffled(simpleMapsInfo));
@@ -211,7 +213,7 @@ public class HomeService {
         List<SimpleMapInfo> simpleMapsInfo = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getLanguage() != Language.KOREA)
                 .filter(map -> map.getGenres().contains(Genre.JUMP))
-                .map(SimpleMapInfo::from)
+                .map(simpleMapInfoMapper::from)
                 .toList();
 
         return new CategoryInfo("세기의 명작 탈출맵", shuffled(simpleMapsInfo));
@@ -221,7 +223,7 @@ public class HomeService {
 
         List<SimpleMapInfo> simpleMapsInfo = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getGenres().contains(genre))
-                .map(SimpleMapInfo::from)
+                .map(simpleMapInfoMapper::from)
                 .toList();
 
          return shuffled(simpleMapsInfo);

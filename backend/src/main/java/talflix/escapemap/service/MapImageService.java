@@ -29,17 +29,21 @@ public class MapImageService {
     }
 
     public List<String> createImageUrls(String code) {
-        Duration urlDuration = downloadPresignMinute > 0
-                ? Duration.ofMinutes(downloadPresignMinute)
-                : DEFAULT_URL_DURATION;
-
         return IntStream.rangeClosed(1, IMAGE_COUNT)
-                .mapToObj(index -> createImageUrl(code, index, urlDuration))
+                .mapToObj(index -> createPresignedUrl(
+                        "images/%s/%s_%d.png".formatted(code, code, index)
+                ))
                 .toList();
     }
 
-    private String createImageUrl(String code, int index, Duration urlDuration) {
-        String key = "images/%s/%s_%d.png".formatted(code, code, index);
+    public String createThumbnailUrl(String code) {
+        return createPresignedUrl("images/%s/%s.png".formatted(code, code));
+    }
+
+    private String createPresignedUrl(String key) {
+        Duration urlDuration = downloadPresignMinute > 0
+                ? Duration.ofMinutes(downloadPresignMinute)
+                : DEFAULT_URL_DURATION;
 
         GetObjectRequest getObjectRequest = GetObjectRequest.builder()
                 .bucket(bucket)

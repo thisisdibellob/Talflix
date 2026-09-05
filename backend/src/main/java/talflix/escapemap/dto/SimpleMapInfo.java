@@ -6,12 +6,14 @@ import java.util.UUID;
 
 public record SimpleMapInfo(
     UUID uuid,
-    String title
+    String title,
+    String thumbnailUrl
 ) {
-    public static SimpleMapInfo from(EscapeMap escapeMap) {
+    public static SimpleMapInfo from(EscapeMap escapeMap, String thumbnailUrl) {
         return new SimpleMapInfo(
                 escapeMap.getUuid(),
-                escapeMap.getTitle()
+                escapeMap.getTitle(),
+                thumbnailUrl
         );
     }
 }
