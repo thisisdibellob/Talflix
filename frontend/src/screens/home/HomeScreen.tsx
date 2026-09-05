@@ -1,5 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Alert,
   Image,
   FlatList,
@@ -14,14 +15,18 @@ import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { colors } from '../../constants/theme';
-import { contentByCode, contents } from '../../data/contents.generated';
+import { contentByCode } from '../../data/contents.generated';
 import { getImageAsset } from '../../data/images.generated';
 import { useAppState } from '../../app/AppState';
-import { ContentRow } from '../../components/ContentRow';
+import { SimpleMapRow } from '../../components/SimpleMapRow';
 import type { MainTabParamList } from '../../app/navigation/MainTabs';
 import type { Content, RootStackParamList } from '../../types/content';
-import { buildHomeSections } from '../../utils/catalog';
 import { openPrivacyPolicy } from '../../services/privacyPolicyService';
+import {
+  getHome,
+  type HomeCategory,
+} from '../../services/home/homeService';
+import type { SimpleMapInfo } from '../../services/content/contentService';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'Home'>,
@@ -31,15 +36,41 @@ const heroCodes = ['001029', '003010', '002022', '401001', '003013'];
 
 export function HomeScreen({ navigation }: Props) {
   const { width } = useWindowDimensions();
-  const { ensureAuthentication, userLikes } = useAppState();
-  const sections = useMemo(() => buildHomeSections(userLikes), [userLikes]);
+  const { ensureAuthentication } = useAppState();
+  const [categories, setCategories] = useState<HomeCategory[]>([]);
+  const [homeLoading, setHomeLoading] = useState(true);
+  const [homeFailed, setHomeFailed] = useState(false);
   const heroes = heroCodes
     .map(code => contentByCode.get(code))
     .filter((item): item is Content => Boolean(item));
-  const originals = contents.filter(
-    item => Number(item.code) >= 901001 && Number(item.code) <= 901011,
-  );
-  const open = (content: Content) => {
+
+  useEffect(() => {
+    let cancelled = false;
+
+    getHome()
+      .then(response => {
+        if (!cancelled) {
+          setCategories(response.categoryInfos);
+          setHomeFailed(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setHomeFailed(true);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setHomeLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const openHero = (content: Content) => {
     ensureAuthentication()
       .then(authenticated => {
         if (authenticated) {
@@ -50,19 +81,17 @@ export function HomeScreen({ navigation }: Props) {
       })
       .catch(() => Alert.alert('오류', '인증 상태를 확인하지 못했습니다.'));
   };
-  const rows = [
-    ...sections
-      .slice(0, 4)
-      .map(section => ({ ...section, variant: 'mini' as const })),
-    {
-      title: '탈플릭스 오리지널 작품',
-      data: originals,
-      variant: 'original' as const,
-    },
-    ...sections
-      .slice(4)
-      .map(section => ({ ...section, variant: 'mini' as const })),
-  ];
+  const openMap = (map: SimpleMapInfo) => {
+    ensureAuthentication()
+      .then(authenticated => {
+        if (authenticated) {
+          navigation.navigate('Detail', { uuid: map.uuid });
+        } else {
+          navigation.navigate('Auth');
+        }
+      })
+      .catch(() => Alert.alert('오류', '인증 상태를 확인하지 못했습니다.'));
+  };
   const openPrivacy = () => {
     openPrivacyPolicy().catch(() =>
       Alert.alert('오류', '개인정보처리방침을 열지 못했습니다.'),
@@ -74,8 +103,8 @@ export function HomeScreen({ navigation }: Props) {
       style={styles.screen}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
-      data={rows}
-      keyExtractor={item => item.title}
+      data={categories}
+      keyExtractor={item => item.category}
       initialNumToRender={1}
       maxToRenderPerBatch={1}
       windowSize={3}
@@ -99,7 +128,7 @@ export function HomeScreen({ navigation }: Props) {
               <Pressable
                 key={content.code}
                 style={[styles.hero, { width: width - 40 }]}
-                onPress={() => open(content)}
+                onPress={() => openHero(content)}
               >
                 <Image
                   source={getImageAsset(`img_${content.code}1`)}
@@ -111,13 +140,26 @@ export function HomeScreen({ navigation }: Props) {
         </>
       }
       renderItem={({ item }) => (
-        <ContentRow
-          title={item.title}
-          items={item.data}
-          onPress={open}
-          variant={item.variant}
-        />
+        <View style={styles.section}>
+          <Text style={styles.heading}>{item.category}</Text>
+          <SimpleMapRow
+            maps={item.maps}
+            onPress={openMap}
+            cardWidth={
+              item.category === '탈플릭스 오리지널 작품' ? 250 : 150
+            }
+          />
+        </View>
       )}
+      ListEmptyComponent={
+        homeLoading ? (
+          <ActivityIndicator style={styles.homeStatus} color={colors.point} />
+        ) : homeFailed ? (
+          <Text style={styles.homeStatusText}>
+            홈 콘텐츠를 불러올 수 없습니다.
+          </Text>
+        ) : null
+      }
       ListFooterComponent={
         <View style={styles.footer}>
           <Text style={styles.footerText}>
@@ -159,6 +201,20 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   heroImage: { width: '100%', height: '100%' },
+  section: { marginBottom: 5 },
+  heading: {
+    color: colors.text,
+    fontSize: 15,
+    fontWeight: '700',
+    marginHorizontal: 20,
+    marginBottom: 10,
+  },
+  homeStatus: { marginVertical: 40 },
+  homeStatusText: {
+    color: colors.muted,
+    marginVertical: 40,
+    textAlign: 'center',
+  },
   footer: {
     backgroundColor: colors.black,
     marginTop: 25,

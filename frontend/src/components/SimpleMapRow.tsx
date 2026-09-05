@@ -6,9 +6,10 @@ import { SimpleMapCard } from './SimpleMapCard';
 type Props = {
   maps: SimpleMapInfo[];
   onPress: (map: SimpleMapInfo) => void;
+  cardWidth?: number;
 };
 
-export function SimpleMapRow({ maps, onPress }: Props) {
+export function SimpleMapRow({ maps, onPress, cardWidth }: Props) {
   if (maps.length === 0) {
     return <View style={styles.emptySpace} />;
   }
@@ -24,7 +25,7 @@ export function SimpleMapRow({ maps, onPress }: Props) {
       maxToRenderPerBatch={3}
       windowSize={3}
       renderItem={({ item }) => (
-        <SimpleMapCard map={item} onPress={onPress} />
+        <SimpleMapCard map={item} onPress={onPress} width={cardWidth} />
       )}
     />
   );
