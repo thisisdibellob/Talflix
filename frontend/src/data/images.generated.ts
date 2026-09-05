@@ -7445,9 +7445,3 @@ export function getImageAsset(name: string): ImageSourcePropType | undefined {
       return undefined;
   }
 }
-
-export function getContentImages(code: string): ImageSourcePropType[] {
-  return Array.from({ length: 6 }, (_, index) =>
-    getImageAsset(`img_${code}${index + 1}`),
-  ).filter((image): image is ImageSourcePropType => image !== undefined);
-}

@@ -104,9 +104,8 @@ function DetailRow({
 }
 
 export function ContentDetailScreen({ navigation, route }: Props) {
-  const linkedId = (route.params as { id?: string }).id;
   const uuid = route.params.uuid;
-  const code = route.params.code ?? linkedId?.replace('talchulmapContent', '');
+  const code = route.params.code;
   const { width } = useWindowDimensions();
   const {
     favorites,
