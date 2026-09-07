@@ -3,6 +3,7 @@ package talflix.home.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import talflix.escapemap.domain.EscapeMap;
 import talflix.escapemap.domain.type.*;
 import talflix.escapemap.dto.SimpleMapInfo;
 import talflix.escapemap.repository.EscapeMapRepository;
@@ -13,6 +14,10 @@ import talflix.home.dto.HomeResponse;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -43,6 +48,7 @@ public class HomeService {
 
         List<CategoryInfo> categoryInfos = new ArrayList<>();
 
+        categoryInfos.add(getBannerCategory());
 //        categoryInfos.add(getRecommendCategory());
         categoryInfos.add(getRecentCategory());
         categoryInfos.add(getStoryCategory());
@@ -63,6 +69,32 @@ public class HomeService {
         categoryInfos.add(getForeignJumpCategory());
 
         return new HomeResponse(categoryInfos);
+    }
+
+    private CategoryInfo getBannerCategory() {
+        List<String> codeList = List.of(
+                "001029",
+                "003010",
+                "002022",
+                "401001",
+                "003013"
+        );
+
+        Map<String, EscapeMap> mapByCode = escapeMapRepository
+                .findAllByCodeIn(codeList)
+                .stream()
+                .collect(Collectors.toMap(
+                        EscapeMap::getCode,
+                        Function.identity()
+                ));
+
+        List<SimpleMapInfo> simpleMapsInfo = codeList.stream()
+                .map(mapByCode::get)
+                .filter(Objects::nonNull)
+                .map(simpleMapInfoMapper::from)
+                .toList();
+
+        return new CategoryInfo("홈배너", simpleMapsInfo);
     }
 
 //    private CategoryInfo getRecommendCategory() {}
