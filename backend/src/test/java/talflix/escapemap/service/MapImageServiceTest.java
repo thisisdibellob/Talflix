@@ -61,8 +61,8 @@ class MapImageServiceTest {
         ArgumentCaptor<HeadObjectRequest> headRequest =
                 ArgumentCaptor.forClass(HeadObjectRequest.class);
         verify(s3Client).headObject(headRequest.capture());
-        assertEquals("images/001001/001001.png", headRequest.getValue().key());
-        assertEquals("images/001001/001001.png", presignedKey());
+        assertEquals("images/001001/001001.jpg", headRequest.getValue().key());
+        assertEquals("images/001001/001001.jpg", presignedKey());
     }
 
     @Test
@@ -73,7 +73,7 @@ class MapImageServiceTest {
 
         mapImageService.createThumbnailUrl("001001");
 
-        assertEquals("images/001001/001001_1.png", presignedKey());
+        assertEquals("images/001001/001001_1.jpg", presignedKey());
     }
 
     @Test

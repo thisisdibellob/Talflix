@@ -22,7 +22,6 @@ import { getImageAsset } from '../../data/images.generated';
 import {
   downloadEscapeMap,
   getEscapeMapDetail,
-  getEscapeMapDetailByCode,
   type EscapeMapDetail,
 } from '../../services/content/contentService';
 import type { RootStackParamList } from '../../types/content';
@@ -105,7 +104,6 @@ function DetailRow({
 
 export function ContentDetailScreen({ navigation, route }: Props) {
   const uuid = route.params.uuid;
-  const code = route.params.code;
   const { width } = useWindowDimensions();
   const {
     favorites,
@@ -125,15 +123,6 @@ export function ContentDetailScreen({ navigation, route }: Props) {
   const recommendations = detail?.recommendMaps ?? [];
 
   useEffect(() => {
-    if (!uuid && !code) {
-      setDetail(null);
-      setDetailFailed(true);
-      setDetailLoading(false);
-      setImageUrls([]);
-      setImagesLoading(false);
-      return;
-    }
-
     let cancelled = false;
 
     setDetail(null);
@@ -144,11 +133,7 @@ export function ContentDetailScreen({ navigation, route }: Props) {
     setImagesLoading(true);
     setImagesFailed(false);
 
-    const detailRequest = uuid
-      ? getEscapeMapDetail(uuid)
-      : getEscapeMapDetailByCode(code!);
-
-    detailRequest
+    getEscapeMapDetail(uuid)
       .then(response => {
         if (!cancelled) {
           setDetail(response);
@@ -181,7 +166,7 @@ export function ContentDetailScreen({ navigation, route }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [code, syncMapReactionState, uuid]);
+  }, [syncMapReactionState, uuid]);
 
   if (detailLoading) {
     return (

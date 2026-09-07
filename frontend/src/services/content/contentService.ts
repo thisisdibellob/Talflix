@@ -125,11 +125,10 @@ function enumIndex<T>(values: T[], value: T): number {
     return index < 0 ? 0 : index + 1;
 }
 
-function toContent(data: MapDetailResponse, contentKey: string): Content {
+function toContent(data: MapDetailResponse): Content {
     const selectedGenres = new Set(data.genres);
 
     return {
-        code: contentKey,
         quality: enumIndex(qualities, data.quality),
         difficulty: enumIndex(difficulties, data.difficulty),
         playTime: enumIndex(playtimes, data.playtime),
@@ -146,10 +145,7 @@ function toContent(data: MapDetailResponse, contentKey: string): Content {
     };
 }
 
-async function requestEscapeMapDetail(
-    path: string,
-    contentKey?: string,
-): Promise<EscapeMapDetail> {
+async function requestEscapeMapDetail(path: string): Promise<EscapeMapDetail> {
     const data = await apiRequest<MapDetailResponse>(
         path,
         {},
@@ -157,7 +153,7 @@ async function requestEscapeMapDetail(
     );
 
     return {
-        content: toContent(data, contentKey ?? data.uuid),
+        content: toContent(data),
         uuid: data.uuid,
         imageUrls: Array.isArray(data.imageUrls) ? data.imageUrls : [],
         recommendMaps: data.recommendMaps,
@@ -172,13 +168,6 @@ async function requestEscapeMapDetail(
 export function getEscapeMapDetail(uuid: string): Promise<EscapeMapDetail> {
     return requestEscapeMapDetail(
         `/api/escape-map/${encodeURIComponent(uuid)}`,
-    );
-}
-
-export function getEscapeMapDetailByCode(code: string): Promise<EscapeMapDetail> {
-    return requestEscapeMapDetail(
-        `/api/escape-map/by-code/${encodeURIComponent(code)}`,
-        code,
     );
 }
 

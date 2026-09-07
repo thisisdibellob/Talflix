@@ -36,17 +36,18 @@ public class MapImageService {
     public List<String> createImageUrls(String code) {
         return IntStream.rangeClosed(1, IMAGE_COUNT)
                 .mapToObj(index -> createPresignedUrl(
-                        "images/%s/%s_%d.png".formatted(code, code, index)
+                        "images/%s/%s_%d.png".formatted(code, code, index),
+                        "image/png"
                 ))
                 .toList();
     }
 
     public String createThumbnailUrl(String code) {
-        String thumbnailKey = "images/%s/%s.png".formatted(code, code);
-        String fallbackKey = "images/%s/%s_1.png".formatted(code, code);
+        String thumbnailKey = "images/%s/%s.jpg".formatted(code, code);
+        String fallbackKey = "images/%s/%s_1.jpg".formatted(code, code);
 
         String selectedKey = objectExists(thumbnailKey) ? thumbnailKey : fallbackKey;
-        return createPresignedUrl(selectedKey);
+        return createPresignedUrl(selectedKey, "image/jpeg");
     }
 
     private boolean objectExists(String key) {
@@ -66,7 +67,7 @@ public class MapImageService {
         }
     }
 
-    private String createPresignedUrl(String key) {
+    private String createPresignedUrl(String key, String contentType) {
         Duration urlDuration = downloadPresignMinute > 0
                 ? Duration.ofMinutes(downloadPresignMinute)
                 : DEFAULT_URL_DURATION;
@@ -74,7 +75,7 @@ public class MapImageService {
         GetObjectRequest getObjectRequest = GetObjectRequest.builder()
                 .bucket(bucket)
                 .key(key)
-                .responseContentType("image/png")
+                .responseContentType(contentType)
                 .build();
 
         GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()
