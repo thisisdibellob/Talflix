@@ -16,6 +16,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -51,6 +52,9 @@ public class Member {
 
     @Column(name = "max_download_count", nullable = false)
     private Integer maxDownloadCount;
+
+    @Column(name = "download_count_date")
+    private LocalDate downloadCountDate;
 
     @ElementCollection
     @CollectionTable(name = "member_like_maps", joinColumns = @JoinColumn(name = "member_uuid"))
@@ -165,5 +169,33 @@ public class Member {
 
     public boolean removeZzim(String code) {
         return zzimMaps.remove(code);
+    }
+
+    public boolean tryConsumeDownload(LocalDate today) {
+        if (!today.equals(downloadCountDate)) {
+            downloadCountDate = today;
+            currentDownloadCount = 0;
+        }
+
+        if (currentDownloadCount >= maxDownloadCount) {
+            return false;
+        }
+
+        currentDownloadCount++;
+        return true;
+    }
+
+    public int getRemainingDownloadCount(LocalDate today) {
+        if (!today.equals(downloadCountDate)) {
+            return maxDownloadCount;
+        }
+
+        return Math.max(0, maxDownloadCount - currentDownloadCount);
+    }
+
+    public void addDownloadMap(String code) {
+        if (!downloadMaps.contains(code)) {
+            downloadMaps.add(code);
+        }
     }
 }

@@ -2,18 +2,26 @@ package talflix.escapemap.service;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
 import talflix.escapemap.domain.EscapeMap;
 import talflix.escapemap.dto.MapDownloadResponse;
+import talflix.escapemap.exception.DailyDownloadLimitExceededException;
 import talflix.escapemap.exception.EscapeMapNotFoundException;
 import talflix.escapemap.repository.EscapeMapRepository;
+import talflix.member.domain.Member;
+import talflix.member.repository.MemberRepository;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.UUID;
 
 @Service
@@ -21,17 +29,31 @@ import java.util.UUID;
 public class MapDownloadService {
 
     private static final Duration URL_DURATION = Duration.ofMinutes(5);
+    private static final ZoneId DOWNLOAD_ZONE = ZoneId.of("Asia/Seoul");
 
     private final EscapeMapRepository escapeMapRepository;
+    private final MemberRepository memberRepository;
     private final S3Presigner s3Presigner;
 
     @Value("${talflix.storage.bucket}")
     private String bucket;
 
-    public MapDownloadResponse createDownloadUrl(UUID uuid) {
-        EscapeMap escapeMap = escapeMapRepository.findByUuid(uuid)
+    @Transactional
+    public MapDownloadResponse createDownloadUrl(UUID memberUuid, UUID mapUuid) {
+        Member member = memberRepository.findByUuidForUpdate(memberUuid)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED,
+                        "로그인이 필요합니다."
+                ));
+
+        LocalDate today = LocalDate.now(DOWNLOAD_ZONE);
+        if (!member.tryConsumeDownload(today)) {
+            throw new DailyDownloadLimitExceededException(member.getMaxDownloadCount());
+        }
+
+        EscapeMap escapeMap = escapeMapRepository.findByUuidForUpdate(mapUuid)
                 .orElseThrow(() ->
-                        new EscapeMapNotFoundException(uuid.toString())
+                        new EscapeMapNotFoundException(mapUuid.toString())
                 );
 
         String objectKey =
@@ -58,10 +80,21 @@ public class MapDownloadService {
         PresignedGetObjectRequest presigned =
                 s3Presigner.presignGetObject(presignRequest);
 
+        member.addDownloadMap(escapeMap.getCode());
+        escapeMap.increaseDownloadCount();
+
+        Instant expiresAt = Instant.now().plus(URL_DURATION);
+        Instant resetAt = today.plusDays(1)
+                .atStartOfDay(DOWNLOAD_ZONE)
+                .toInstant();
+
         return new MapDownloadResponse(
                 fileName,
                 presigned.url().toString(),
-                Instant.now().plus(URL_DURATION)
+                expiresAt,
+                member.getMaxDownloadCount(),
+                member.getRemainingDownloadCount(today),
+                resetAt
         );
     }
 }

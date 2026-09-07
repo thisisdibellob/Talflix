@@ -6,6 +6,9 @@ type MapDownloadResponse = {
     fileName: string;
     downloadUrl: string;
     expiresAt: string;
+    dailyLimit: number;
+    remainingDownloads: number;
+    resetAt: string;
 };
 
 type Quality = 'BASIC' | 'STANDARD' | 'GOOD' | 'EXCELLENT' | 'MASTERPIECE';
@@ -212,7 +215,7 @@ export function setZzim(
 export async function downloadEscapeMap(uuid: string): Promise<void> {
     const data = await apiRequest<MapDownloadResponse>(
         `/api/escape-map/${encodeURIComponent(uuid)}/download`,
-        {},
+        { method: 'POST' },
         { authenticated: true },
     );
 

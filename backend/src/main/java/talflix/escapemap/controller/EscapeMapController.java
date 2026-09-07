@@ -37,10 +37,16 @@ public class EscapeMapController {
         return escapeMapService.getMembersMapSimpleInfo(principal.memberId());
     }
 
-    @GetMapping("/{mapUuid}/download")
-    public ResponseEntity<MapDownloadResponse> download(@PathVariable UUID mapUuid) {
+    @PostMapping("/{mapUuid}/download")
+    public ResponseEntity<MapDownloadResponse> download(
+            @AuthenticationPrincipal MemberPrincipal principal,
+            @PathVariable UUID mapUuid
+    ) {
 
-        MapDownloadResponse response = mapDownloadService.createDownloadUrl(mapUuid);
+        MapDownloadResponse response = mapDownloadService.createDownloadUrl(
+                principal.memberId(),
+                mapUuid
+        );
 
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())

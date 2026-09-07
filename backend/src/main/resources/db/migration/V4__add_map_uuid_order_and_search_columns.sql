@@ -1,4 +1,5 @@
--- Adds map identifiers, ordered member-map collections, and normalized search fields.
+-- Adds map identifiers, ordered member-map collections, normalized search fields,
+-- and the member download counter date.
 ALTER TABLE escape_map
     ADD COLUMN uuid UUID;
 
@@ -85,3 +86,6 @@ ALTER TABLE escape_map
 
 ALTER TABLE escape_map
     ALTER COLUMN normalized_creator SET NOT NULL;
+
+ALTER TABLE member
+    ADD COLUMN download_count_date DATE;

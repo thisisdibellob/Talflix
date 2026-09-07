@@ -24,6 +24,7 @@ import {
   getEscapeMapDetail,
   type EscapeMapDetail,
 } from '../../services/content/contentService';
+import { ApiError } from '../../services/api/apiClient';
 import type { RootStackParamList } from '../../types/content';
 import {
   formatGenres,
@@ -119,6 +120,7 @@ export function ContentDetailScreen({ navigation, route }: Props) {
   const [imagesLoading, setImagesLoading] = useState(true);
   const [imagesFailed, setImagesFailed] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [isDownloading, setIsDownloading] = useState(false);
   const content = detail?.content;
   const recommendations = detail?.recommendMaps ?? [];
 
@@ -192,13 +194,30 @@ export function ContentDetailScreen({ navigation, route }: Props) {
   const favorite = favorites.some(item => item.uuid === detail.uuid);
   const liked = likes.some(item => item.uuid === detail.uuid);
   const download = async () => {
+    if (isDownloading) {
+      return;
+    }
+
+    setIsDownloading(true);
     try {
       await downloadEscapeMap(detail.uuid);
-    } catch {
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 429) {
       Alert.alert(
-          '다운로드 실패',
-          '맵 파일을 다운로드할 수 없습니다.',
+          '오늘 다운로드 횟수 소진',
+          '오늘 다운로드 가능 횟수를 모두 사용했습니다.',
       );
+        return;
+      }
+
+      Alert.alert(
+        '다운로드 실패',
+        error instanceof ApiError
+          ? error.message
+          : '맵 파일을 다운로드할 수 없습니다.',
+      );
+    } finally {
+      setIsDownloading(false);
     }
   };
   const share = () =>
@@ -365,8 +384,14 @@ export function ContentDetailScreen({ navigation, route }: Props) {
         />
       </View>
 
-      <Pressable style={styles.download} onPress={download}>
-        <Text style={styles.downloadText}>다운로드</Text>
+      <Pressable
+        style={[styles.download, isDownloading && styles.downloadDisabled]}
+        onPress={download}
+        disabled={isDownloading}
+      >
+        <Text style={styles.downloadText}>
+          {isDownloading ? '다운로드 중...' : '다운로드'}
+        </Text>
       </Pressable>
 
       <Pressable
@@ -479,6 +504,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  downloadDisabled: { opacity: 0.6 },
   downloadText: { color: colors.black, fontSize: 14, fontWeight: '700' },
   maker: {
     height: 130,

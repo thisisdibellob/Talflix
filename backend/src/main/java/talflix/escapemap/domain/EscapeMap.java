@@ -223,11 +223,15 @@ public class EscapeMap {
         }
     }
 
+    public void increaseDownloadCount() {
+        this.downloadCount++;
+    }
+
 }
 
 /*
 앱
- → GET /api/escape-maps/001001/download
+ → POST /api/escape-map/{mapUuid}/download
  → 백엔드가 DB에서 mapFileKey 조회
  → S3의 임시 다운로드 URL 생성
  → 앱에 URL 반환
