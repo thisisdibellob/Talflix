@@ -15,12 +15,11 @@ import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { colors } from '../../constants/theme';
-import { contentByCode } from '../../data/contents.generated';
 import { getImageAsset } from '../../data/images.generated';
 import { useAppState } from '../../app/AppState';
 import { SimpleMapRow } from '../../components/SimpleMapRow';
 import type { MainTabParamList } from '../../app/navigation/MainTabs';
-import type { Content, RootStackParamList } from '../../types/content';
+import type { RootStackParamList } from '../../types/content';
 import { openPrivacyPolicy } from '../../services/privacyPolicyService';
 import {
   getHome,
@@ -32,7 +31,8 @@ type Props = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'Home'>,
   NativeStackScreenProps<RootStackParamList>
 >;
-const heroCodes = ['001029', '003010', '002022', '401001', '003013'];
+
+const HOME_BANNER_CATEGORY = '홈배너';
 
 export function HomeScreen({ navigation }: Props) {
   const { width } = useWindowDimensions();
@@ -40,9 +40,12 @@ export function HomeScreen({ navigation }: Props) {
   const [categories, setCategories] = useState<HomeCategory[]>([]);
   const [homeLoading, setHomeLoading] = useState(true);
   const [homeFailed, setHomeFailed] = useState(false);
-  const heroes = heroCodes
-    .map(code => contentByCode.get(code))
-    .filter((item): item is Content => Boolean(item));
+  const heroes =
+    categories.find(category => category.category === HOME_BANNER_CATEGORY)
+      ?.maps ?? [];
+  const contentCategories = categories.filter(
+    category => category.category !== HOME_BANNER_CATEGORY,
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -70,17 +73,6 @@ export function HomeScreen({ navigation }: Props) {
     };
   }, []);
 
-  const openHero = (content: Content) => {
-    ensureAuthentication()
-      .then(authenticated => {
-        if (authenticated) {
-          navigation.navigate('Detail', { code: content.code });
-        } else {
-          navigation.navigate('Auth');
-        }
-      })
-      .catch(() => Alert.alert('오류', '인증 상태를 확인하지 못했습니다.'));
-  };
   const openMap = (map: SimpleMapInfo) => {
     ensureAuthentication()
       .then(authenticated => {
@@ -103,7 +95,7 @@ export function HomeScreen({ navigation }: Props) {
       style={styles.screen}
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
-      data={categories}
+      data={contentCategories}
       keyExtractor={item => item.category}
       initialNumToRender={1}
       maxToRenderPerBatch={1}
@@ -124,14 +116,14 @@ export function HomeScreen({ navigation }: Props) {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.heroRow}
           >
-            {heroes.map(content => (
+            {heroes.map(map => (
               <Pressable
-                key={content.code}
+                key={map.uuid}
                 style={[styles.hero, { width: width - 40 }]}
-                onPress={() => openHero(content)}
+                onPress={() => openMap(map)}
               >
                 <Image
-                  source={getImageAsset(`img_${content.code}1`)}
+                  source={{ uri: map.thumbnailUrl }}
                   style={styles.heroImage}
                 />
               </Pressable>
