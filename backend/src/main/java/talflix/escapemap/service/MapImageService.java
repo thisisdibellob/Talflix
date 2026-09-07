@@ -2,7 +2,10 @@ package talflix.escapemap.service;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
+import software.amazon.awssdk.services.s3.model.S3Exception;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 
@@ -16,6 +19,7 @@ public class MapImageService {
     private static final int IMAGE_COUNT = 6;
     private static final Duration DEFAULT_URL_DURATION = Duration.ofMinutes(60);
 
+    private final S3Client s3Client;
     private final S3Presigner s3Presigner;
 
     @Value("${talflix.storage.bucket}")
@@ -24,7 +28,8 @@ public class MapImageService {
     @Value("${talflix.storage.download-presign-minute:60}")
     private long downloadPresignMinute;
 
-    public MapImageService(S3Presigner s3Presigner) {
+    public MapImageService(S3Client s3Client, S3Presigner s3Presigner) {
+        this.s3Client = s3Client;
         this.s3Presigner = s3Presigner;
     }
 
@@ -37,7 +42,28 @@ public class MapImageService {
     }
 
     public String createThumbnailUrl(String code) {
-        return createPresignedUrl("images/%s/%s.png".formatted(code, code));
+        String thumbnailKey = "images/%s/%s.png".formatted(code, code);
+        String fallbackKey = "images/%s/%s_1.png".formatted(code, code);
+
+        String selectedKey = objectExists(thumbnailKey) ? thumbnailKey : fallbackKey;
+        return createPresignedUrl(selectedKey);
+    }
+
+    private boolean objectExists(String key) {
+        HeadObjectRequest request = HeadObjectRequest.builder()
+                .bucket(bucket)
+                .key(key)
+                .build();
+
+        try {
+            s3Client.headObject(request);
+            return true;
+        } catch (S3Exception exception) {
+            if (exception.statusCode() == 404) {
+                return false;
+            }
+            throw exception;
+        }
     }
 
     private String createPresignedUrl(String key) {
