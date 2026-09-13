@@ -8,12 +8,15 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OrderColumn;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -50,13 +53,18 @@ public class Member {
     @Column(name = "max_download_count", nullable = false)
     private Integer maxDownloadCount;
 
+    @Column(name = "download_count_date")
+    private LocalDate downloadCountDate;
+
     @ElementCollection
     @CollectionTable(name = "member_like_maps", joinColumns = @JoinColumn(name = "member_uuid"))
+    @OrderColumn(name = "map_order")
     @Column(name = "map_code", nullable = false, length = 6)
     private List<String> likeMaps = new ArrayList<>();
 
     @ElementCollection
     @CollectionTable(name = "member_favorite_maps", joinColumns = @JoinColumn(name = "member_uuid"))
+    @OrderColumn(name = "map_order")
     @Column(name = "map_code", nullable = false, length = 6)
     private List<String> zzimMaps = new ArrayList<>();
 
@@ -134,6 +142,60 @@ public class Member {
     void initializeId() {
         if (uuid == null) {
             uuid = UUID.randomUUID();
+        }
+    }
+
+    public boolean addLike(String code) {
+        if (likeMaps.contains(code)) {
+            return false;
+        }
+
+        likeMaps.add(code);
+        return true;
+    }
+
+    public boolean removeLike(String code) {
+        return likeMaps.remove(code);
+    }
+
+    public boolean addZzim(String code) {
+        if (zzimMaps.contains(code)) {
+            return false;
+        }
+
+        zzimMaps.add(code);
+        return true;
+    }
+
+    public boolean removeZzim(String code) {
+        return zzimMaps.remove(code);
+    }
+
+    public boolean tryConsumeDownload(LocalDate today) {
+        if (!today.equals(downloadCountDate)) {
+            downloadCountDate = today;
+            currentDownloadCount = 0;
+        }
+
+        if (currentDownloadCount >= maxDownloadCount) {
+            return false;
+        }
+
+        currentDownloadCount++;
+        return true;
+    }
+
+    public int getRemainingDownloadCount(LocalDate today) {
+        if (!today.equals(downloadCountDate)) {
+            return maxDownloadCount;
+        }
+
+        return Math.max(0, maxDownloadCount - currentDownloadCount);
+    }
+
+    public void addDownloadMap(String code) {
+        if (!downloadMaps.contains(code)) {
+            downloadMaps.add(code);
         }
     }
 }

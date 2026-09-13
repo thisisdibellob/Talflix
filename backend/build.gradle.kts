@@ -36,6 +36,7 @@ dependencies {
 	implementation("software.amazon.jdbc:aws-advanced-jdbc-wrapper:4.3.0")
 
 	implementation("org.springframework.boot:spring-boot-starter-jackson")
+	implementation("org.apache.commons:commons-csv:1.14.1")
 
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
 	implementation("org.springframework.boot:spring-boot-starter-data-jpa")

@@ -1,8 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export const storageKeys = {
-  favorites: 'zzimList_key',
-  likes: 'likeList_key',
   userLikes: 'userlike_key',
   profileImage: 'profile_img',
   profileName: 'profile_name',
@@ -11,6 +9,14 @@ export const storageKeys = {
   refreshToken: 'refresh_token',
   refreshTokenExpiresAt: 'refresh_token_expires_at',
 } as const;
+
+const legacyReactionStorageKeys = ['zzimList_key', 'likeList_key'];
+
+export async function removeLegacyReactionData() {
+  await Promise.all(
+    legacyReactionStorageKeys.map(key => AsyncStorage.removeItem(key)),
+  );
+}
 
 export async function loadNumberList(key: string): Promise<number[]> {
   const value = await AsyncStorage.getItem(key);

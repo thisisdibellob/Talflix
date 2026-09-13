@@ -1,15 +1,23 @@
 package talflix.escapemap.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 import talflix.escapemap.domain.EscapeMap;
 import talflix.escapemap.dto.DetailMapInfoResponse;
+import talflix.escapemap.dto.MemberMapInfo;
+import talflix.escapemap.dto.MapReactionResponse;
 import talflix.escapemap.dto.SimpleMapInfo;
 import talflix.escapemap.exception.EscapeMapNotFoundException;
 import talflix.escapemap.repository.EscapeMapRepository;
+import talflix.member.domain.Member;
+import talflix.member.repository.MemberRepository;
 
-import java.util.List;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -19,22 +27,138 @@ public class EscapeMapService {
     private final EscapeMapRepository escapeMapRepository;
     private final RecommendService recommendService;
     private final MapImageService mapImageService;
+    private final SimpleMapInfoMapper simpleMapInfoMapper;
+    private final MemberRepository memberRepository;
 
-    public List<DetailMapInfoResponse> getAllMapsInfo() {
-        return escapeMapRepository.findAll()
-                .stream()
-                .map(DetailMapInfoResponse::from)
-                .toList();
-    }
+    public DetailMapInfoResponse getMapInfo(UUID memberUuid, UUID mapUuid) {
+        EscapeMap findMap = escapeMapRepository.findByUuid(mapUuid)
+                .orElseThrow(() ->
+                        new EscapeMapNotFoundException(mapUuid.toString())
+                );
 
-    public DetailMapInfoResponse getMapInfo(String code) {
-
-        EscapeMap findMap = escapeMapRepository.findByCode(code)
-                .orElseThrow(() -> new EscapeMapNotFoundException(code));
+        Member member = getMember(memberUuid);
+        boolean isLike = member.getLikeMaps().contains(findMap.getCode());
+        boolean isFavorite = member.getZzimMaps().contains(findMap.getCode());
 
         List<SimpleMapInfo> recommendMaps = recommendService.getRecommendMaps(findMap);
         List<String> imageUrls = mapImageService.createImageUrls(findMap.getCode());
 
-        return DetailMapInfoResponse.from(findMap, recommendMaps, imageUrls);
+
+        return DetailMapInfoResponse.create(
+                findMap,
+                recommendMaps,
+                imageUrls,
+                isLike,
+                isFavorite
+        );
     }
+
+    public List<SimpleMapInfo> getCreatorsMapSimpleInfo(String creator) {
+        return escapeMapRepository.findByCreator(creator)
+                .stream()
+                .map(simpleMapInfoMapper::from)
+                .toList();
+    }
+
+    public MemberMapInfo getMembersMapSimpleInfo(UUID memberUuid) {
+        Member member = getMember(memberUuid);
+
+        List<SimpleMapInfo> likeMaps = getMapsInOrder(member.getLikeMaps());
+        List<SimpleMapInfo> zzimMaps = getMapsInOrder(member.getZzimMaps());
+
+        return new MemberMapInfo(likeMaps, zzimMaps);
+    }
+
+    private List<SimpleMapInfo> getMapsInOrder(List<String> mapCodes) {
+        if (mapCodes.isEmpty()) {
+            return List.of();
+        }
+
+        Map<String, EscapeMap> mapByCode = escapeMapRepository.findAllByCodeIn(mapCodes)
+                .stream()
+                .collect(Collectors.toMap(
+                        EscapeMap::getCode,
+                        Function.identity()
+                ));
+
+        return mapCodes.stream()
+                .map(mapByCode::get)
+                .filter(Objects::nonNull)
+                .map(simpleMapInfoMapper::from)
+                .toList();
+    }
+
+    @Transactional
+    public MapReactionResponse like(UUID memberUuid, UUID mapUuid) {
+        Member member = getMemberForUpdate(memberUuid);
+        EscapeMap escapeMap = getEscapeMapForUpdate(mapUuid);
+
+        if (member.addLike(escapeMap.getCode())) {
+            escapeMap.increaseLikeCount();
+        }
+
+        return new MapReactionResponse(true, escapeMap.getLikeCount());
+    }
+
+    @Transactional
+    public MapReactionResponse unlike(UUID memberUuid, UUID mapUuid) {
+        Member member = getMemberForUpdate(memberUuid);
+        EscapeMap escapeMap = getEscapeMapForUpdate(mapUuid);
+
+        if (member.removeLike(escapeMap.getCode())) {
+            escapeMap.decreaseLikeCount();
+        }
+
+        return new MapReactionResponse(false, escapeMap.getLikeCount());
+    }
+
+    @Transactional
+    public MapReactionResponse zzim(UUID memberUuid, UUID mapUuid) {
+        Member member = getMemberForUpdate(memberUuid);
+        EscapeMap escapeMap = getEscapeMapForUpdate(mapUuid);
+
+        if (member.addZzim(escapeMap.getCode())) {
+            escapeMap.increaseFavoriteCount();
+        }
+
+        return new MapReactionResponse(true, escapeMap.getFavoriteCount());
+    }
+
+    @Transactional
+    public MapReactionResponse removeZzim(UUID memberUuid, UUID mapUuid) {
+        Member member = getMemberForUpdate(memberUuid);
+        EscapeMap escapeMap = getEscapeMapForUpdate(mapUuid);
+
+        if (member.removeZzim(escapeMap.getCode())) {
+            escapeMap.decreaseFavoriteCount();
+        }
+
+        return new MapReactionResponse(false, escapeMap.getFavoriteCount());
+    }
+
+    private EscapeMap getEscapeMapForUpdate(UUID mapUuid) {
+        EscapeMap escapeMap = escapeMapRepository.findByUuidForUpdate(mapUuid)
+                .orElseThrow(() ->
+                        new EscapeMapNotFoundException(mapUuid.toString())
+                );
+        return escapeMap;
+    }
+
+    private Member getMemberForUpdate(UUID memberUuid) {
+        return memberRepository.findByUuidForUpdate(memberUuid)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED,
+                        "로그인이 필요합니다."
+                ));
+    }
+
+    private Member getMember(UUID memberUuid) {
+        return memberRepository.findById(memberUuid)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED,
+                        "로그인이 필요합니다."
+                ));
+    }
+
+
 }

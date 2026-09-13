@@ -10,11 +10,10 @@ import {
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useAppState } from '../../app/AppState';
-import { ContentRow } from '../../components/ContentRow';
+import { SimpleMapRow } from '../../components/SimpleMapRow';
 import { colors } from '../../constants/theme';
-import { contentByCode } from '../../data/contents.generated';
 import { getImageAsset } from '../../data/images.generated';
-import type { Content } from '../../types/content';
+import type { SimpleMapInfo } from '../../services/content/contentService';
 import { LegacyIcon } from '../../components/LegacyIcon';
 import { ApiError } from '../../services/member/memberService';
 
@@ -52,18 +51,14 @@ export function UserScreen() {
       });
     }, [isAuthenticated, loadMember, navigation]),
   );
-  const getItems = (codes: number[]) =>
-    [...codes]
-      .reverse()
-      .slice(0, 10)
-      .map(code => contentByCode.get(String(code).padStart(6, '0')))
-      .filter((item): item is Content => Boolean(item));
+  const getItems = (maps: SimpleMapInfo[]) =>
+    [...maps].reverse().slice(0, 10);
   const profile =
     state.profileImage > 0
       ? getImageAsset(`profile_${state.profileImage}`)
       : undefined;
-  const open = (content: Content) =>
-    navigation.navigate('Detail', { code: content.code });
+  const open = (map: SimpleMapInfo) =>
+    navigation.navigate('Detail', { uuid: map.uuid });
   const handleLogout = () => {
     Alert.alert('로그아웃', '현재 계정에서 로그아웃할까요?', [
       { text: '취소', style: 'cancel' },
@@ -112,12 +107,12 @@ export function UserScreen() {
         title="내가 찜한 리스트"
         onPress={() => navigation.navigate('MyList', { kind: 'favorite' })}
       />
-      <ContentRow title="" items={getItems(state.favorites)} onPress={open} />
+      <SimpleMapRow maps={getItems(state.favorites)} onPress={open} />
       <ListHeader
         title="좋아요 리스트"
         onPress={() => navigation.navigate('MyList', { kind: 'like' })}
       />
-      <ContentRow title="" items={getItems(state.likes)} onPress={open} />
+      <SimpleMapRow maps={getItems(state.likes)} onPress={open} />
     </ScrollView>
   );
 }

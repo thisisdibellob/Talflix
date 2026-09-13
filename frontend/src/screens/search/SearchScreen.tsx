@@ -1,4 +1,10 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   FlatList,
   Keyboard,
@@ -12,30 +18,81 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { colors } from '../../constants/theme';
-import { contents } from '../../data/contents.generated';
-import { ContentCard } from '../../components/ContentCard';
 import { LegacyIcon } from '../../components/LegacyIcon';
-import { genreNames, searchByTitle, searchCreators } from '../../utils/catalog';
-import type { Content } from '../../types/content';
+import { SimpleMapCard } from '../../components/SimpleMapCard';
+import type { SimpleMapInfo } from '../../services/content/contentService';
+import {
+  searchByCategory,
+  searchByName,
+  type SearchCategoryFilters,
+  type SearchDifficulty,
+  type SearchGenre,
+  type SearchOrigin,
+  type SearchPage,
+  type SearchPlaytime,
+  type SearchQuality,
+} from '../../services/search/searchService';
 
-type Filters = {
-  quality?: number;
-  difficulty?: number;
-  playTime?: number;
-  origin?: number;
-  genre?: number;
-};
+type SearchTab = 'content' | 'creator';
+type FilterOption<T extends string> = { label: string; value: T };
 
-function ChipGroup({
+const qualityOptions: FilterOption<SearchQuality>[] = [
+  { label: 'basic', value: 'BASIC' },
+  { label: 'standard', value: 'STANDARD' },
+  { label: 'good', value: 'GOOD' },
+  { label: 'excellent', value: 'EXCELLENT' },
+  { label: 'masterpiece', value: 'MASTERPIECE' },
+];
+const difficultyOptions: FilterOption<SearchDifficulty>[] = [
+  { label: '쉬움', value: 'EASY' },
+  { label: '보통', value: 'NORMAL' },
+  { label: '어려움', value: 'HARD' },
+];
+const playtimeOptions: FilterOption<SearchPlaytime>[] = [
+  { label: '5분 이하', value: 'TIME_5M' },
+  { label: '10분', value: 'TIME_10M' },
+  { label: '15분', value: 'TIME_15M' },
+  { label: '20분', value: 'TIME_20M' },
+  { label: '30분', value: 'TIME_30M' },
+  { label: '40분', value: 'TIME_40M' },
+  { label: '1시간', value: 'TIME_1H' },
+  { label: '1시간 30분', value: 'TIME_1H30M' },
+  { label: '2시간', value: 'TIME_2H' },
+  { label: '3시간 이상', value: 'TIME_3H' },
+];
+const originOptions: FilterOption<SearchOrigin>[] = [
+  { label: '한국', value: 'DOMESTIC' },
+  { label: '해외', value: 'FOREIGN' },
+];
+const genreOptions: FilterOption<SearchGenre>[] = [
+  { label: '점프', value: 'JUMP' },
+  { label: '미로', value: 'MAZE' },
+  { label: '플래포머', value: 'PLATFORMER' },
+  { label: '스토리', value: 'STORY' },
+  { label: '퍼즐', value: 'PUZZLE' },
+  { label: '액션', value: 'ACTION' },
+  { label: '어드벤쳐', value: 'ADVENTURE' },
+  { label: '드로퍼', value: 'DROPPER' },
+  { label: '생존', value: 'SURVIVAL' },
+  { label: '공포', value: 'HORROR' },
+  { label: '멀티', value: 'MULTI' },
+  { label: '오픈월드', value: 'OPENWORLD' },
+];
+
+function emptyFilters(): SearchCategoryFilters {
+  return { genres: [] };
+}
+
+function ChipGroup<T extends string>({
   label,
   options,
   value,
   onChange,
 }: {
   label: string;
-  options: string[];
-  value?: number;
-  onChange: (value?: number) => void;
+  options: FilterOption<T>[];
+  value?: T;
+  onChange: (value?: T) => void;
 }) {
   return (
     <View style={styles.filterRow}>
@@ -52,16 +109,47 @@ function ChipGroup({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.chips}
       >
-        {options.map((option, index) => {
-          const optionValue = index + 1;
-          const selected = value === optionValue;
+        {options.map(option => {
+          const selected = value === option.value;
           return (
             <Pressable
-              key={option}
-              onPress={() => onChange(selected ? undefined : optionValue)}
+              key={option.value}
+              onPress={() => onChange(selected ? undefined : option.value)}
               style={[styles.chip, selected && styles.selectedChip]}
             >
-              <Text style={styles.chipText}>{option}</Text>
+              <Text style={styles.chipText}>{option.label}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+
+function GenreChipGroup({
+  values,
+  onToggle,
+}: {
+  values: SearchGenre[];
+  onToggle: (value: SearchGenre) => void;
+}) {
+  return (
+    <View style={styles.filterRow}>
+      <Text style={styles.filterLabel}>장르   :</Text>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chips}
+      >
+        {genreOptions.map(option => {
+          const selected = values.includes(option.value);
+          return (
+            <Pressable
+              key={option.value}
+              onPress={() => onToggle(option.value)}
+              style={[styles.chip, selected && styles.selectedChip]}
+            >
+              <Text style={styles.chipText}>{option.label}</Text>
             </Pressable>
           );
         })}
@@ -72,168 +160,313 @@ function ChipGroup({
 
 export function SearchScreen() {
   const navigation = useNavigation<any>();
-  const listRef = useRef<FlatList<Content>>(null);
+  const listRef = useRef<FlatList<SimpleMapInfo>>(null);
+  const searchGeneration = useRef(0);
+  const loadingMoreRef = useRef(false);
   const { width } = useWindowDimensions();
   const columns = width >= 700 ? 4 : 2;
   const cardWidth = (width - 40 - (columns - 1) * 10) / columns;
-  const [query, setQuery] = useState('');
-  const [tab, setTab] = useState<'content' | 'creator'>('content');
-  const [filters, setFilters] = useState<Filters>({});
-  const [showScrollTop, setShowScrollTop] = useState(false);
-  const hasFilter = Object.values(filters).some(Boolean);
 
-  const filtered = useMemo(() => {
-    if (!hasFilter) {
-      return query ? searchByTitle(query) : [];
+  const [query, setQuery] = useState('');
+  const [tab, setTab] = useState<SearchTab>('content');
+  const [filters, setFilters] = useState<SearchCategoryFilters>(emptyFilters);
+  const [results, setResults] = useState<SimpleMapInfo[]>([]);
+  const [currentPage, setCurrentPage] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
+  const [hasNextPage, setHasNextPage] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
+  const hasFilter = useMemo(
+    () =>
+      Boolean(
+        filters.quality ||
+          filters.difficulty ||
+          filters.playtime ||
+          filters.origin ||
+          filters.genres.length > 0,
+      ),
+    [filters],
+  );
+  const searchEnabled = hasFilter || query.trim().length > 0;
+
+  const requestPage = useCallback(
+    (page: number, signal?: AbortSignal): Promise<SearchPage<SimpleMapInfo>> => {
+      if (hasFilter) {
+        return searchByCategory(filters, page, signal);
+      }
+
+      return searchByName(
+        query,
+        tab === 'content' ? 'MAP_NAME' : 'CREATOR',
+        page,
+        signal,
+      );
+    },
+    [filters, hasFilter, query, tab],
+  );
+
+  useEffect(() => {
+    const generation = ++searchGeneration.current;
+    loadingMoreRef.current = false;
+    setResults([]);
+    setCurrentPage(0);
+    setTotalElements(0);
+    setHasNextPage(false);
+    setLoadingMore(false);
+    setErrorMessage(null);
+
+    if (!searchEnabled) {
+      setLoading(false);
+      return;
     }
-    return contents.filter(
-      item =>
-        (!filters.quality || item.quality === filters.quality) &&
-        (!filters.difficulty || item.difficulty === filters.difficulty) &&
-        (!filters.playTime || item.playTime === filters.playTime) &&
-        (!filters.origin || item.origin === filters.origin) &&
-        (!filters.genre ||
-          item.genres[filters.genre - 1] === '1' ||
-          item.genres[filters.genre - 1] === '2'),
-    );
-  }, [filters, hasFilter, query]);
-  const creators = useMemo(() => (query ? searchCreators(query) : []), [query]);
-  const update = (key: keyof Filters, value?: number) => {
+
+    const controller = new AbortController();
+    setLoading(true);
+    const delay = hasFilter ? 0 : 300;
+    const timer = setTimeout(() => {
+      requestPage(0, controller.signal)
+        .then(response => {
+          if (searchGeneration.current !== generation) {
+            return;
+          }
+          setResults(response.content);
+          setCurrentPage(response.number);
+          setTotalElements(response.totalElements);
+          setHasNextPage(!response.last);
+        })
+        .catch(error => {
+          if (searchGeneration.current !== generation) {
+            return;
+          }
+          setErrorMessage(
+            error instanceof Error
+              ? error.message
+              : '검색 결과를 불러오지 못했습니다.',
+          );
+        })
+        .finally(() => {
+          if (searchGeneration.current === generation) {
+            setLoading(false);
+          }
+        });
+    }, delay);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+      if (searchGeneration.current === generation) {
+        searchGeneration.current += 1;
+      }
+    };
+  }, [hasFilter, requestPage, searchEnabled]);
+
+  const loadNextPage = useCallback(() => {
+    if (
+      !searchEnabled ||
+      loading ||
+      !hasNextPage ||
+      loadingMoreRef.current
+    ) {
+      return;
+    }
+
+    const generation = searchGeneration.current;
+    const nextPage = currentPage + 1;
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+
+    requestPage(nextPage)
+      .then(response => {
+        if (searchGeneration.current !== generation) {
+          return;
+        }
+        setResults(previous => {
+          const byKey = new Map(
+            previous.map((map, index) => [getListMergeKey(map, index), map]),
+          );
+          response.content.forEach((map, index) =>
+            byKey.set(
+              getListMergeKey(map, previous.length + index),
+              map,
+            ),
+          );
+          return [...byKey.values()];
+        });
+        setCurrentPage(response.number);
+        setTotalElements(response.totalElements);
+        setHasNextPage(!response.last);
+      })
+      .catch(error => {
+        if (searchGeneration.current === generation) {
+          setErrorMessage(
+            error instanceof Error
+              ? error.message
+              : '다음 검색 결과를 불러오지 못했습니다.',
+          );
+        }
+      })
+      .finally(() => {
+        if (searchGeneration.current === generation) {
+          loadingMoreRef.current = false;
+          setLoadingMore(false);
+        }
+      });
+  }, [
+    currentPage,
+    hasNextPage,
+    loading,
+    requestPage,
+    searchEnabled,
+  ]);
+
+  const updateFilter = useCallback(
+    <K extends Exclude<keyof SearchCategoryFilters, 'genres'>>(
+      key: K,
+      value: SearchCategoryFilters[K],
+    ) => {
+      Keyboard.dismiss();
+      setTab('content');
+      setQuery('');
+      setFilters(previous => ({ ...previous, [key]: value }));
+    },
+    [],
+  );
+
+  const toggleGenre = useCallback((genre: SearchGenre) => {
     Keyboard.dismiss();
     setTab('content');
     setQuery('');
-    setFilters(previous => ({ ...previous, [key]: value }));
+    setFilters(previous => ({
+      ...previous,
+      genres: previous.genres.includes(genre)
+        ? previous.genres.filter(value => value !== genre)
+        : [...previous.genres, genre],
+    }));
+  }, []);
+
+  const open = (map: SimpleMapInfo) =>
+    navigation.navigate('Detail', { uuid: map.uuid });
+
+  const getListMergeKey = (map: SimpleMapInfo, index: number) => {
+    const title = map.title?.trim();
+    return map.uuid || (title ? `title:${title}` : `index:${index}`);
   };
-  const open = (content: Content) =>
-    navigation.navigate('Detail', { code: content.code });
+
+  const getMapKey = (map: SimpleMapInfo, index: number) => {
+    const id = getListMergeKey(map, index);
+    return `${id}-${index}`;
+  };
 
   return (
     <View style={styles.screen}>
       <FlatList
         ref={listRef}
         contentContainerStyle={styles.content}
-        data={tab === 'content' ? filtered : []}
-        keyExtractor={item => item.code}
+        data={results}
+        keyExtractor={(item, index) => getMapKey(item, index)}
         key={columns}
         numColumns={columns}
         columnWrapperStyle={styles.gridRow}
+        onEndReached={loadNextPage}
+        onEndReachedThreshold={0.4}
         onScroll={({ nativeEvent }) =>
           setShowScrollTop(nativeEvent.contentOffset.y > 500)
         }
         scrollEventThrottle={100}
         renderItem={({ item }) => (
-          <ContentCard content={item} onPress={open} width={cardWidth} />
+          <SimpleMapCard map={item} onPress={open} width={cardWidth} />
         )}
         ListHeaderComponent={
           <>
-          <View style={styles.searchBox}>
-            <LegacyIcon name="search" size={30} color={colors.background} />
-            <TextInput
-              value={query}
-              onChangeText={text => {
-                setQuery(text);
-                setFilters({});
-              }}
-              placeholder="제목으로 검색하기"
-              placeholderTextColor={colors.muted}
-              style={styles.input}
-              returnKeyType="search"
-            />
-            {query.length > 0 && (
-              <Pressable onPress={() => setQuery('')} style={styles.clear}>
-                <LegacyIcon name="close" size={25} color={colors.background} />
-              </Pressable>
-            )}
-          </View>
-          <View style={styles.filters}>
-            <ChipGroup
-              label="퀄리티"
-              options={[
-                'basic',
-                'standard',
-                'good',
-                'excellent',
-                'masterpiece',
-              ]}
-              value={filters.quality}
-              onChange={value => update('quality', value)}
-            />
-            <ChipGroup
-              label="난이도"
-              options={['쉬움', '보통', '어려움']}
-              value={filters.difficulty}
-              onChange={value => update('difficulty', value)}
-            />
-            <ChipGroup
-              label="플레이타임"
-              options={[
-                '5분 이하',
-                '10분',
-                '15분',
-                '20분',
-                '30분',
-                '40분',
-                '1시간',
-                '1시간 30분',
-                '2시간',
-                '3시간 이상',
-              ]}
-              value={filters.playTime}
-              onChange={value => update('playTime', value)}
-            />
-            <ChipGroup
-              label="원산지"
-              options={['한국', '해외']}
-              value={filters.origin}
-              onChange={value => update('origin', value)}
-            />
-            <ChipGroup
-              label="장르"
-              options={genreNames}
-              value={filters.genre}
-              onChange={value => update('genre', value)}
-            />
-            {(hasFilter || query) && (
-              <Text style={styles.resultCount}>
-                검색 결과 {filtered.length}개
-              </Text>
-            )}
-          </View>
-          {!hasFilter && (
-            <View style={styles.tabs}>
-              <Pressable
-                onPress={() => setTab('content')}
-                style={[styles.tab, tab === 'content' && styles.activeTab]}
-              >
-                <Text style={styles.tabText}>제목</Text>
-              </Pressable>
-              <Pressable
-                onPress={() => setTab('creator')}
-                style={[styles.tab, tab === 'creator' && styles.activeTab]}
-              >
-                <Text style={styles.tabText}>제작자</Text>
-              </Pressable>
-            </View>
-          )}
-          {tab === 'creator' && (
-            <View style={styles.creatorList}>
-              {creators.map(creator => (
-                <Pressable
-                  key={creator}
-                  style={styles.creator}
-                  onPress={() => navigation.navigate('MyList', { creator })}
-                >
-                  <View style={styles.avatar} />
-                  <Text style={styles.creatorText}>{creator}</Text>
+            <View style={styles.searchBox}>
+              <LegacyIcon name="search" size={30} color={colors.background} />
+              <TextInput
+                value={query}
+                onChangeText={text => {
+                  setQuery(text);
+                  setFilters(emptyFilters());
+                }}
+                placeholder="제목 또는 제작자로 검색하기"
+                placeholderTextColor={colors.muted}
+                style={styles.input}
+                returnKeyType="search"
+              />
+              {query.length > 0 && (
+                <Pressable onPress={() => setQuery('')} style={styles.clear}>
+                  <LegacyIcon
+                    name="close"
+                    size={25}
+                    color={colors.background}
+                  />
                 </Pressable>
-              ))}
+              )}
             </View>
-          )}
+            <View style={styles.filters}>
+              <ChipGroup
+                label="퀄리티"
+                options={qualityOptions}
+                value={filters.quality}
+                onChange={value => updateFilter('quality', value)}
+              />
+              <ChipGroup
+                label="난이도"
+                options={difficultyOptions}
+                value={filters.difficulty}
+                onChange={value => updateFilter('difficulty', value)}
+              />
+              <ChipGroup
+                label="플레이타임"
+                options={playtimeOptions}
+                value={filters.playtime}
+                onChange={value => updateFilter('playtime', value)}
+              />
+              <ChipGroup
+                label="원산지"
+                options={originOptions}
+                value={filters.origin}
+                onChange={value => updateFilter('origin', value)}
+              />
+              <GenreChipGroup
+                values={filters.genres}
+                onToggle={toggleGenre}
+              />
+              {searchEnabled && (
+                <Text style={styles.resultCount}>
+                  검색 결과 {totalElements}개
+                </Text>
+              )}
+            </View>
+            {!hasFilter && (
+              <View style={styles.tabs}>
+                <Pressable
+                  onPress={() => setTab('content')}
+                  style={[styles.tab, tab === 'content' && styles.activeTab]}
+                >
+                  <Text style={styles.tabText}>제목</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setTab('creator')}
+                  style={[styles.tab, tab === 'creator' && styles.activeTab]}
+                >
+                  <Text style={styles.tabText}>제작자</Text>
+                </Pressable>
+              </View>
+            )}
           </>
         }
         ListEmptyComponent={
-          tab === 'content' && (hasFilter || query) ? (
-            <Text style={styles.empty}>검색 결과가 없습니다.</Text>
+          searchEnabled && !loading ? (
+            <Text style={styles.empty}>
+              {errorMessage ?? '검색 결과가 없습니다.'}
+            </Text>
+          ) : null
+        }
+        ListFooterComponent={
+          loading || loadingMore ? (
+            <Text style={styles.loading}>검색 중...</Text>
           ) : null
         }
       />
@@ -242,7 +475,9 @@ export function SearchScreen() {
           accessibilityRole="button"
           accessibilityLabel="검색 화면 최상단으로 이동"
           style={styles.scrollTopButton}
-          onPress={() => listRef.current?.scrollToOffset({ offset: 0, animated: true })}
+          onPress={() =>
+            listRef.current?.scrollToOffset({ offset: 0, animated: true })
+          }
         >
           <LegacyIcon name="up" size={28} color={colors.background} />
         </Pressable>
@@ -320,19 +555,11 @@ const styles = StyleSheet.create({
   },
   gridRow: { justifyContent: 'space-between', paddingHorizontal: 20 },
   empty: { color: colors.muted, textAlign: 'center', marginTop: 50 },
-  creatorList: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    paddingHorizontal: 15,
+  loading: {
+    color: colors.muted,
+    textAlign: 'center',
+    paddingVertical: 24,
   },
-  creator: { alignItems: 'center', padding: 10 },
-  avatar: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: colors.surface,
-  },
-  creatorText: { color: colors.secondaryText, marginTop: 8 },
   scrollTopButton: {
     position: 'absolute',
     right: 20,
