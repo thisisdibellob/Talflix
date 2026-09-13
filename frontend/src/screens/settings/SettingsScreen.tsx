@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   Alert,
   Image,
-  NativeModules,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import DeviceInfo from 'react-native-device-info';
 import { useAppState } from '../../app/AppState';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { colors } from '../../constants/theme';
@@ -21,11 +21,7 @@ import { openPrivacyPolicy } from '../../services/privacyPolicyService';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
 
-type TalflixAppInfoModule = {
-  versionName: string;
-};
-
-const { versionName } = NativeModules.TalflixAppInfo as TalflixAppInfoModule;
+const versionName = DeviceInfo.getVersion();
 
 function Accordion({
   title,
