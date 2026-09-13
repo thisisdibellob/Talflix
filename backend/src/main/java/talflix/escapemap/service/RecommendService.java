@@ -16,6 +16,7 @@ import java.util.List;
 public class RecommendService {
 
     private final EscapeMapRepository escapeMapRepository;
+    private final SimpleMapInfoMapper simpleMapInfoMapper;
 
     private static final int RECOMMEND_COUNT = 6;
 
@@ -40,7 +41,7 @@ public class RecommendService {
 
         return shuffled.stream()
                 .limit(RECOMMEND_COUNT)
-                .map(SimpleMapInfo::from)
+                .map(simpleMapInfoMapper::from)
                 .toList();
     }
 }

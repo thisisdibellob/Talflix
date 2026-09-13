@@ -2,14 +2,18 @@ package talflix.escapemap.dto;
 
 import talflix.escapemap.domain.EscapeMap;
 
+import java.util.UUID;
+
 public record SimpleMapInfo(
-    String code,
-    String title
+    UUID uuid,
+    String title,
+    String thumbnailUrl
 ) {
-    public static SimpleMapInfo from(EscapeMap escapeMap) {
+    public static SimpleMapInfo from(EscapeMap escapeMap, String thumbnailUrl) {
         return new SimpleMapInfo(
-                escapeMap.getCode(),
-                escapeMap.getTitle()
+                escapeMap.getUuid(),
+                escapeMap.getTitle(),
+                thumbnailUrl
         );
     }
 }

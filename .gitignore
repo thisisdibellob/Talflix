@@ -28,3 +28,6 @@ strategy.md
 
 # 절대 공개하면 안 되는 정보
 /backend/aws-local.properties
+
+# 로컬 CSV 맵 데이터 (배포는 EC2에 직접 업로드)
+/map-list/
