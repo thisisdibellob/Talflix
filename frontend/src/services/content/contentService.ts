@@ -6,6 +6,9 @@ type MapDownloadResponse = {
     fileName: string;
     downloadUrl: string;
     expiresAt: string;
+    dailyLimit: number;
+    remainingDownloads: number;
+    resetAt: string;
 };
 
 type Quality = 'BASIC' | 'STANDARD' | 'GOOD' | 'EXCELLENT' | 'MASTERPIECE';
@@ -36,13 +39,24 @@ type Genre =
     | 'MULTI'
     | 'OPENWORLD';
 
-type SimpleMapInfo = {
-    code: string;
+export type SimpleMapInfo = {
+    uuid: string;
     title: string;
+    thumbnailUrl: string;
+};
+
+export type MemberMapInfo = {
+    likeMaps: SimpleMapInfo[];
+    zzimMaps: SimpleMapInfo[];
+};
+
+export type MapReactionResponse = {
+    active: boolean;
+    count: number;
 };
 
 type MapDetailResponse = {
-    code: string;
+    uuid: string;
     quality: Quality;
     difficulty: Difficulty;
     playtime: Playtime;
@@ -53,6 +67,8 @@ type MapDetailResponse = {
     language: Language;
     genres: Genre[];
     sourceUrl: string | null;
+    isLike: boolean;
+    isFavorite: boolean;
     likeCount: number;
     favoriteCount: number;
     downloadCount: number;
@@ -62,8 +78,11 @@ type MapDetailResponse = {
 
 export type EscapeMapDetail = {
     content: Content;
+    uuid: string;
     imageUrls: string[];
     recommendMaps: SimpleMapInfo[];
+    isLike: boolean;
+    isFavorite: boolean;
     likeCount: number;
     favoriteCount: number;
     downloadCount: number;
@@ -113,7 +132,6 @@ function toContent(data: MapDetailResponse): Content {
     const selectedGenres = new Set(data.genres);
 
     return {
-        code: data.code,
         quality: enumIndex(qualities, data.quality),
         difficulty: enumIndex(difficulties, data.difficulty),
         playTime: enumIndex(playtimes, data.playtime),
@@ -130,27 +148,74 @@ function toContent(data: MapDetailResponse): Content {
     };
 }
 
-export async function getEscapeMapDetail(code: string): Promise<EscapeMapDetail> {
+async function requestEscapeMapDetail(path: string): Promise<EscapeMapDetail> {
     const data = await apiRequest<MapDetailResponse>(
-        `/api/escape-map/${encodeURIComponent(code)}`,
+        path,
         {},
         { authenticated: true },
     );
 
     return {
         content: toContent(data),
+        uuid: data.uuid,
         imageUrls: Array.isArray(data.imageUrls) ? data.imageUrls : [],
         recommendMaps: data.recommendMaps,
+        isLike: data.isLike,
+        isFavorite: data.isFavorite,
         likeCount: data.likeCount,
         favoriteCount: data.favoriteCount,
         downloadCount: data.downloadCount,
     };
 }
 
-export async function downloadEscapeMap(code: string): Promise<void> {
-    const data = await apiRequest<MapDownloadResponse>(
-        `/api/escape-map/${encodeURIComponent(code)}/download`,
+export function getEscapeMapDetail(uuid: string): Promise<EscapeMapDetail> {
+    return requestEscapeMapDetail(
+        `/api/escape-map/${encodeURIComponent(uuid)}`,
+    );
+}
+
+export function getCreatorMaps(creator: string): Promise<SimpleMapInfo[]> {
+    return apiRequest<SimpleMapInfo[]>(
+        `/api/escape-map/creator/${encodeURIComponent(creator)}`,
         {},
+        { authenticated: true },
+    );
+}
+
+export function getMemberMaps(): Promise<MemberMapInfo> {
+    return apiRequest<MemberMapInfo>(
+        '/api/escape-map/my',
+        {},
+        { authenticated: true },
+    );
+}
+
+export function setLike(
+    mapUuid: string,
+    active: boolean,
+): Promise<MapReactionResponse> {
+    return apiRequest<MapReactionResponse>(
+        `/api/escape-map/${encodeURIComponent(mapUuid)}/like`,
+        { method: active ? 'PUT' : 'DELETE' },
+        { authenticated: true },
+    );
+}
+
+export function setZzim(
+    mapUuid: string,
+    active: boolean,
+): Promise<MapReactionResponse> {
+    return apiRequest<MapReactionResponse>(
+        `/api/escape-map/${encodeURIComponent(mapUuid)}/zzim`,
+        { method: active ? 'PUT' : 'DELETE' },
+        { authenticated: true },
+    );
+}
+
+export async function downloadEscapeMap(uuid: string): Promise<void> {
+    const data = await apiRequest<MapDownloadResponse>(
+        `/api/escape-map/${encodeURIComponent(uuid)}/download`,
+        { method: 'POST' },
         { authenticated: true },
     );
 

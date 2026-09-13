@@ -5,7 +5,8 @@ set -e
 cd "${0:A:h}"
 
 export SPRING_PROFILES_ACTIVE='aws'
-#export SPRING_PROFILES_ACTIVE='aws,seed' #을 터미널에 입력하고 실행하면 데이터 바뀐거 적용됨
+export ESCAPE_MAP_AUTO_SYNC='true'
+export ESCAPE_MAP_DATA_DIRECTORY='/opt/talflix/data'
 export AWS_PROFILE='talflix-dev'
 export AWS_REGION='ap-northeast-2'
 

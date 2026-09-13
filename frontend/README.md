@@ -31,9 +31,9 @@ npm run lint
 npm test -- --runInBand
 ```
 
-## 기존 데이터 및 이미지 다시 가져오기
+## 로컬 UI 이미지 인덱스 다시 만들기
 
-기존 `Data.kt`, Android Drawable 또는 Lottie 파일이 변경되면 아래 명령을 실행합니다.
+`assets/images`의 UI 이미지가 변경되면 아래 명령을 실행합니다.
 
 ```bash
 npm run migrate:assets
@@ -41,7 +41,6 @@ npm run migrate:assets
 
 이 명령은 다음 파일을 다시 생성합니다.
 
-- `src/data/contents.generated.ts`
 - `src/data/images.generated.ts`
 
 ## Firebase 제외 정책
@@ -51,5 +50,5 @@ npm run migrate:assets
 ## 딥링크
 
 ```text
-talflix://post?id=talchulmapContent001029
+talflix://post?uuid=550e8400-e29b-41d4-a716-446655440000
 ```

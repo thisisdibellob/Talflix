@@ -4,12 +4,14 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import jakarta.persistence.Id;
+import talflix.common.text.SearchTextNormalizer;
 import talflix.escapemap.domain.type.*;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 @Entity
 @Getter
@@ -19,6 +21,9 @@ public class EscapeMap {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Column(nullable = false, unique = true, updatable = false)
+    private UUID uuid;
 
     @Column(nullable = false, unique = true, length = 6)
     private String code;
@@ -38,6 +43,9 @@ public class EscapeMap {
     @Column(nullable = false)
     private String title;
 
+    @Column(name = "normalized_title", nullable = false)
+    private String normalizedTitle;
+
     private LocalDate releaseDate;
 
     @Column(nullable = false)
@@ -45,6 +53,9 @@ public class EscapeMap {
 
     @Column(nullable = false)
     private String creator;
+
+    @Column(name = "normalized_creator", nullable = false)
+    private String normalizedCreator;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -60,7 +71,7 @@ public class EscapeMap {
     @Column(name = "genre", nullable = false)
     private List<Genre> genres;
 
-    @Column(length = 1000)
+    @Column(columnDefinition = "text")
     private String sourceUrl;
 
     @Enumerated(EnumType.STRING)
@@ -103,13 +114,16 @@ public class EscapeMap {
         EscapeMap escapeMap = new EscapeMap();
 
         escapeMap.code = Objects.requireNonNull(code);
+        escapeMap.uuid = UUID.randomUUID();
         escapeMap.quality = Objects.requireNonNull(quality);
         escapeMap.difficulty = Objects.requireNonNull(difficulty);
         escapeMap.playtime = Objects.requireNonNull(playtime);
         escapeMap.title = Objects.requireNonNull(title);
+        escapeMap.normalizedTitle = SearchTextNormalizer.normalize(title);
         escapeMap.releaseDate = releaseDate;
         escapeMap.players = Objects.requireNonNull(players);
         escapeMap.creator = Objects.requireNonNull(creator);
+        escapeMap.normalizedCreator = SearchTextNormalizer.normalize(creator);
         escapeMap.language = Objects.requireNonNull(language);
         escapeMap.genres = new ArrayList<>(Objects.requireNonNull(genres));
         escapeMap.licence = Objects.requireNonNull(licence);
@@ -167,9 +181,11 @@ public class EscapeMap {
         this.difficulty = newDifficulty;
         this.playtime = newPlaytime;
         this.title = newTitle;
+        this.normalizedTitle = SearchTextNormalizer.normalize(newTitle);
         this.releaseDate = releaseDate;
         this.players = newPlayers;
         this.creator = newCreator;
+        this.normalizedCreator = SearchTextNormalizer.normalize(newCreator);
         this.language = newLanguage;
         this.licence = newLicence;
         this.source = newSource;
@@ -180,11 +196,42 @@ public class EscapeMap {
         return true;
     }
 
+    @PrePersist
+    @PreUpdate
+    private void normalizeSearchText() {
+        normalizedTitle = SearchTextNormalizer.normalize(title);
+        normalizedCreator = SearchTextNormalizer.normalize(creator);
+    }
+
+    public void increaseLikeCount() {
+        this.likeCount++;
+    }
+
+    public void decreaseLikeCount() {
+        if (this.likeCount > 0) {
+            this.likeCount--;
+        }
+    }
+
+    public void increaseFavoriteCount() {
+        this.favoriteCount++;
+    }
+
+    public void decreaseFavoriteCount() {
+        if (this.favoriteCount > 0) {
+            this.favoriteCount--;
+        }
+    }
+
+    public void increaseDownloadCount() {
+        this.downloadCount++;
+    }
+
 }
 
 /*
 앱
- → GET /api/escape-maps/001001/download
+ → POST /api/escape-map/{mapUuid}/download
  → 백엔드가 DB에서 mapFileKey 조회
  → S3의 임시 다운로드 URL 생성
  → 앱에 URL 반환
