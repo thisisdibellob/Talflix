@@ -36,7 +36,8 @@ class EscapeValidServiceTest {
                 "점프, 모험, 플랫포머",
                 "BLANK",
                 "URL 형식이 아니어도 비어 있지 않으면 허용",
-                ""
+                "",
+                "FALSE"
         );
 
         EscapeMapValidationResult result = validService.validate(row);
@@ -59,7 +60,62 @@ class EscapeValidServiceTest {
     }
 
     @Test
-    void reportsAllInvalidFieldsAndRejectsBlankSourceUrl() {
+    void acceptsShortDateWithTrailingDot() {
+        EscapeMapCsvRow row = new EscapeMapCsvRow(
+                "maps.csv",
+                2,
+                "001001",
+                "basic",
+                "쉬움",
+                "15m",
+                "운명의 모험",
+                "26.02.22.",
+                "0",
+                "제작자",
+                "한국어",
+                "점프",
+                "BLANK",
+                "https://example.com",
+                "",
+                "FALSE"
+        );
+
+        EscapeMapValidationResult result = validService.validate(row);
+
+        assertThat(result.isValid()).isTrue();
+        assertThat(result.seed().releaseDate()).isEqualTo(LocalDate.of(2026, 2, 22));
+    }
+
+    @Test
+    void excludesUnavailableRowWithoutRunningOtherValidation() {
+        EscapeMapCsvRow row = new EscapeMapCsvRow(
+                "maps.csv",
+                2,
+                "001001",
+                "unknown-quality",
+                "매우 어려움",
+                "25m",
+                "",
+                "2026/01/01",
+                "-1",
+                "creator",
+                "존재하지않는언어",
+                "알 수 없는 장르",
+                "unknown-licence",
+                " ",
+                "",
+                "TRUE"
+        );
+
+        EscapeMapValidationResult result = validService.validate(row);
+
+        assertThat(result.isValid()).isFalse();
+        assertThat(result.seed()).isNull();
+        assertThat(result.errors()).containsExactly("이용불가로 제외됨");
+    }
+
+    @Test
+    void reportsAllInvalidFieldsButAllowsBlankSourceUrl() {
         EscapeMapCsvRow row = new EscapeMapCsvRow(
                 "invalid.csv",
                 3,
@@ -75,7 +131,8 @@ class EscapeValidServiceTest {
                 "알 수 없는 장르",
                 "unknown-licence",
                 " ",
-                ""
+                "",
+                "FALSE"
         );
 
         EscapeMapValidationResult result = validService.validate(row);
@@ -88,11 +145,11 @@ class EscapeValidServiceTest {
                 "difficulty에 지원하지 않는 값이 있음: '매우 어려움'",
                 "playtime에 지원하지 않는 값이 있음: '25m'",
                 "title 값이 비어 있음",
-                "releaseDate 형식 오류(yyyy-MM-dd, yyyy.MM.dd, yy.MM.dd 지원): '2026/01/01'",
+                "releaseDate 형식 오류(yyyy-MM-dd, yyyy.MM.dd, yy.MM.dd, yy.MM.dd. 지원): '2026/01/01'",
                 "players는 0 이상이어야 함: '-1'",
                 "genres에 지원하지 않는 값이 있음: '알 수 없는 장르'",
-                "licence에 지원하지 않는 값이 있음: 'unknown-licence'",
-                "sourceUrl 값이 비어 있음"
+                "licence에 지원하지 않는 값이 있음: 'unknown-licence'"
         );
+        assertThat(result.errors()).doesNotContain("sourceUrl 값이 비어 있음");
     }
 }

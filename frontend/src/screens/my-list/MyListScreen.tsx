@@ -93,7 +93,9 @@ export function MyListScreen({ navigation, route }: Props) {
         <FlatList
           key={`${creator ? 'creator' : kind}-${columns}`}
           data={creator ? items : [...items].reverse()}
-          keyExtractor={item => item.uuid}
+          keyExtractor={(item, index) =>
+            item.uuid ? `${item.uuid}-${index}` : `${item.title}-${index}`
+          }
           numColumns={columns}
           columnWrapperStyle={styles.row}
           contentContainerStyle={styles.list}

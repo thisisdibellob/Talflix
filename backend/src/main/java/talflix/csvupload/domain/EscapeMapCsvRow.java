@@ -15,7 +15,8 @@ public record EscapeMapCsvRow(
         String genres,
         String licence,
         String sourceUrl,
-        String source
+        String source,
+        String unavailable
 ) {
     public String displayCode() {
         return code == null || code.isBlank() ? "<빈 코드>" : code.trim();

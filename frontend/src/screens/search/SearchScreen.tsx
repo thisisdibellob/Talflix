@@ -284,9 +284,16 @@ export function SearchScreen() {
           return;
         }
         setResults(previous => {
-          const byUuid = new Map(previous.map(map => [map.uuid, map]));
-          response.content.forEach(map => byUuid.set(map.uuid, map));
-          return [...byUuid.values()];
+          const byKey = new Map(
+            previous.map((map, index) => [getListMergeKey(map, index), map]),
+          );
+          response.content.forEach((map, index) =>
+            byKey.set(
+              getListMergeKey(map, previous.length + index),
+              map,
+            ),
+          );
+          return [...byKey.values()];
         });
         setCurrentPage(response.number);
         setTotalElements(response.totalElements);
@@ -343,13 +350,23 @@ export function SearchScreen() {
   const open = (map: SimpleMapInfo) =>
     navigation.navigate('Detail', { uuid: map.uuid });
 
+  const getListMergeKey = (map: SimpleMapInfo, index: number) => {
+    const title = map.title?.trim();
+    return map.uuid || (title ? `title:${title}` : `index:${index}`);
+  };
+
+  const getMapKey = (map: SimpleMapInfo, index: number) => {
+    const id = getListMergeKey(map, index);
+    return `${id}-${index}`;
+  };
+
   return (
     <View style={styles.screen}>
       <FlatList
         ref={listRef}
         contentContainerStyle={styles.content}
         data={results}
-        keyExtractor={item => item.uuid}
+        keyExtractor={(item, index) => getMapKey(item, index)}
         key={columns}
         numColumns={columns}
         columnWrapperStyle={styles.gridRow}

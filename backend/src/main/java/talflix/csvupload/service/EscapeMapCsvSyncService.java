@@ -46,8 +46,11 @@ public class EscapeMapCsvSyncService {
             Map.entry("genres", List.of("genres", "장르")),
             Map.entry("licence", List.of("licence", "license", "라이선스", "라이센스")),
             Map.entry("sourceUrl", List.of("sourceUrl", "출처")),
-            Map.entry("source", List.of("source", "출처구분"))
+            Map.entry("source", List.of("source", "출처구분")),
+            Map.entry("unavailable", List.of("unavailable", "이용불가"))
     );
+
+    private static final String FORMAT_TEMPLATE_FILE_NAME = "포맷-맵 데이터.csv";
 
     private final EscapeMapRepository repository;
     private final EscapeValidService validService;
@@ -76,11 +79,16 @@ public class EscapeMapCsvSyncService {
         }
 
         List<EscapeMapSeed> validSeeds = new ArrayList<>();
+        Set<String> unavailableCodes = new LinkedHashSet<>();
         int invalidCount = 0;
 
         // csv 파일의 모든 데이터 행 검증
         for (EscapeMapCsvRow row : rows) {
             EscapeMapValidationResult result = validService.validate(row);
+
+            if (result.isUnavailable() && result.unavailableCode() != null) {
+                unavailableCodes.add(result.unavailableCode());
+            }
 
             if (!result.isValid()) {
                 invalidCount++;
@@ -99,6 +107,9 @@ public class EscapeMapCsvSyncService {
         // 중복 코드 검증
         int duplicateCount = removeDuplicateCodes(validSeeds);
         invalidCount += duplicateCount;
+
+        // 이용불가로 전환된 맵을 DB에서 제거
+        int deletedCount = deleteUnavailableMaps(unavailableCodes);
 
         if (validSeeds.isEmpty()) {
             throw new IllegalStateException(
@@ -139,12 +150,13 @@ public class EscapeMapCsvSyncService {
         repository.flush();
 
         log.info(
-                "탈출맵 CSV 동기화 완료. directory={}, files={}, inserted={}, updated={}, unchanged={}, invalid={}, total={}",
+                "탈출맵 CSV 동기화 완료. directory={}, files={}, inserted={}, updated={}, unchanged={}, deleted={}, invalid={}, total={}",
                 normalizedDirectory,
                 csvFiles.size(),
                 newEscapeMaps.size(),
                 updatedCount,
                 unchangedCount,
+                deletedCount,
                 invalidCount,
                 rows.size()
         );
@@ -161,6 +173,7 @@ public class EscapeMapCsvSyncService {
             return paths
                     .filter(Files::isRegularFile)
                     .filter(this::isCsvFile)
+                    .filter(path -> !path.getFileName().toString().equals(FORMAT_TEMPLATE_FILE_NAME))
                     .sorted()
                     .toList();
         }
@@ -212,7 +225,8 @@ public class EscapeMapCsvSyncService {
                 requiredHeader(path, headerMap, "genres"),
                 requiredHeader(path, headerMap, "licence"),
                 requiredHeader(path, headerMap, "sourceUrl"),
-                optionalHeader(headerMap, "source")
+                optionalHeader(headerMap, "source"),
+                optionalHeader(headerMap, "unavailable")
         );
     }
 
@@ -251,7 +265,8 @@ public class EscapeMapCsvSyncService {
                 record.get(headers.genres()),
                 record.get(headers.licence()),
                 record.get(headers.sourceUrl()),
-                headers.source() == null ? null : record.get(headers.source())
+                headers.source() == null ? null : record.get(headers.source()),
+                headers.unavailable() == null ? null : record.get(headers.unavailable())
         );
     }
 
@@ -285,6 +300,26 @@ public class EscapeMapCsvSyncService {
         return duplicateCount;
     }
 
+    private int deleteUnavailableMaps(Set<String> unavailableCodes) {
+        if (unavailableCodes.isEmpty()) {
+            return 0;
+        }
+
+        List<EscapeMap> toDelete = repository.findAllByCodeIn(unavailableCodes);
+
+        if (toDelete.isEmpty()) {
+            return 0;
+        }
+
+        repository.deleteAll(toDelete);
+
+        for (EscapeMap escapeMap : toDelete) {
+            log.warn("{} : 이용불가로 전환되어 DB에서 삭제됨", escapeMap.getCode());
+        }
+
+        return toDelete.size();
+    }
+
     private void skipUtf8Bom(BufferedReader reader) throws Exception {
         reader.mark(1);
         int firstCharacter = reader.read();
@@ -307,7 +342,8 @@ public class EscapeMapCsvSyncService {
             String genres,
             String licence,
             String sourceUrl,
-            String source
+            String source,
+            String unavailable
     ) {
     }
 }

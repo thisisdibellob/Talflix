@@ -87,5 +87,8 @@ ALTER TABLE escape_map
 ALTER TABLE escape_map
     ALTER COLUMN normalized_creator SET NOT NULL;
 
+ALTER TABLE escape_map
+    ALTER COLUMN source_url TYPE TEXT;
+
 ALTER TABLE member
     ADD COLUMN download_count_date DATE;

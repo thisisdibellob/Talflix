@@ -40,6 +40,9 @@ export function HomeScreen({ navigation }: Props) {
   const [categories, setCategories] = useState<HomeCategory[]>([]);
   const [homeLoading, setHomeLoading] = useState(true);
   const [homeFailed, setHomeFailed] = useState(false);
+  const [heroImageLoadError, setHeroImageLoadError] = useState<
+    Record<string, true>
+  >({});
   const heroes =
     categories.find(category => category.category === HOME_BANNER_CATEGORY)
       ?.maps ?? [];
@@ -96,7 +99,7 @@ export function HomeScreen({ navigation }: Props) {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
       data={contentCategories}
-      keyExtractor={item => item.category}
+      keyExtractor={(item, index) => `${item.category}-${index}`}
       initialNumToRender={1}
       maxToRenderPerBatch={1}
       windowSize={3}
@@ -116,16 +119,26 @@ export function HomeScreen({ navigation }: Props) {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.heroRow}
           >
-            {heroes.map(map => (
+            {heroes.map((map, index) => (
               <Pressable
-                key={map.uuid}
+                key={map.uuid || `hero-map-${index}`}
                 style={[styles.hero, { width: width - 40 }]}
                 onPress={() => openMap(map)}
               >
-                <Image
-                  source={{ uri: map.thumbnailUrl }}
-                  style={styles.heroImage}
-                />
+                <View style={styles.heroSlot} />
+                {!heroImageLoadError[map.uuid] && map.thumbnailUrl ? (
+                  <Image
+                    source={{ uri: map.thumbnailUrl }}
+                    style={styles.heroImage}
+                    resizeMode="cover"
+                    onError={() =>
+                      setHeroImageLoadError(previous => ({
+                        ...previous,
+                        [map.uuid]: true,
+                      }))
+                    }
+                  />
+                ) : null}
               </Pressable>
             ))}
           </ScrollView>
@@ -191,8 +204,20 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     overflow: 'hidden',
     backgroundColor: colors.surface,
+    position: 'relative',
   },
-  heroImage: { width: '100%', height: '100%' },
+  heroSlot: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroImage: {
+    ...StyleSheet.absoluteFillObject,
+    width: '100%',
+    height: '100%',
+    borderRadius: 10,
+  },
   section: { marginBottom: 5 },
   heading: {
     color: colors.text,

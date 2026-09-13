@@ -41,6 +41,11 @@ public class EscapeValidService {
             "스페인어", Language.SPAIN
     );
 
+    private static final Map<String, Quality> QUALITY_ALIASES = Map.of(
+            "MASTER", Quality.MASTERPIECE,
+            "MASTERPIECE", Quality.MASTERPIECE
+    );
+
     private static final Map<String, Playtime> PLAYTIME_ALIASES = Map.ofEntries(
             Map.entry("5M", Playtime.TIME_5M),
             Map.entry("10M", Playtime.TIME_10M),
@@ -62,10 +67,12 @@ public class EscapeValidService {
             Map.entry("퍼즐", Genre.PUZZLE),
             Map.entry("액션", Genre.ACTION),
             Map.entry("모험", Genre.ADVENTURE),
+            Map.entry("어드벤쳐", Genre.ADVENTURE),
             Map.entry("드로퍼", Genre.DROPPER),
             Map.entry("생존", Genre.SURVIVAL),
             Map.entry("공포", Genre.HORROR),
             Map.entry("멀티", Genre.MULTI),
+            Map.entry("협동", Genre.MULTI),
             Map.entry("오픈월드", Genre.OPENWORLD)
     );
 
@@ -83,10 +90,14 @@ public class EscapeValidService {
     );
 
     public EscapeMapValidationResult validate(EscapeMapCsvRow row) {
+        if (isUnavailable(row.unavailable())) {
+            return EscapeMapValidationResult.unavailable(trimToNull(row.code()));
+        }
+
         List<String> errors = new ArrayList<>();
 
         String code = validateCode(row.code(), errors);
-        Quality quality = parseRequiredEnum("quality", row.quality(), Quality.class, Map.of(), errors);
+        Quality quality = parseRequiredEnum("quality", row.quality(), Quality.class, QUALITY_ALIASES, errors);
         Difficulty difficulty = parseRequiredEnum(
                 "difficulty",
                 row.difficulty(),
@@ -113,8 +124,8 @@ public class EscapeValidService {
                 errors
         );
         List<Genre> genres = parseGenres(row.genres(), errors);
-        Licence licence = parseRequiredEnum("licence", row.licence(), Licence.class, Map.of(), errors);
-        String sourceUrl = requiredText("sourceUrl", row.sourceUrl(), errors);
+        Licence licence = parseLicence(row.licence(), errors);
+        String sourceUrl = trimToNull(row.sourceUrl());
         Source source = parseOptionalEnum("source", row.source(), Source.class, Map.of(), errors);
 
         if (!errors.isEmpty()) {
@@ -138,6 +149,11 @@ public class EscapeValidService {
                 sourceUrl,
                 source
         ));
+    }
+
+    private boolean isUnavailable(String value) {
+        String normalized = trimToNull(value);
+        return normalized != null && Boolean.parseBoolean(normalized);
     }
 
     private String validateCode(String value, List<String> errors) {
@@ -201,15 +217,19 @@ public class EscapeValidService {
             return null;
         }
 
+        String candidate = normalized.endsWith(".")
+                ? normalized.substring(0, normalized.length() - 1)
+                : normalized;
+
         for (DateTimeFormatter formatter : DATE_FORMATTERS) {
             try {
-                return LocalDate.parse(normalized, formatter);
+                return LocalDate.parse(candidate, formatter);
             } catch (DateTimeParseException ignored) {
                 // 다음 지원 형식으로 다시 시도한다.
             }
         }
 
-        errors.add("releaseDate 형식 오류(yyyy-MM-dd, yyyy.MM.dd, yy.MM.dd 지원): '"
+        errors.add("releaseDate 형식 오류(yyyy-MM-dd, yyyy.MM.dd, yy.MM.dd, yy.MM.dd. 지원): '"
                 + normalized + "'");
         return null;
     }
@@ -246,6 +266,22 @@ public class EscapeValidService {
         }
 
         return List.copyOf(genres);
+    }
+
+    private Licence parseLicence(String value, List<String> errors) {
+        String normalized = trimToNull(value);
+
+        if (normalized == null) {
+            return Licence.RIGHT_RESERVED;
+        }
+
+        Licence parsed = parseEnumValue(normalized, Licence.class, Map.of());
+
+        if (parsed == null) {
+            errors.add("licence에 지원하지 않는 값이 있음: '" + normalized + "'");
+        }
+
+        return parsed;
     }
 
     private <E extends Enum<E>> E parseRequiredEnum(

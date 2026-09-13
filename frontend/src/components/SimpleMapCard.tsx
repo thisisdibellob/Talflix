@@ -21,16 +21,17 @@ export function SimpleMapCard({ map, onPress, width }: Props) {
       style={[styles.container, width ? { width } : undefined]}
       onPress={() => onPress(map)}
     >
-      {map.thumbnailUrl && !thumbnailFailed ? (
-        <Image
-          source={{ uri: map.thumbnailUrl }}
-          style={styles.thumbnail}
-          resizeMode="cover"
-          onError={() => setThumbnailFailed(true)}
-        />
-      ) : (
+      <View style={styles.thumbnailWrap}>
         <View style={styles.placeholder} />
-      )}
+        {!thumbnailFailed && map.thumbnailUrl ? (
+          <Image
+            source={{ uri: map.thumbnailUrl }}
+            style={styles.thumbnailImage}
+            resizeMode="cover"
+            onError={() => setThumbnailFailed(true)}
+          />
+        ) : null}
+      </View>
       <Text style={styles.title} numberOfLines={1}>
         {map.title}
       </Text>
@@ -40,16 +41,24 @@ export function SimpleMapCard({ map, onPress, width }: Props) {
 
 const styles = StyleSheet.create({
   container: { width: 172, marginRight: 10, marginBottom: 12 },
-  thumbnail: {
+  thumbnailWrap: {
     width: '100%',
     aspectRatio: 16 / 9,
     borderRadius: 10,
+    overflow: 'hidden',
+    backgroundColor: colors.surface,
+    position: 'relative',
   },
   placeholder: {
-    width: '100%',
-    aspectRatio: 16 / 9,
-    borderRadius: 10,
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: colors.surface,
+  },
+  thumbnailImage: {
+    ...StyleSheet.absoluteFillObject,
+    width: '100%',
+    height: '100%',
   },
   title: {
     color: colors.secondaryText,

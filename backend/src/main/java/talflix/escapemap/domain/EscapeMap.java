@@ -71,7 +71,7 @@ public class EscapeMap {
     @Column(name = "genre", nullable = false)
     private List<Genre> genres;
 
-    @Column(length = 1000)
+    @Column(columnDefinition = "text")
     private String sourceUrl;
 
     @Enumerated(EnumType.STRING)

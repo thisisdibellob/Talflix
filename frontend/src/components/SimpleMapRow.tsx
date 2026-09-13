@@ -18,7 +18,9 @@ export function SimpleMapRow({ maps, onPress, cardWidth }: Props) {
     <FlatList
       horizontal
       data={maps}
-      keyExtractor={item => item.uuid}
+      keyExtractor={(item, index) =>
+        item.uuid ? `${item.uuid}-${index}` : `map-${item.title}-${index}`
+      }
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.row}
       initialNumToRender={3}

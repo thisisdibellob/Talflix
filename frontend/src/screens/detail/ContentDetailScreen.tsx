@@ -4,7 +4,6 @@ import {
   Alert,
   FlatList,
   Image,
-  Linking,
   Pressable,
   ScrollView,
   Share,
@@ -46,11 +45,13 @@ function Action({
 }) {
   return (
     <Pressable style={styles.action} onPress={onPress}>
-      <LegacyIcon
-        name={icon}
-        size={icon === 'plus' || icon === 'check' ? 33 : 28}
-        color={color}
-      />
+      <View style={styles.actionIcon}>
+        <LegacyIcon
+          name={icon}
+          size={icon === 'plus' || icon === 'check' ? 33 : 28}
+          color={color}
+        />
+      </View>
       <Text style={styles.actionText}>{label}</Text>
     </Pressable>
   );
@@ -79,19 +80,21 @@ function DetailRow({
   label,
   value,
   onPress,
+  expanded = false,
 }: {
   label: string;
   value: string;
   onPress?: () => void;
+  expanded?: boolean;
 }) {
   const content = (
-    <Text style={styles.detailValue} numberOfLines={onPress ? 1 : undefined}>
+    <Text style={styles.detailValue} numberOfLines={onPress && !expanded ? 1 : undefined}>
       {value}
     </Text>
   );
   return (
-    <View style={styles.detailRow}>
-      <Text style={styles.detailLabel}>{label} </Text>
+    <View style={[styles.detailRow, expanded && styles.detailRowExpanded]}>
+      <Text style={styles.detailLabel}>{label} : </Text>
       {onPress ? (
         <Pressable style={styles.detailLink} onPress={onPress}>
           {content}
@@ -119,8 +122,11 @@ export function ContentDetailScreen({ navigation, route }: Props) {
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [imagesLoading, setImagesLoading] = useState(true);
   const [imagesFailed, setImagesFailed] = useState(false);
+  const [imageLoadErrors, setImageLoadErrors] = useState<Record<number, true>>({});
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [likeCount, setLikeCount] = useState(0);
+  const [isSourceExpanded, setIsSourceExpanded] = useState(false);
   const content = detail?.content;
   const recommendations = detail?.recommendMaps ?? [];
 
@@ -131,14 +137,17 @@ export function ContentDetailScreen({ navigation, route }: Props) {
     setDetailLoading(true);
     setDetailFailed(false);
     setImageUrls([]);
+    setImageLoadErrors({});
     setActiveImageIndex(0);
     setImagesLoading(true);
     setImagesFailed(false);
+    setIsSourceExpanded(false);
 
     getEscapeMapDetail(uuid)
       .then(response => {
         if (!cancelled) {
           setDetail(response);
+          setLikeCount(response.likeCount);
           syncMapReactionState(
             {
               uuid: response.uuid,
@@ -193,6 +202,12 @@ export function ContentDetailScreen({ navigation, route }: Props) {
   };
   const favorite = favorites.some(item => item.uuid === detail.uuid);
   const liked = likes.some(item => item.uuid === detail.uuid);
+  const toggleLike = () => {
+    const nextLiked = !liked;
+    setLike(mapInfo, nextLiked);
+    setLikeCount(previous => Math.max(0, previous + (nextLiked ? 1 : -1)));
+  };
+
   const download = async () => {
     if (isDownloading) {
       return;
@@ -203,10 +218,10 @@ export function ContentDetailScreen({ navigation, route }: Props) {
       await downloadEscapeMap(detail.uuid);
     } catch (error) {
       if (error instanceof ApiError && error.status === 429) {
-      Alert.alert(
+        Alert.alert(
           '오늘 다운로드 횟수 소진',
           '오늘 다운로드 가능 횟수를 모두 사용했습니다.',
-      );
+        );
         return;
       }
 
@@ -220,17 +235,12 @@ export function ContentDetailScreen({ navigation, route }: Props) {
       setIsDownloading(false);
     }
   };
+
   const share = () =>
     Share.share({
       message: `탈플릭스 탈출맵 ${content.title}\ntalflix://post?uuid=${detail.uuid}`,
     });
-  const openSource = () => {
-    if (content.sourceUrl) {
-      Linking.openURL(content.sourceUrl).catch(() =>
-        Alert.alert('출처를 열 수 없습니다.'),
-      );
-    }
-  };
+
 
   return (
     <ScrollView
@@ -239,13 +249,11 @@ export function ContentDetailScreen({ navigation, route }: Props) {
       contentContainerStyle={styles.content}
     >
       {imagesLoading || imagesFailed ? (
-        <View style={[styles.imagePlaceholder, { width }]}>
+        <View style={[styles.imageSlot, { width }]}>
           {imagesLoading ? (
             <ActivityIndicator color={colors.point} />
           ) : (
-            <Text style={styles.imageErrorText}>
-              이미지를 불러올 수 없습니다.
-            </Text>
+            <Text style={styles.imageErrorText}>이미지를 불러올 수 없습니다.</Text>
           )}
         </View>
       ) : (
@@ -256,7 +264,7 @@ export function ContentDetailScreen({ navigation, route }: Props) {
           initialNumToRender={2}
           maxToRenderPerBatch={1}
           windowSize={3}
-          keyExtractor={item => item}
+          keyExtractor={(item, index) => `${item}-${index}`}
           showsHorizontalScrollIndicator={false}
           onMomentumScrollEnd={({ nativeEvent }) => {
             const pageWidth = nativeEvent.layoutMeasurement.width;
@@ -276,15 +284,27 @@ export function ContentDetailScreen({ navigation, route }: Props) {
               }
             }
           }}
-          renderItem={({ item }) => (
-            <Image
-              source={{ uri: item }}
-              style={{ width, aspectRatio: 16 / 9 }}
-              resizeMode="cover"
-            />
+          renderItem={({ item, index }) => (
+            <View style={[styles.imageSlot, { width }]}>
+              <View style={styles.imageSlotBase} />
+              {!imageLoadErrors[index] && item ? (
+                <Image
+                  source={{ uri: item }}
+                  style={styles.imageSlotImage}
+                  resizeMode="cover"
+                  onError={() =>
+                    setImageLoadErrors(previous => ({
+                      ...previous,
+                      [index]: true,
+                    }))
+                  }
+                />
+              ) : null}
+            </View>
           )}
         />
       )}
+
       <View style={styles.dots}>
         {imageUrls.map((_, index) => (
           <View
@@ -348,6 +368,10 @@ export function ContentDetailScreen({ navigation, route }: Props) {
         />
         <DetailRow label="장르" value={formatGenres(content.genres)} />
         <DetailRow
+          label="다운로드 수"
+          value={`${detail.downloadCount.toLocaleString()}회`}
+        />
+        <DetailRow
           label="플레이인원"
           value={content.players === 0 ? '∞' : `${content.players}명`}
         />
@@ -359,7 +383,8 @@ export function ContentDetailScreen({ navigation, route }: Props) {
         <DetailRow
           label="출처"
           value={content.sourceUrl || 'Unknown'}
-          onPress={openSource}
+          expanded={isSourceExpanded}
+          onPress={() => setIsSourceExpanded(previous => !previous)}
         />
       </View>
 
@@ -372,9 +397,9 @@ export function ContentDetailScreen({ navigation, route }: Props) {
         />
         <Action
           icon={liked ? 'likeFill' : 'like'}
-          label="좋아요"
+          label={`${likeCount}`}
           color={liked ? colors.point : colors.muted}
-          onPress={() => setLike(mapInfo, !liked)}
+          onPress={toggleLike}
         />
         <Action
           icon="share"
@@ -419,7 +444,7 @@ export function ContentDetailScreen({ navigation, route }: Props) {
       </View>
 
       <Pressable style={styles.back} onPress={navigation.goBack}>
-        <LegacyIcon name="back" size={35} color={colors.muted} />
+        <LegacyIcon name="back" size={26} color={colors.muted} />
         <Text style={styles.backText}>돌아가기</Text>
       </Pressable>
     </ScrollView>
@@ -431,11 +456,24 @@ const styles = StyleSheet.create({
   centered: { alignItems: 'center', justifyContent: 'center' },
   content: { paddingBottom: 80 },
   missing: { color: colors.text, textAlign: 'center' },
-  imagePlaceholder: {
+  imageSlot: {
     aspectRatio: 16 / 9,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surface,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  imageSlotBase: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  imageSlotImage: {
+    ...StyleSheet.absoluteFillObject,
+    width: '100%',
+    height: '100%',
   },
   imageErrorText: { color: colors.secondaryText, fontSize: 13 },
   dots: {
@@ -482,8 +520,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     padding: 20,
   },
-  detailRow: { minHeight: 21, flexDirection: 'row', alignItems: 'flex-start' },
-  detailLabel: { color: colors.secondaryText, fontWeight: '700', fontSize: 14 },
+  detailRow: {
+    minHeight: 21,
+    marginBottom: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  detailRowExpanded: { alignItems: 'flex-start' },
+  detailLabel: { color: colors.secondaryText, fontWeight: '700', fontSize: 15 },
   detailValue: { color: colors.secondaryText, fontSize: 14 },
   detailLink: { flex: 1 },
   actions: {
@@ -494,7 +538,20 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
   },
   action: { flex: 1, alignItems: 'center', justifyContent: 'flex-start' },
-  actionText: { color: colors.muted, fontSize: 10, marginTop: 2 },
+  actionIcon: {
+    width: 36,
+    height: 33,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionText: {
+    height: 15,
+    color: colors.muted,
+    fontSize: 10,
+    lineHeight: 15,
+    marginTop: 2,
+    textAlign: 'center',
+  },
   download: {
     height: 60,
     marginHorizontal: 20,
@@ -511,28 +568,46 @@ const styles = StyleSheet.create({
     marginTop: 50,
     alignSelf: 'center',
     alignItems: 'center',
+    justifyContent: 'flex-start',
   },
   makerImage: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
+    width: 90,
+    height: 90,
+    borderRadius: 45,
     backgroundColor: colors.surface,
   },
-  makerName: { color: colors.text, fontSize: 17, marginTop: 8 },
+  makerName: {
+    color: colors.text,
+    marginTop: 10,
+    fontSize: 16,
+  },
   recommendTitle: {
     color: colors.text,
-    fontSize: 17,
+    fontSize: 18,
     fontWeight: '700',
+    marginTop: 20,
     marginLeft: 20,
-    marginTop: 40,
-    marginBottom: 5,
   },
   recommendGrid: {
+    marginTop: 20,
+    marginLeft: 20,
+    marginRight: 10,
     flexDirection: 'row',
     flexWrap: 'wrap',
-    paddingHorizontal: 15,
     justifyContent: 'space-between',
   },
-  back: { alignSelf: 'center', alignItems: 'center', marginTop: 20 },
-  backText: { color: colors.muted, fontSize: 8 },
+  back: {
+    height: 40,
+    marginTop: 35,
+    marginBottom: 16,
+    paddingHorizontal: 18,
+    borderRadius: 20,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    flexDirection: 'row',
+    alignSelf: 'center',
+  },
+  backText: { color: colors.text, fontSize: 14 },
 });
