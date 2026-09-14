@@ -60,7 +60,7 @@ public class OAuthAccountTransactionService {
         if (memberRepository.existsByEmail(identity.email())) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
-                    "같은 이메일의 Talflix 계정이 있습니다. 기존 계정으로 로그인한 뒤 Google 계정을 연결해 주세요."
+                    "같은 이메일의 Talflix 계정이 있습니다. 기존 계정으로 로그인한 뒤 해당 소셜 계정을 연결해 주세요."
             );
         }
 

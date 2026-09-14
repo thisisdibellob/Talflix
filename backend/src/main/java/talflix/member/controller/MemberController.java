@@ -79,7 +79,7 @@ public class MemberController {
             @PathVariable String provider,
             @Valid @RequestBody OAuthLoginRequest request
     ) {
-        return oAuthLoginService.login(OAuthProvider.fromPath(provider), request.idToken());
+        return oAuthLoginService.login(OAuthProvider.fromPath(provider), request);
     }
 
     @PostMapping("/oauth/{provider}/link")
@@ -89,7 +89,7 @@ public class MemberController {
             @PathVariable String provider,
             @Valid @RequestBody OAuthLoginRequest request
     ) {
-        oAuthLoginService.link(principal.memberId(), OAuthProvider.fromPath(provider), request.idToken());
+        oAuthLoginService.link(principal.memberId(), OAuthProvider.fromPath(provider), request);
     }
 
     @PostMapping("/password/reset/request")
