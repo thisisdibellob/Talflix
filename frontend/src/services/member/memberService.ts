@@ -56,21 +56,34 @@ export function login(email: string, password: string) {
   });
 }
 
-export type OAuthProvider = 'google';
+export type OAuthProvider = 'google' | 'apple';
 
-export function loginWithOAuth(provider: OAuthProvider, idToken: string) {
+export type OAuthLoginDetails = {
+  nonce?: string;
+  name?: string;
+};
+
+export function loginWithOAuth(
+  provider: OAuthProvider,
+  idToken: string,
+  details: OAuthLoginDetails = {},
+) {
   return apiRequest<AuthResult>(`/api/members/oauth/${provider}/login`, {
     method: 'POST',
-    body: JSON.stringify({ idToken }),
+    body: JSON.stringify({ idToken, ...details }),
   });
 }
 
-export function linkOAuthAccount(provider: OAuthProvider, idToken: string) {
+export function linkOAuthAccount(
+  provider: OAuthProvider,
+  idToken: string,
+  details: OAuthLoginDetails = {},
+) {
   return apiRequest<void>(
     `/api/members/oauth/${provider}/link`,
     {
       method: 'POST',
-      body: JSON.stringify({ idToken }),
+      body: JSON.stringify({ idToken, ...details }),
     },
     { authenticated: true },
   );
