@@ -18,7 +18,7 @@ import talflix.escapemap.domain.type.Quality;
 import talflix.escapemap.dto.SimpleMapInfo;
 import talflix.escapemap.repository.EscapeMapRepository;
 import talflix.escapemap.service.MapImageService;
-import talflix.search.domain.SearchNameTarget;
+import talflix.search.domain.SimpleCreatorInfo;
 import talflix.search.dto.SearchCategoryRequest;
 
 import java.util.List;
@@ -62,7 +62,6 @@ class SearchServiceIntegrationTest {
 
         Page<SimpleMapInfo> result = searchService.searchName(
                 " 100% 특수_맵\n테스트 ",
-                SearchNameTarget.MAP_NAME,
                 PageRequest.of(0, 20)
         );
 
@@ -103,7 +102,36 @@ class SearchServiceIntegrationTest {
                 .toList());
     }
 
+    @Test
+    void dedupesMultipleMapsFromSameCreatorIntoOneResult() {
+        EscapeMap firstMap = createMap(
+                "990005",
+                "제작자의 첫 맵",
+                "중복 제작자",
+                List.of(Genre.PUZZLE)
+        );
+        EscapeMap secondMap = createMap(
+                "990006",
+                "제작자의 두번째 맵",
+                "중복 제작자",
+                List.of(Genre.PUZZLE)
+        );
+        escapeMapRepository.saveAllAndFlush(List.of(firstMap, secondMap));
+
+        Page<SimpleCreatorInfo> result = searchService.searchCreator(
+                "중복 제작자",
+                PageRequest.of(0, 20)
+        );
+
+        assertEquals(1, result.getTotalElements());
+        assertEquals("중복 제작자", result.getContent().get(0).creator());
+    }
+
     private EscapeMap createMap(String code, String title, List<Genre> genres) {
+        return createMap(code, title, "검색 테스트 제작자", genres);
+    }
+
+    private EscapeMap createMap(String code, String title, String creator, List<Genre> genres) {
         return EscapeMap.create(
                 code,
                 Quality.GOOD,
@@ -112,7 +140,7 @@ class SearchServiceIntegrationTest {
                 title,
                 null,
                 1,
-                "검색 테스트 제작자",
+                creator,
                 Language.KOREA,
                 genres,
                 Licence.BLANK,

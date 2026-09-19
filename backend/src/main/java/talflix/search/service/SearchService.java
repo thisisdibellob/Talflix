@@ -14,14 +14,12 @@ import talflix.escapemap.domain.type.Language;
 import talflix.escapemap.dto.SimpleMapInfo;
 import talflix.escapemap.repository.EscapeMapRepository;
 import talflix.escapemap.service.SimpleMapInfoMapper;
-import talflix.search.domain.SearchNameTarget;
 import talflix.search.domain.SearchOrigin;
+import talflix.search.domain.SimpleCreatorInfo;
 import talflix.search.dto.SearchCategoryRequest;
-
 import jakarta.persistence.criteria.Predicate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -33,13 +31,12 @@ public class SearchService {
 
     private final EscapeMapRepository escapeMapRepository;
     private final SimpleMapInfoMapper simpleMapInfoMapper;
+    private final SimpleCreatorInfoMapper simpleCreatorInfoMapper;
 
     public Page<SimpleMapInfo> searchName(
             String name,
-            SearchNameTarget target,
             Pageable pageable
     ) {
-        Objects.requireNonNull(target, "검색 대상을 입력해야 합니다.");
 
         String normalizedName = normalizeName(name);
         Pageable limitedPageable = limit(pageable, Sort.unsorted());
@@ -48,14 +45,26 @@ public class SearchService {
             return Page.empty(limitedPageable);
         }
 
-        return switch (target) {
-            case MAP_NAME -> escapeMapRepository
-                    .searchByMapName(normalizedName, limitedPageable)
-                    .map(simpleMapInfoMapper::from);
-            case CREATOR -> escapeMapRepository
-                    .searchByCreatorName(normalizedName, limitedPageable)
-                    .map(simpleMapInfoMapper::from);
-        };
+        return escapeMapRepository
+                .searchByMapName(normalizedName, limitedPageable)
+                .map(simpleMapInfoMapper::from);
+    }
+
+
+    public Page<SimpleCreatorInfo> searchCreator(
+            String creator,
+            Pageable pageable
+    ) {
+        String normalizedName = normalizeName(creator);
+        Pageable limitedPageable = limit(pageable, Sort.unsorted());
+
+        if (normalizedName.isEmpty()) {
+            return Page.empty(limitedPageable);
+        }
+
+        return escapeMapRepository
+                .searchDistinctCreatorNames(normalizedName, limitedPageable)
+                .map(simpleCreatorInfoMapper::from);
     }
 
     public Page<SimpleMapInfo> searchCategory(

@@ -21,7 +21,7 @@ import talflix.escapemap.domain.type.Quality;
 import talflix.escapemap.dto.SimpleMapInfo;
 import talflix.escapemap.repository.EscapeMapRepository;
 import talflix.escapemap.service.SimpleMapInfoMapper;
-import talflix.search.domain.SearchNameTarget;
+import talflix.search.domain.SimpleCreatorInfo;
 import talflix.search.dto.SearchCategoryRequest;
 
 import java.util.List;
@@ -29,6 +29,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -43,15 +44,23 @@ class SearchServiceTest {
     @Mock
     SimpleMapInfoMapper simpleMapInfoMapper;
 
+    @Mock
+    SimpleCreatorInfoMapper simpleCreatorInfoMapper;
+
     SearchService searchService;
 
     @BeforeEach
     void setUp() {
-        searchService = new SearchService(escapeMapRepository, simpleMapInfoMapper);
+        searchService = new SearchService(escapeMapRepository, simpleMapInfoMapper, simpleCreatorInfoMapper);
         lenient().when(simpleMapInfoMapper.from(any(EscapeMap.class)))
                 .thenAnswer(invocation -> {
                     EscapeMap escapeMap = invocation.getArgument(0);
                     return SimpleMapInfo.from(escapeMap, "thumbnail-url");
+                });
+        lenient().when(simpleCreatorInfoMapper.from(anyString()))
+                .thenAnswer(invocation -> {
+                    String creator = invocation.getArgument(0);
+                    return SimpleCreatorInfo.from(creator, "thumbnail-url");
                 });
     }
 
@@ -64,7 +73,6 @@ class SearchServiceTest {
 
         Page<SimpleMapInfo> result = searchService.searchName(
                 "  운 명  ",
-                SearchNameTarget.MAP_NAME,
                 pageable
         );
 
@@ -74,28 +82,24 @@ class SearchServiceTest {
     }
 
     @Test
-    void searchesMapsByCreatorName() {
+    void searchesCreatorsByNameAndDedupesByCreator() {
         Pageable pageable = PageRequest.of(0, 20);
-        EscapeMap escapeMap = createMap("001001", "운명의 모험", "화이트크림");
-        when(escapeMapRepository.searchByCreatorName("whitecream", pageable))
-                .thenReturn(new PageImpl<>(List.of(escapeMap), pageable, 1));
+        when(escapeMapRepository.searchDistinctCreatorNames("whitecream", pageable))
+                .thenReturn(new PageImpl<>(List.of("화이트크림"), pageable, 1));
 
-        Page<SimpleMapInfo> result = searchService.searchName(
+        Page<SimpleCreatorInfo> result = searchService.searchCreator(
                 " White Cream ",
-                SearchNameTarget.CREATOR,
                 pageable
         );
 
         assertEquals(1, result.getTotalElements());
-        assertEquals("운명의 모험", result.getContent().get(0).title());
-        assertEquals(escapeMap.getUuid(), result.getContent().get(0).uuid());
+        assertEquals("화이트크림", result.getContent().get(0).creator());
     }
 
     @Test
     void blankNameReturnsEmptyPageWithoutQueryingRepository() {
         Page<SimpleMapInfo> result = searchService.searchName(
                 "   ",
-                SearchNameTarget.MAP_NAME,
                 PageRequest.of(0, 20)
         );
 

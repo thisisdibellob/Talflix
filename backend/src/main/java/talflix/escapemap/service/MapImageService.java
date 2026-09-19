@@ -50,6 +50,10 @@ public class MapImageService {
         return createPresignedUrl(selectedKey, "image/jpeg");
     }
 
+    public String createCreatorImageUrl(String creator) {
+        return null;
+    }
+
     private boolean objectExists(String key) {
         HeadObjectRequest request = HeadObjectRequest.builder()
                 .bucket(bucket)
