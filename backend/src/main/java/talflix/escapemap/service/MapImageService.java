@@ -1,11 +1,12 @@
 package talflix.escapemap.service;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
-import software.amazon.awssdk.services.s3.model.S3Exception;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 
@@ -13,6 +14,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.stream.IntStream;
 
+@Slf4j
 @Service
 public class MapImageService {
 
@@ -44,10 +46,13 @@ public class MapImageService {
 
     public String createThumbnailUrl(String code) {
         String thumbnailKey = "images/%s/%s.jpg".formatted(code, code);
-        String fallbackKey = "images/%s/%s_1.jpg".formatted(code, code);
 
-        String selectedKey = objectExists(thumbnailKey) ? thumbnailKey : fallbackKey;
-        return createPresignedUrl(selectedKey, "image/jpeg");
+        if (objectExists(thumbnailKey)) {
+            return createPresignedUrl(thumbnailKey, "image/jpeg");
+        }
+
+        String fallbackKey = "images/%s/%s_1.png".formatted(code, code);
+        return createPresignedUrl(fallbackKey, "image/png");
     }
 
     public String createCreatorImageUrl(String creator) {
@@ -63,11 +68,9 @@ public class MapImageService {
         try {
             s3Client.headObject(request);
             return true;
-        } catch (S3Exception exception) {
-            if (exception.statusCode() == 404) {
-                return false;
-            }
-            throw exception;
+        } catch (SdkException exception) {
+            log.warn("S3 객체 존재 확인 실패, fallback 처리함: key={}", key, exception);
+            return false;
         }
     }
 

@@ -57,6 +57,7 @@ public class EscapeMapService {
         return escapeMapRepository.findByCreator(creator)
                 .stream()
                 .map(simpleMapInfoMapper::from)
+                .flatMap(Optional::stream)
                 .toList();
     }
 
@@ -85,6 +86,7 @@ public class EscapeMapService {
                 .map(mapByCode::get)
                 .filter(Objects::nonNull)
                 .map(simpleMapInfoMapper::from)
+                .flatMap(Optional::stream)
                 .toList();
     }
 

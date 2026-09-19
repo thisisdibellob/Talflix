@@ -2,6 +2,7 @@ package talflix.search.service;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -20,6 +21,7 @@ import talflix.search.dto.SearchCategoryRequest;
 import jakarta.persistence.criteria.Predicate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -45,9 +47,10 @@ public class SearchService {
             return Page.empty(limitedPageable);
         }
 
-        return escapeMapRepository
-                .searchByMapName(normalizedName, limitedPageable)
-                .map(simpleMapInfoMapper::from);
+        return toSimpleMapInfoPage(
+                escapeMapRepository.searchByMapName(normalizedName, limitedPageable),
+                limitedPageable
+        );
     }
 
 
@@ -62,9 +65,10 @@ public class SearchService {
             return Page.empty(limitedPageable);
         }
 
-        return escapeMapRepository
-                .searchDistinctCreatorNames(normalizedName, limitedPageable)
-                .map(simpleCreatorInfoMapper::from);
+        return toSimpleCreatorInfoPage(
+                escapeMapRepository.searchDistinctCreatorNames(normalizedName, limitedPageable),
+                limitedPageable
+        );
     }
 
     public Page<SimpleMapInfo> searchCategory(
@@ -82,9 +86,28 @@ public class SearchService {
 
         Specification<EscapeMap> specification = categorySpecification(request);
 
-        return escapeMapRepository
-                .findAll(specification, limitedPageable)
-                .map(simpleMapInfoMapper::from);
+        return toSimpleMapInfoPage(
+                escapeMapRepository.findAll(specification, limitedPageable),
+                limitedPageable
+        );
+    }
+
+    private Page<SimpleMapInfo> toSimpleMapInfoPage(Page<EscapeMap> page, Pageable pageable) {
+        List<SimpleMapInfo> content = page.getContent().stream()
+                .map(simpleMapInfoMapper::from)
+                .flatMap(Optional::stream)
+                .toList();
+
+        return new PageImpl<>(content, pageable, page.getTotalElements());
+    }
+
+    private Page<SimpleCreatorInfo> toSimpleCreatorInfoPage(Page<String> page, Pageable pageable) {
+        List<SimpleCreatorInfo> content = page.getContent().stream()
+                .map(simpleCreatorInfoMapper::from)
+                .flatMap(Optional::stream)
+                .toList();
+
+        return new PageImpl<>(content, pageable, page.getTotalElements());
     }
 
     private Specification<EscapeMap> categorySpecification(SearchCategoryRequest request) {

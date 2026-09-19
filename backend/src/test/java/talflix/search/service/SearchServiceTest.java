@@ -25,6 +25,7 @@ import talflix.search.domain.SimpleCreatorInfo;
 import talflix.search.dto.SearchCategoryRequest;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -55,12 +56,12 @@ class SearchServiceTest {
         lenient().when(simpleMapInfoMapper.from(any(EscapeMap.class)))
                 .thenAnswer(invocation -> {
                     EscapeMap escapeMap = invocation.getArgument(0);
-                    return SimpleMapInfo.from(escapeMap, "thumbnail-url");
+                    return Optional.of(SimpleMapInfo.from(escapeMap, "thumbnail-url"));
                 });
         lenient().when(simpleCreatorInfoMapper.from(anyString()))
                 .thenAnswer(invocation -> {
                     String creator = invocation.getArgument(0);
-                    return SimpleCreatorInfo.from(creator, "thumbnail-url");
+                    return Optional.of(SimpleCreatorInfo.from(creator, "thumbnail-url"));
                 });
     }
 
