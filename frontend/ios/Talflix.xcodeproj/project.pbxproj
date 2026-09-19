@@ -21,6 +21,7 @@
 		13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = PrivacyInfo.xcprivacy; path = Talflix/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		3B4392A12AC88292D35C810B /* Pods-Talflix.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Talflix.debug.xcconfig"; path = "Target Support Files/Pods-Talflix/Pods-Talflix.debug.xcconfig"; sourceTree = "<group>"; };
 		4C74FF203044347E00870C31 /* Talflix.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = Talflix.entitlements; path = Talflix/Talflix.entitlements; sourceTree = "<group>"; };
+		4CC0663F305820F7003ACCCF /* TalflixRelease.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = TalflixRelease.entitlements; path = Talflix/TalflixRelease.entitlements; sourceTree = "<group>"; };
 		5709B34CF0A7D63546082F79 /* Pods-Talflix.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Talflix.release.xcconfig"; path = "Target Support Files/Pods-Talflix/Pods-Talflix.release.xcconfig"; sourceTree = "<group>"; };
 		5DCACB8F33CDC322A6C60F78 /* libPods-Talflix.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-Talflix.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = Talflix/AppDelegate.swift; sourceTree = "<group>"; };
@@ -43,6 +44,7 @@
 		13B07FAE1A68108700A75B9A /* Talflix */ = {
 			isa = PBXGroup;
 			children = (
+				4CC0663F305820F7003ACCCF /* TalflixRelease.entitlements */,
 				4C74FF203044347E00870C31 /* Talflix.entitlements */,
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				761780EC2CA45674006654EE /* AppDelegate.swift */,
@@ -293,9 +295,12 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
-				CODE_SIGN_ENTITLEMENTS = Talflix/Talflix.entitlements;
+				CODE_SIGN_ENTITLEMENTS = Talflix/TalflixRelease.entitlements;
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Distribution";
+				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 34;
-				DEVELOPMENT_TEAM = APFZ6Z3994;
+				DEVELOPMENT_TEAM = "";
+				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = APFZ6Z3994;
 				INFOPLIST_FILE = Talflix/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -310,6 +315,8 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.thisisdebellob.talflix;
 				PRODUCT_NAME = Talflix;
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "Talflix App Store";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -429,7 +436,7 @@
 				CLANG_WARN_SUSPICIOUS_MOVE = YES;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";
 				COPY_PHASE_STRIP = YES;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;

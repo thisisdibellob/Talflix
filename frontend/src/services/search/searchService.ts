@@ -1,7 +1,10 @@
 import type { SimpleMapInfo } from '../content/contentService';
 import { apiRequest } from '../api/apiClient';
 
-export type SearchNameTarget = 'MAP_NAME' | 'CREATOR';
+export type SimpleCreatorInfo = {
+  creator: string;
+  thumbnailUrl: string;
+};
 export type SearchQuality =
   | 'BASIC'
   | 'STANDARD'
@@ -67,19 +70,35 @@ function queryString(entries: Array<[string, string | number | undefined]>) {
 
 export function searchByName(
   name: string,
-  target: SearchNameTarget,
   page: number,
   signal?: AbortSignal,
 ): Promise<SearchPage<SimpleMapInfo>> {
   const query = queryString([
     ['name', name],
-    ['target', target],
     ['page', page],
     ['size', PAGE_SIZE],
   ]);
 
   return apiRequest<SearchPage<SimpleMapInfo>>(
     `/api/search/name?${query}`,
+    { signal },
+    { authenticated: true },
+  );
+}
+
+export function searchByCreator(
+  creator: string,
+  page: number,
+  signal?: AbortSignal,
+): Promise<SearchPage<SimpleCreatorInfo>> {
+  const query = queryString([
+    ['creator', creator],
+    ['page', page],
+    ['size', PAGE_SIZE],
+  ]);
+
+  return apiRequest<SearchPage<SimpleCreatorInfo>>(
+    `/api/search/creator?${query}`,
     { signal },
     { authenticated: true },
   );

@@ -12,8 +12,8 @@ import talflix.escapemap.domain.type.Genre;
 import talflix.escapemap.domain.type.Playtime;
 import talflix.escapemap.domain.type.Quality;
 import talflix.escapemap.dto.SimpleMapInfo;
-import talflix.search.domain.SearchNameTarget;
 import talflix.search.domain.SearchOrigin;
+import talflix.search.domain.SimpleCreatorInfo;
 import talflix.search.dto.SearchCategoryRequest;
 import talflix.search.service.SearchService;
 
@@ -26,13 +26,12 @@ public class SearchController {
 
     private final SearchService searchService;
 
-    // /api/search/name?name=모험&target=MAP_NAME&page=0&size=20
+    // /api/search/name?name=모험&page=0&size=20
     @GetMapping("/name")
     public Page<SimpleMapInfo> searchName(
             @RequestParam
             @Size(max = 100, message = "검색어는 100자 이하여야 합니다.")
             String name,
-            @RequestParam SearchNameTarget target,
             @RequestParam(defaultValue = "0")
             @Min(value = 0, message = "page는 0 이상이어야 합니다.")
             int page,
@@ -41,7 +40,23 @@ public class SearchController {
             @Max(value = 20, message = "size는 20 이하여야 합니다.")
             int size
     ) {
-        return searchService.searchName(name, target, PageRequest.of(page, size));
+        return searchService.searchName(name, PageRequest.of(page, size));
+    }
+
+    @GetMapping("/creator")
+    public Page<SimpleCreatorInfo> searchCreator(
+            @RequestParam
+            @Size(max = 100, message = "검색어는 100자 이하여야 합니다.")
+            String creator,
+            @RequestParam(defaultValue = "0")
+            @Min(value = 0, message = "page는 0 이상이어야 합니다.")
+            int page,
+            @RequestParam(defaultValue = "20")
+            @Min(value = 1, message = "size는 1 이상이어야 합니다.")
+            @Max(value = 20, message = "size는 20 이하여야 합니다.")
+            int size
+    ) {
+        return searchService.searchCreator(creator, PageRequest.of(page, size));
     }
 
     @GetMapping("/category")

@@ -7,6 +7,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
+import software.amazon.awssdk.core.exception.SdkClientException;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
@@ -18,11 +19,8 @@ import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequ
 import java.net.URI;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -46,11 +44,11 @@ class MapImageServiceTest {
         ReflectionTestUtils.setField(mapImageService, "bucket", "test-bucket");
         ReflectionTestUtils.setField(mapImageService, "downloadPresignMinute", 60L);
 
-        lenient().when(s3Presigner.presignGetObject(
+        when(s3Presigner.presignGetObject(
                         any(GetObjectPresignRequest.class)
                 ))
                 .thenReturn(presignedGetObjectRequest);
-        lenient().when(presignedGetObjectRequest.url())
+        when(presignedGetObjectRequest.url())
                 .thenReturn(URI.create("https://example.com/image.png").toURL());
     }
 
@@ -62,7 +60,7 @@ class MapImageServiceTest {
                 ArgumentCaptor.forClass(HeadObjectRequest.class);
         verify(s3Client).headObject(headRequest.capture());
         assertEquals("images/001001/001001.jpg", headRequest.getValue().key());
-        assertEquals("images/001001/001001.jpg", presignedKey());
+        assertPresignedImage("images/001001/001001.jpg", "image/jpeg");
     }
 
     @Test
@@ -73,25 +71,32 @@ class MapImageServiceTest {
 
         mapImageService.createThumbnailUrl("001001");
 
-        assertEquals("images/001001/001001_1.jpg", presignedKey());
+        assertPresignedImage("images/001001/001001_1.png", "image/png");
     }
 
     @Test
-    void doesNotTreatOtherS3ErrorsAsMissingThumbnail() {
-        S3Exception forbidden = s3Exception(403);
-        doThrow(forbidden)
+    void fallsBackToFirstDetailImageWhenS3AccessIsForbidden() {
+        doThrow(s3Exception(403))
                 .when(s3Client)
                 .headObject(any(HeadObjectRequest.class));
 
-        S3Exception thrown = assertThrows(
-                S3Exception.class,
-                () -> mapImageService.createThumbnailUrl("001001")
-        );
+        mapImageService.createThumbnailUrl("001001");
 
-        assertEquals(forbidden, thrown);
+        assertPresignedImage("images/001001/001001_1.png", "image/png");
     }
 
-    private String presignedKey() {
+    @Test
+    void fallsBackToFirstDetailImageWhenS3ClientFails() {
+        doThrow(SdkClientException.create("Unable to reach S3"))
+                .when(s3Client)
+                .headObject(any(HeadObjectRequest.class));
+
+        mapImageService.createThumbnailUrl("001001");
+
+        assertPresignedImage("images/001001/001001_1.png", "image/png");
+    }
+
+    private void assertPresignedImage(String expectedKey, String expectedContentType) {
         ArgumentCaptor<GetObjectPresignRequest> presignRequest =
                 ArgumentCaptor.forClass(GetObjectPresignRequest.class);
         verify(s3Presigner).presignGetObject(presignRequest.capture());
@@ -99,12 +104,11 @@ class MapImageServiceTest {
         GetObjectRequest getObjectRequest = presignRequest
                 .getValue()
                 .getObjectRequest();
-        return getObjectRequest.key();
+        assertEquals(expectedKey, getObjectRequest.key());
+        assertEquals(expectedContentType, getObjectRequest.responseContentType());
     }
 
     private S3Exception s3Exception(int statusCode) {
-        S3Exception exception = mock(S3Exception.class);
-        when(exception.statusCode()).thenReturn(statusCode);
-        return exception;
+        return (S3Exception) S3Exception.builder().statusCode(statusCode).build();
     }
 }

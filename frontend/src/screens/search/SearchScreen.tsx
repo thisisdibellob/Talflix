@@ -20,9 +20,11 @@ import { useNavigation } from '@react-navigation/native';
 import { colors } from '../../constants/theme';
 import { LegacyIcon } from '../../components/LegacyIcon';
 import { SimpleMapCard } from '../../components/SimpleMapCard';
+import { CreatorCard } from '../../components/CreatorCard';
 import type { SimpleMapInfo } from '../../services/content/contentService';
 import {
   searchByCategory,
+  searchByCreator,
   searchByName,
   type SearchCategoryFilters,
   type SearchDifficulty,
@@ -31,9 +33,15 @@ import {
   type SearchPage,
   type SearchPlaytime,
   type SearchQuality,
+  type SimpleCreatorInfo,
 } from '../../services/search/searchService';
 
 type SearchTab = 'content' | 'creator';
+type SearchResultItem = SimpleMapInfo | SimpleCreatorInfo;
+
+function isCreatorResult(item: SearchResultItem): item is SimpleCreatorInfo {
+  return !('uuid' in item);
+}
 type FilterOption<T extends string> = { label: string; value: T };
 
 const qualityOptions: FilterOption<SearchQuality>[] = [
@@ -160,7 +168,7 @@ function GenreChipGroup({
 
 export function SearchScreen() {
   const navigation = useNavigation<any>();
-  const listRef = useRef<FlatList<SimpleMapInfo>>(null);
+  const listRef = useRef<FlatList<SearchResultItem[]>>(null);
   const searchGeneration = useRef(0);
   const loadingMoreRef = useRef(false);
   const { width } = useWindowDimensions();
@@ -170,7 +178,7 @@ export function SearchScreen() {
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<SearchTab>('content');
   const [filters, setFilters] = useState<SearchCategoryFilters>(emptyFilters);
-  const [results, setResults] = useState<SimpleMapInfo[]>([]);
+  const [results, setResults] = useState<SearchResultItem[]>([]);
   const [currentPage, setCurrentPage] = useState(0);
   const [totalElements, setTotalElements] = useState(0);
   const [hasNextPage, setHasNextPage] = useState(false);
@@ -193,17 +201,16 @@ export function SearchScreen() {
   const searchEnabled = hasFilter || query.trim().length > 0;
 
   const requestPage = useCallback(
-    (page: number, signal?: AbortSignal): Promise<SearchPage<SimpleMapInfo>> => {
+    (page: number, signal?: AbortSignal): Promise<SearchPage<SearchResultItem>> => {
       if (hasFilter) {
         return searchByCategory(filters, page, signal);
       }
 
-      return searchByName(
-        query,
-        tab === 'content' ? 'MAP_NAME' : 'CREATOR',
-        page,
-        signal,
-      );
+      if (tab === 'creator') {
+        return searchByCreator(query, page, signal);
+      }
+
+      return searchByName(query, page, signal);
     },
     [filters, hasFilter, query, tab],
   );
@@ -347,37 +354,69 @@ export function SearchScreen() {
     }));
   }, []);
 
-  const open = (map: SimpleMapInfo) =>
-    navigation.navigate('Detail', { uuid: map.uuid });
+  const openItem = (item: SearchResultItem) =>
+    isCreatorResult(item)
+      ? navigation.navigate('MyList', { creator: item.creator })
+      : navigation.navigate('Detail', { uuid: item.uuid });
 
-  const getListMergeKey = (map: SimpleMapInfo, index: number) => {
-    const title = map.title?.trim();
-    return map.uuid || (title ? `title:${title}` : `index:${index}`);
+  const getListMergeKey = (item: SearchResultItem, index: number) => {
+    if (isCreatorResult(item)) {
+      return item.thumbnailUrl
+        ? `thumb:${item.thumbnailUrl}`
+        : `index:${index}`;
+    }
+    const title = item.title?.trim();
+    return item.uuid || (title ? `title:${title}` : `index:${index}`);
   };
 
-  const getMapKey = (map: SimpleMapInfo, index: number) => {
-    const id = getListMergeKey(map, index);
+  const getMapKey = (item: SearchResultItem, index: number) => {
+    const id = getListMergeKey(item, index);
     return `${id}-${index}`;
   };
+
+  const rows = useMemo(() => {
+    const chunks: SearchResultItem[][] = [];
+    for (let i = 0; i < results.length; i += columns) {
+      chunks.push(results.slice(i, i + columns));
+    }
+    return chunks;
+  }, [results, columns]);
 
   return (
     <View style={styles.screen}>
       <FlatList
         ref={listRef}
         contentContainerStyle={styles.content}
-        data={results}
-        keyExtractor={(item, index) => getMapKey(item, index)}
-        key={columns}
-        numColumns={columns}
-        columnWrapperStyle={styles.gridRow}
+        data={rows}
+        keyExtractor={(row, index) =>
+          row.map((map, i) => getMapKey(map, index * columns + i)).join('|')
+        }
         onEndReached={loadNextPage}
         onEndReachedThreshold={0.4}
         onScroll={({ nativeEvent }) =>
           setShowScrollTop(nativeEvent.contentOffset.y > 500)
         }
         scrollEventThrottle={100}
-        renderItem={({ item }) => (
-          <SimpleMapCard map={item} onPress={open} width={cardWidth} />
+        renderItem={({ item: row, index: rowIndex }) => (
+          <View style={styles.gridRow}>
+            {row.map((item, i) =>
+              isCreatorResult(item) ? (
+                <CreatorCard
+                  key={getMapKey(item, rowIndex * columns + i)}
+                  creator={item}
+                  onPress={openItem}
+                  width={cardWidth}
+                />
+              ) : (
+                <SimpleMapCard
+                  key={getMapKey(item, rowIndex * columns + i)}
+                  map={item}
+                  onPress={openItem}
+                  width={cardWidth}
+                />
+              ),
+            )}
+          </View>
         )}
         ListHeaderComponent={
           <>
@@ -553,7 +592,11 @@ const styles = StyleSheet.create({
     marginVertical: 8,
     marginLeft: 20,
   },
-  gridRow: { justifyContent: 'space-between', paddingHorizontal: 20 },
+  gridRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+  },
   empty: { color: colors.muted, textAlign: 'center', marginTop: 50 },
   loading: {
     color: colors.muted,

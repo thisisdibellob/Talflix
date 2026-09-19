@@ -28,6 +28,7 @@ import {
   signInWithGoogle,
   signOutFromGoogle,
 } from '../services/member/googleSignInService';
+import { signInWithApple } from '../services/member/appleSignInService';
 import {
   clearStoredTokens,
   loadStoredTokens,
@@ -65,6 +66,7 @@ type AppStateValue = {
   ) => Promise<memberService.SignupResult>;
   login: (email: string, password: string) => Promise<void>;
   googleLogin: () => Promise<void>;
+  appleLogin: () => Promise<void>;
   ensureAuthentication: () => Promise<boolean>;
   loadMember: () => Promise<void>;
   logout: () => Promise<void>;
@@ -490,6 +492,10 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
     await saveAuth(await signInWithGoogle());
   }, [saveAuth]);
 
+  const appleLogin = useCallback(async () => {
+    await saveAuth(await signInWithApple());
+  }, [saveAuth]);
+
   const ensureAuthentication = useCallback(async () => {
     const tokens = await loadStoredTokens();
     if (!tokens || isExpired(tokens.refreshTokenExpiresAt)) {
@@ -567,6 +573,7 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
       resendSignupVerification,
       login,
       googleLogin,
+      appleLogin,
       ensureAuthentication,
       loadMember,
       logout,
@@ -578,6 +585,7 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
       likes,
       login,
       googleLogin,
+      appleLogin,
       loadMember,
       logout,
       member,

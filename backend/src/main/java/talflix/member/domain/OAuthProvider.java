@@ -6,7 +6,8 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.Locale;
 
 public enum OAuthProvider {
-    GOOGLE;
+    GOOGLE,
+    APPLE;
 
     public static OAuthProvider fromPath(String value) {
         try {

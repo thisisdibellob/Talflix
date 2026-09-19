@@ -6,5 +6,5 @@ public interface OAuthIdentityProvider {
 
     OAuthProvider provider();
 
-    OAuthIdentity verify(String idToken);
+    OAuthIdentity verify(OAuthCredential credential);
 }
