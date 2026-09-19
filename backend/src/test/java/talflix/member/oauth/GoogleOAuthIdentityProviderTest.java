@@ -29,7 +29,7 @@ class GoogleOAuthIdentityProviderTest {
                 decoder
         );
 
-        OAuthIdentity identity = provider.verify("google-id-token");
+        OAuthIdentity identity = provider.verify(credential());
 
         assertEquals("google-subject", identity.subject());
         assertEquals("member@example.com", identity.email());
@@ -50,7 +50,7 @@ class GoogleOAuthIdentityProviderTest {
                 decoder
         );
 
-        assertThrows(ResponseStatusException.class, () -> provider.verify("google-id-token"));
+        assertThrows(ResponseStatusException.class, () -> provider.verify(credential()));
     }
 
     @Test
@@ -67,7 +67,11 @@ class GoogleOAuthIdentityProviderTest {
                 decoder
         );
 
-        assertThrows(ResponseStatusException.class, () -> provider.verify("google-id-token"));
+        assertThrows(ResponseStatusException.class, () -> provider.verify(credential()));
+    }
+
+    private OAuthCredential credential() {
+        return new OAuthCredential("google-id-token", null, null);
     }
 
     private Jwt jwt(String audience, String authorizedParty, boolean emailVerified) {

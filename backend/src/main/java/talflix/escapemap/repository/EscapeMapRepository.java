@@ -81,21 +81,17 @@ public interface EscapeMapRepository extends JpaRepository<EscapeMap, Long>, Jpa
 
     @Query(
             value = """
-                    select escapeMap
+                    select distinct escapeMap.creator
                     from EscapeMap escapeMap
                     where locate(:name, escapeMap.normalizedCreator) > 0
-                    order by
-                        length(escapeMap.creator),
-                        escapeMap.creator,
-                        escapeMap.title,
-                        escapeMap.id
+                    order by escapeMap.creator
                     """,
             countQuery = """
-                    select count(escapeMap)
+                    select count(distinct escapeMap.creator)
                     from EscapeMap escapeMap
                     where locate(:name, escapeMap.normalizedCreator) > 0
                     """
     )
-    Page<EscapeMap> searchByCreatorName(@Param("name") String name, Pageable pageable);
+    Page<String> searchDistinctCreatorNames(@Param("name") String name, Pageable pageable);
 
 }

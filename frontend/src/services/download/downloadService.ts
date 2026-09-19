@@ -1,9 +1,11 @@
 import {
-  Linking,
+  Alert,
   NativeModules,
   PermissionsAndroid,
   Platform,
+  Share,
 } from 'react-native';
+import ReactNativeBlobUtil from 'react-native-blob-util';
 
 type TalflixDownloadModule = {
   downloadFile(url: string, fileName: string): Promise<number>;
@@ -13,12 +15,44 @@ const talflixDownload = NativeModules.TalflixDownload as
   | TalflixDownloadModule
   | undefined;
 
+function confirmShareGuide(): Promise<void> {
+  return new Promise(resolve => {
+    Alert.alert(
+      '탈출맵 다운로드',
+      '잠시 후 공유 시트가 열리면 "파일에 저장"을 선택해야 다운로드가 완료됩니다.',
+      [{ text: '확인', onPress: () => resolve() }],
+    );
+  });
+}
+
+async function downloadFileIOS(url: string, fileName: string): Promise<void> {
+  const destPath = `${ReactNativeBlobUtil.fs.dirs.CacheDir}/${fileName}`;
+
+  const res = await ReactNativeBlobUtil.config({
+    path: destPath,
+  }).fetch('GET', url);
+
+  const status = res.info().status;
+  if (status < 200 || status >= 300) {
+    await ReactNativeBlobUtil.fs.unlink(res.path()).catch(() => undefined);
+    throw new Error('탈출맵 파일을 내려받지 못했습니다.');
+  }
+
+  await confirmShareGuide();
+
+  try {
+    await Share.share({ url: `file://${res.path()}` });
+  } finally {
+    await ReactNativeBlobUtil.fs.unlink(res.path()).catch(() => undefined);
+  }
+}
+
 export async function downloadFile(
   url: string,
   fileName: string,
 ): Promise<void> {
   if (Platform.OS !== 'android') {
-    await Linking.openURL(url);
+    await downloadFileIOS(url, fileName);
     return;
   }
 

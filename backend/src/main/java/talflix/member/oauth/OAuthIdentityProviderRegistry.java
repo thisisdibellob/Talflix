@@ -20,11 +20,11 @@ public class OAuthIdentityProviderRegistry {
         this.providers = Map.copyOf(indexed);
     }
 
-    public OAuthIdentity verify(OAuthProvider provider, String idToken) {
+    public OAuthIdentity verify(OAuthProvider provider, OAuthCredential credential) {
         OAuthIdentityProvider identityProvider = providers.get(provider);
         if (identityProvider == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "지원하지 않는 로그인 제공자입니다.");
         }
-        return identityProvider.verify(idToken);
+        return identityProvider.verify(credential);
     }
 }

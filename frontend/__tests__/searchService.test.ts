@@ -1,6 +1,7 @@
 import { apiRequest } from '../src/services/api/apiClient';
 import {
   searchByCategory,
+  searchByCreator,
   searchByName,
 } from '../src/services/search/searchService';
 
@@ -25,10 +26,20 @@ describe('searchService', () => {
   });
 
   it('requests a map-name search with paging', async () => {
-    await searchByName('운명의 모험', 'MAP_NAME', 2);
+    await searchByName('운명의 모험', 2);
 
     expect(mockedApiRequest).toHaveBeenCalledWith(
-      '/api/search/name?name=%EC%9A%B4%EB%AA%85%EC%9D%98%20%EB%AA%A8%ED%97%98&target=MAP_NAME&page=2&size=20',
+      '/api/search/name?name=%EC%9A%B4%EB%AA%85%EC%9D%98%20%EB%AA%A8%ED%97%98&page=2&size=20',
+      { signal: undefined },
+      { authenticated: true },
+    );
+  });
+
+  it('requests a creator search with paging', async () => {
+    await searchByCreator('화이트크림', 2);
+
+    expect(mockedApiRequest).toHaveBeenCalledWith(
+      '/api/search/creator?creator=%ED%99%94%EC%9D%B4%ED%8A%B8%ED%81%AC%EB%A6%BC&page=2&size=20',
       { signal: undefined },
       { authenticated: true },
     );

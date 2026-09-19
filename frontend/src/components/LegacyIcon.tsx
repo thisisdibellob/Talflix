@@ -1,5 +1,5 @@
 import React from 'react';
-import { MaterialIcons } from '@react-native-vector-icons/material-icons/static';
+import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { colors } from '../constants/theme';
 
 export type LegacyIconName =
