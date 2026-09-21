@@ -16,6 +16,7 @@ import { getImageAsset } from '../../data/images.generated';
 import type { SimpleMapInfo } from '../../services/content/contentService';
 import { LegacyIcon } from '../../components/LegacyIcon';
 import { ApiError } from '../../services/member/memberService';
+import { useFloatingTabBarLayout } from '../../app/navigation/floatingTabBar';
 
 function ListHeader({
   title,
@@ -33,6 +34,7 @@ function ListHeader({
 }
 
 export function UserScreen() {
+  const { contentPaddingBottom } = useFloatingTabBarLayout();
   const navigation = useNavigation<any>();
   const state = useAppState();
   const { isAuthenticated, loadMember } = state;
@@ -80,7 +82,13 @@ export function UserScreen() {
   };
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={[
+        styles.content,
+        { paddingBottom: contentPaddingBottom },
+      ]}
+    >
       <Pressable
         style={styles.settings}
         onPress={() => navigation.navigate('Settings')}

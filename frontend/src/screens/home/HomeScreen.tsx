@@ -27,6 +27,7 @@ import { getHome, type HomeCategory } from '../../services/home/homeService';
 import type { SimpleMapInfo } from '../../services/content/contentService';
 import { getAppVersion } from '../../services/version/versionService';
 import DeviceInfo from 'react-native-device-info';
+import { useFloatingTabBarLayout } from '../../app/navigation/floatingTabBar';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'Home'>,
@@ -36,6 +37,7 @@ type Props = CompositeScreenProps<
 const HOME_BANNER_CATEGORY = '홈배너';
 
 export function HomeScreen({ navigation }: Props) {
+  const { contentPaddingBottom } = useFloatingTabBarLayout();
   const { width } = useWindowDimensions();
   const { ensureAuthentication } = useAppState();
   const [categories, setCategories] = useState<HomeCategory[]>([]);
@@ -157,7 +159,10 @@ export function HomeScreen({ navigation }: Props) {
     <>
       <FlatList
         style={styles.screen}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: contentPaddingBottom },
+        ]}
         showsVerticalScrollIndicator={false}
         data={contentCategories}
         keyExtractor={(item, index) => `${item.category}-${index}`}
