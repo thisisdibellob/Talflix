@@ -21,7 +21,6 @@ import { useAppState } from '../../app/AppState';
 import { SimpleMapRow } from '../../components/SimpleMapRow';
 import type { MainTabParamList } from '../../app/navigation/MainTabs';
 import type { RootStackParamList } from '../../types/content';
-import { openPrivacyPolicy } from '../../services/privacyPolicyService';
 import { getHome, type HomeCategory } from '../../services/home/homeService';
 import type { SimpleMapInfo } from '../../services/content/contentService';
 
@@ -94,11 +93,6 @@ export function HomeScreen({ navigation }: Props) {
       setOpeningMapUuid(null);
     }
   };
-  const openPrivacy = () => {
-    openPrivacyPolicy().catch(() =>
-      Alert.alert('오류', '개인정보처리방침을 열지 못했습니다.'),
-    );
-  };
 
   return (
     <>
@@ -170,27 +164,6 @@ export function HomeScreen({ navigation }: Props) {
               홈 콘텐츠를 불러올 수 없습니다.
             </Text>
           ) : null
-        }
-        ListFooterComponent={
-          <View style={styles.footer}>
-            <Text style={styles.footerText}>
-              {
-                '이 사이트는 Mojang과 관련이 없습니다.\n\n앱 관련 제보나 문의 사항은 이메일 thisisdibellob@gmail.com로 문의주시길 바랍니다.\n\n특정 컨텐츠와 관련하여 문제가 제시될 시 임의로 수정 혹은 삭제 조치가 이루어질 수 있습니다.'
-              }
-            </Text>
-            <Pressable
-              accessibilityRole="link"
-              accessibilityLabel="개인정보처리방침 열기"
-              onPress={openPrivacy}
-            >
-              <Text style={styles.privacyLink}>개인정보처리방침</Text>
-            </Pressable>
-            <Text style={styles.footerText}>
-              {
-                '© 2025 thisisdibellob. All rights reserved.\n\n탈플릭스 앱과 사이트는 보호됩니다'
-              }
-            </Text>
-          </View>
         }
       />
       <Modal
@@ -278,25 +251,5 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 14,
     fontWeight: '600',
-  },
-  footer: {
-    backgroundColor: colors.black,
-    marginTop: 25,
-    paddingVertical: 15,
-    paddingHorizontal: 20,
-  },
-  footerText: {
-    color: colors.muted,
-    fontSize: 10,
-    lineHeight: 15,
-    textAlign: 'center',
-  },
-  privacyLink: {
-    color: colors.muted,
-    fontSize: 11,
-    lineHeight: 16,
-    marginVertical: 16,
-    textAlign: 'center',
-    textDecorationLine: 'underline',
   },
 });
