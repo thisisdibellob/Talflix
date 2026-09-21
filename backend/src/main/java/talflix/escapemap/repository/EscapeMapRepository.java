@@ -55,7 +55,16 @@ public interface EscapeMapRepository extends JpaRepository<EscapeMap, Long>, Jpa
 
     List<EscapeMap> findByCodeStartingWith(String codePrefix);
 
-    List<EscapeMap> findByCreator(String creator);
+    @Query("""
+            select escapeMap
+            from EscapeMap escapeMap
+            where escapeMap.creator = :creator
+            order by
+                case when escapeMap.releaseDate is null then 1 else 0 end,
+                escapeMap.releaseDate desc,
+                escapeMap.code asc
+            """)
+    List<EscapeMap> findByCreator(@Param("creator") String creator);
 
     @Query(
             value = """
