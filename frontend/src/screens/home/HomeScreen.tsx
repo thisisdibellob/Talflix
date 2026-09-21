@@ -1,10 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   Image,
+  Linking,
   FlatList,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -23,6 +25,8 @@ import type { MainTabParamList } from '../../app/navigation/MainTabs';
 import type { RootStackParamList } from '../../types/content';
 import { getHome, type HomeCategory } from '../../services/home/homeService';
 import type { SimpleMapInfo } from '../../services/content/contentService';
+import { getAppVersion } from '../../services/version/versionService';
+import DeviceInfo from 'react-native-device-info';
 
 type Props = CompositeScreenProps<
   BottomTabScreenProps<MainTabParamList, 'Home'>,
@@ -41,6 +45,7 @@ export function HomeScreen({ navigation }: Props) {
   const [heroImageLoadError, setHeroImageLoadError] = useState<
     Record<string, true>
   >({});
+  const didCheckVersion = useRef(false);
   const heroes =
     categories.find(category => category.category === HOME_BANNER_CATEGORY)
       ?.maps ?? [];
@@ -72,6 +77,60 @@ export function HomeScreen({ navigation }: Props) {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  useEffect(() => {
+    if (
+      (Platform.OS !== 'android' && Platform.OS !== 'ios') ||
+      didCheckVersion.current
+    ) {
+      return;
+    }
+
+    didCheckVersion.current = true;
+
+    getAppVersion(Platform.OS)
+      .then(versionInfo => {
+        const currentBuild = Number(DeviceInfo.getBuildNumber());
+        if (
+          !Number.isFinite(currentBuild) ||
+          currentBuild >= versionInfo.latestBuild ||
+          !versionInfo.storeUrl ||
+          !versionInfo.webStoreUrl
+        ) {
+          return;
+        }
+
+        const forceUpdate = currentBuild < versionInfo.minimumBuild;
+        const openStore = async () => {
+          try {
+            await Linking.openURL(versionInfo.storeUrl);
+          } catch {
+            await Linking.openURL(versionInfo.webStoreUrl);
+          }
+        };
+
+        Alert.alert(
+          forceUpdate ? '업데이트가 필요해요' : '새 버전이 출시됐어요',
+          versionInfo.message ||
+            `최신 버전 ${versionInfo.latestVersion}을 사용할 수 있습니다.`,
+          [
+            ...(!forceUpdate
+              ? [{ text: '나중에', style: 'cancel' as const }]
+              : []),
+            {
+              text: '업데이트',
+              onPress: () => {
+                openStore().catch(() => undefined);
+              },
+            },
+          ],
+          { cancelable: !forceUpdate },
+        );
+      })
+      .catch(() => {
+        // 버전 확인 실패로 홈 사용을 막지 않는다.
+      });
   }, []);
 
   const openMap = async (map: SimpleMapInfo) => {

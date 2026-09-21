@@ -52,6 +52,7 @@ public class SecurityConfig {
                                 "/.well-known/assetlinks.json",
                                 "/.well-known/apple-app-site-association",
                                 "/api/privacy",
+                                "/api/app-version",
                                 "/api/home",
                                 "/api/home/**"
                         ).permitAll()  // 홈 화면 공개
