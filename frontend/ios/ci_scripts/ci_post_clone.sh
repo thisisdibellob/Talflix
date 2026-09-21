@@ -14,6 +14,9 @@ cd "$REPO_ROOT/frontend"
 echo "==> Installing JS dependencies"
 npm ci
 
+echo "==> Syncing app version from version.json"
+npm run version:sync
+
 echo "==> Installing CocoaPods via Bundler"
 bundle install
 
