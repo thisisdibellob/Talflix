@@ -3,6 +3,7 @@ package talflix.home.service;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
+import talflix.home.dto.CachedHomeResponse;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 import talflix.home.dto.HomeResponse;
@@ -17,21 +18,21 @@ public class HomeMapCacheService {
     private final RedisTemplate<String, String> redisTemplate;
     private final ObjectMapper objectMapper;
 
-    private static final String HOME_CACHE_KEY = "home:response:v1";
+    private static final String HOME_CACHE_KEY = "home:response:v2";
 
     public HomeMapCacheService(RedisTemplate<String, String> redisTemplate, ObjectMapper objectMapper) {
         this.redisTemplate = redisTemplate;
         this.objectMapper = objectMapper;
     }
 
-    public Optional<HomeResponse> getHomeResponse() {
+    public Optional<CachedHomeResponse> getHomeResponse() {
         String json = redisTemplate.opsForValue().get(HOME_CACHE_KEY);
         if (json == null || json.isBlank()) {
             log.debug("HOME cache MISS: key={}", HOME_CACHE_KEY);
             return Optional.empty();
         }
         try {
-            HomeResponse response = objectMapper.readValue(json, HomeResponse.class);
+            CachedHomeResponse response = objectMapper.readValue(json, CachedHomeResponse.class);
             log.debug("HOME cache HIT: key={}, payloadSize={} bytes", HOME_CACHE_KEY, json.length());
             return Optional.of(response);
         } catch (JacksonException e) {
@@ -41,10 +42,10 @@ public class HomeMapCacheService {
         }
     }
 
-    public void saveHomeResponse(HomeResponse response) {
+    public void saveHomeResponse(CachedHomeResponse response) {
         try {
             String json = objectMapper.writeValueAsString(response);
-            redisTemplate.opsForValue().set(HOME_CACHE_KEY, json, Duration.ofHours(24));
+            redisTemplate.opsForValue().set(HOME_CACHE_KEY, json, Duration.ofHours(25));
             log.debug("HOME cache SET: key={}, payloadSize={} bytes", HOME_CACHE_KEY, json.length());
         } catch (JacksonException ignored) {
             log.warn("HOME cache SET failed: key={}", HOME_CACHE_KEY, ignored);
