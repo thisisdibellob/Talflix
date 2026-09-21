@@ -238,7 +238,7 @@ export function ContentDetailScreen({ navigation, route }: Props) {
 
   const share = () =>
     Share.share({
-      message: `탈플릭스 탈출맵 ${content.title}\ntalflix://post?uuid=${detail.uuid}`,
+      message: `탈플릭스 탈출맵 ${content.title}\nhttps://talflix.com/post?uuid=${encodeURIComponent(detail.uuid)}`,
     });
 
 
