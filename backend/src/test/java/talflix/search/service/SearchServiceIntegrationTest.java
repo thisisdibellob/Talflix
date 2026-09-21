@@ -42,7 +42,7 @@ class SearchServiceIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        when(mapImageService.createThumbnailUrl(anyString()))
+        when(mapImageService.createThumbnailUrlWithCode(anyString()))
                 .thenReturn("thumbnail-url");
     }
 

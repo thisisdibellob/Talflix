@@ -44,15 +44,32 @@ public class MapImageService {
                 .toList();
     }
 
-    public String createThumbnailUrl(String code) {
-        String thumbnailKey = "images/%s/%s.jpg".formatted(code, code);
+    public String resolveThumbnailKey(String code) {
+        String key = "images/%s/%s.jpg".formatted(code, code);
 
-        if (objectExists(thumbnailKey)) {
-            return createPresignedUrl(thumbnailKey, "image/jpeg");
+        if (objectExists(key)) {
+            return key;
         }
 
-        String fallbackKey = "images/%s/%s_1.png".formatted(code, code);
-        return createPresignedUrl(fallbackKey, "image/png");
+        return "images/%s/%s_1.png".formatted(code, code);
+    }
+
+    public String createThumbnailUrlWithCode(String code) {
+        String thumbnailKey = "images/%s/%s.jpg".formatted(code, code);
+
+        if (!objectExists(thumbnailKey)) {
+            thumbnailKey = "images/%s/%s_1.png".formatted(code, code);
+        }
+
+        return createThumbnailUrlWithKey(thumbnailKey);
+    }
+
+    public String createThumbnailUrlWithKey(String key) {
+        String contentType = key.endsWith(".jpg")
+                ? "image/jpeg"
+                : "image/png";
+
+        return createPresignedUrl(key, contentType);
     }
 
     public String createCreatorImageUrl(String creator) {

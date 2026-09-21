@@ -54,7 +54,7 @@ class MapImageServiceTest {
 
     @Test
     void createsThumbnailUrlFromDedicatedThumbnailWhenItExists() {
-        mapImageService.createThumbnailUrl("001001");
+        mapImageService.createThumbnailUrlWithCode("001001");
 
         ArgumentCaptor<HeadObjectRequest> headRequest =
                 ArgumentCaptor.forClass(HeadObjectRequest.class);
@@ -69,7 +69,7 @@ class MapImageServiceTest {
                 .when(s3Client)
                 .headObject(any(HeadObjectRequest.class));
 
-        mapImageService.createThumbnailUrl("001001");
+        mapImageService.createThumbnailUrlWithCode("001001");
 
         assertPresignedImage("images/001001/001001_1.png", "image/png");
     }
@@ -80,7 +80,7 @@ class MapImageServiceTest {
                 .when(s3Client)
                 .headObject(any(HeadObjectRequest.class));
 
-        mapImageService.createThumbnailUrl("001001");
+        mapImageService.createThumbnailUrlWithCode("001001");
 
         assertPresignedImage("images/001001/001001_1.png", "image/png");
     }
@@ -91,7 +91,7 @@ class MapImageServiceTest {
                 .when(s3Client)
                 .headObject(any(HeadObjectRequest.class));
 
-        mapImageService.createThumbnailUrl("001001");
+        mapImageService.createThumbnailUrlWithCode("001001");
 
         assertPresignedImage("images/001001/001001_1.png", "image/png");
     }

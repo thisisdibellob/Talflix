@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import talflix.escapemap.domain.EscapeMap;
 import talflix.escapemap.dto.SimpleMapInfo;
+import talflix.home.dto.CachedSimpleMapInfo;
 
 import java.util.Optional;
 
@@ -19,10 +20,21 @@ public class SimpleMapInfoMapper {
         try {
             return Optional.of(SimpleMapInfo.from(
                     escapeMap,
-                    mapImageService.createThumbnailUrl(escapeMap.getCode())
+                    mapImageService.createThumbnailUrlWithCode(escapeMap.getCode())
             ));
         } catch (Exception exception) {
             log.warn("맵 정보 변환 실패, 목록에서 제외함: code={}", escapeMap.getCode(), exception);
+            return Optional.empty();
+        }
+    }
+
+    public Optional<SimpleMapInfo> from(CachedSimpleMapInfo cachedSimpleMapInfo) {
+        try {
+            return Optional.of(SimpleMapInfo.from(
+                    cachedSimpleMapInfo,
+                    mapImageService.createThumbnailUrlWithKey(cachedSimpleMapInfo.thumbnailKey())
+            ));
+        } catch (Exception exception) {
             return Optional.empty();
         }
     }
