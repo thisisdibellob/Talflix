@@ -1,6 +1,12 @@
 import { apiRequest } from '../api/apiClient';
 import { downloadFile } from '../download/downloadService';
-import type { Content } from '../../types/content';
+import type {
+    Content,
+    Difficulty,
+    MapCategoryFilter,
+    Playtime,
+    Quality,
+} from '../../types/content';
 
 type MapDownloadResponse = {
     fileName: string;
@@ -11,19 +17,6 @@ type MapDownloadResponse = {
     resetAt: string;
 };
 
-type Quality = 'BASIC' | 'STANDARD' | 'GOOD' | 'EXCELLENT' | 'MASTERPIECE';
-type Difficulty = 'EASY' | 'NORMAL' | 'HARD';
-type Playtime =
-    | 'TIME_5M'
-    | 'TIME_10M'
-    | 'TIME_15M'
-    | 'TIME_20M'
-    | 'TIME_30M'
-    | 'TIME_40M'
-    | 'TIME_1H'
-    | 'TIME_1H30M'
-    | 'TIME_2H'
-    | 'TIME_3H';
 type Language = 'KOREA' | 'ENGLISH' | 'SPAIN';
 type Genre =
     | 'JUMP'
@@ -177,6 +170,16 @@ export function getEscapeMapDetail(uuid: string): Promise<EscapeMapDetail> {
 export function getCreatorMaps(creator: string): Promise<SimpleMapInfo[]> {
     return apiRequest<SimpleMapInfo[]>(
         `/api/escape-map/creator/${encodeURIComponent(creator)}`,
+        {},
+        { authenticated: true },
+    );
+}
+
+export function getCategoryMaps(
+    category: MapCategoryFilter,
+): Promise<SimpleMapInfo[]> {
+    return apiRequest<SimpleMapInfo[]>(
+        `/api/escape-map/${category.type}/${encodeURIComponent(category.value)}`,
         {},
         { authenticated: true },
     );

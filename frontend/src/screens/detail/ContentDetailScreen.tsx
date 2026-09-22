@@ -24,13 +24,45 @@ import {
   type EscapeMapDetail,
 } from '../../services/content/contentService';
 import { ApiError } from '../../services/api/apiClient';
-import type { RootStackParamList } from '../../types/content';
+import type {
+  Difficulty,
+  Playtime,
+  Quality,
+  RootStackParamList,
+} from '../../types/content';
 import {
   formatGenres,
   formatReleaseDate,
 } from '../../utils/catalog';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Detail'>;
+
+const qualityCategories: { value: Quality; imageName: string }[] = [
+  { value: 'BASIC', imageName: 'icon_basic' },
+  { value: 'STANDARD', imageName: 'icon_standard' },
+  { value: 'GOOD', imageName: 'icon_good' },
+  { value: 'EXCELLENT', imageName: 'icon_excellent' },
+  { value: 'MASTERPIECE', imageName: 'icon_masterpiece' },
+];
+
+const difficultyCategories: { value: Difficulty; imageName: string }[] = [
+  { value: 'EASY', imageName: 'icon_easy' },
+  { value: 'NORMAL', imageName: 'icon_normal' },
+  { value: 'HARD', imageName: 'icon_hard' },
+];
+
+const playtimeCategories: { value: Playtime; imageName: string }[] = [
+  { value: 'TIME_5M', imageName: 'icon_5m' },
+  { value: 'TIME_10M', imageName: 'icon_10m' },
+  { value: 'TIME_15M', imageName: 'icon_15m' },
+  { value: 'TIME_20M', imageName: 'icon_20m' },
+  { value: 'TIME_30M', imageName: 'icon_30m' },
+  { value: 'TIME_40M', imageName: 'icon_40m' },
+  { value: 'TIME_1H', imageName: 'icon_1h' },
+  { value: 'TIME_1H30M', imageName: 'icon_1h30m' },
+  { value: 'TIME_2H', imageName: 'icon_2h' },
+  { value: 'TIME_3H', imageName: 'icon_3h' },
+];
 
 function Action({
   icon,
@@ -60,19 +92,26 @@ function Action({
 function MainInfo({
   label,
   image,
+  onPress,
 }: {
   label: string;
   image: ReturnType<typeof getImageAsset>;
+  onPress: () => void;
 }) {
   return (
-    <View style={styles.mainInfoItem}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label}별 맵 보기`}
+      style={styles.mainInfoItem}
+      onPress={onPress}
+    >
       <Text style={styles.mainInfoLabel}>{label}</Text>
       {image ? (
         <Image source={image} style={styles.mainInfoImage} />
       ) : (
         <View style={styles.mainInfoImage} />
       )}
-    </View>
+    </Pressable>
   );
 }
 
@@ -202,6 +241,9 @@ export function ContentDetailScreen({ navigation, route }: Props) {
   };
   const favorite = favorites.some(item => item.uuid === detail.uuid);
   const liked = likes.some(item => item.uuid === detail.uuid);
+  const qualityCategory = qualityCategories[content.quality - 1];
+  const difficultyCategory = difficultyCategories[content.difficulty - 1];
+  const playtimeCategory = playtimeCategories[content.playTime - 1];
   const toggleLike = () => {
     const nextLiked = !liked;
     setLike(mapInfo, nextLiked);
@@ -320,43 +362,32 @@ export function ContentDetailScreen({ navigation, route }: Props) {
       <View style={styles.mainInfo}>
         <MainInfo
           label="퀄리티"
-          image={getImageAsset(
-            `icon_${
-              ['', 'basic', 'standard', 'good', 'excellent', 'masterpiece'][
-                content.quality
-              ]
-            }`,
-          )}
+          image={getImageAsset(qualityCategory.imageName)}
+          onPress={() =>
+            navigation.navigate('MyList', {
+              category: { type: 'quality', ...qualityCategory },
+            })
+          }
         />
         <View style={styles.divider} />
         <MainInfo
           label="난이도"
-          image={getImageAsset(
-            `icon_${
-              ['', 'easy', 'normal', 'hard', 'veryhard'][content.difficulty]
-            }`,
-          )}
+          image={getImageAsset(difficultyCategory.imageName)}
+          onPress={() =>
+            navigation.navigate('MyList', {
+              category: { type: 'difficulty', ...difficultyCategory },
+            })
+          }
         />
         <View style={styles.divider} />
         <MainInfo
           label="플레이 타임"
-          image={getImageAsset(
-            `icon_${
-              [
-                '',
-                '5m',
-                '10m',
-                '15m',
-                '20m',
-                '30m',
-                '40m',
-                '1h',
-                '1h30m',
-                '2h',
-                '3h',
-              ][content.playTime]
-            }`,
-          )}
+          image={getImageAsset(playtimeCategory.imageName)}
+          onPress={() =>
+            navigation.navigate('MyList', {
+              category: { type: 'playtime', ...playtimeCategory },
+            })
+          }
         />
       </View>
 
