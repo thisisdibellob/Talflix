@@ -6,6 +6,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import talflix.escapemap.domain.EscapeMap;
+import talflix.escapemap.domain.type.Difficulty;
+import talflix.escapemap.domain.type.Playtime;
+import talflix.escapemap.domain.type.Quality;
 import talflix.escapemap.dto.DetailMapInfoResponse;
 import talflix.escapemap.dto.MemberMapInfo;
 import talflix.escapemap.dto.MapReactionResponse;
@@ -163,4 +166,27 @@ public class EscapeMapService {
     }
 
 
+    public List<SimpleMapInfo> getQualityMapSimpleInfo(Quality quality) {
+        return escapeMapRepository.findByQuality(quality)
+                .stream()
+                .map(simpleMapInfoMapper::from)
+                .flatMap(Optional::stream)
+                .toList();
+    }
+
+    public List<SimpleMapInfo> getDifficultyMapSimpleInfo(Difficulty difficulty) {
+        return escapeMapRepository.findByDifficulty(difficulty)
+                .stream()
+                .map(simpleMapInfoMapper::from)
+                .flatMap(Optional::stream)
+                .toList();
+    }
+
+    public List<SimpleMapInfo> getPlaytimeMapSimpleInfo(Playtime playtime) {
+        return escapeMapRepository.findByPlaytime(playtime)
+                .stream()
+                .map(simpleMapInfoMapper::from)
+                .flatMap(Optional::stream)
+                .toList();
+    }
 }

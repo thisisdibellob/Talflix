@@ -5,6 +5,9 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import talflix.escapemap.domain.type.Difficulty;
+import talflix.escapemap.domain.type.Playtime;
+import talflix.escapemap.domain.type.Quality;
 import talflix.escapemap.dto.*;
 import talflix.escapemap.service.EscapeMapService;
 import talflix.escapemap.service.MapDownloadService;
@@ -30,6 +33,21 @@ public class EscapeMapController {
     @GetMapping("/creator/{creator}")
     public List<SimpleMapInfo> getCreatorsMapSimpleInfo(@PathVariable String creator) {
         return escapeMapService.getCreatorsMapSimpleInfo(creator);
+    }
+
+    @GetMapping("/quality/{qualityType}")
+    public List<SimpleMapInfo> getQualityMapSimpleInfo(@PathVariable Quality qualityType) {
+        return escapeMapService.getQualityMapSimpleInfo(qualityType);
+    }
+
+    @GetMapping("/difficulty/{difficultyType}")
+    public List<SimpleMapInfo> getDifficultyMapSimpleInfo(@PathVariable Difficulty difficultyType) {
+        return escapeMapService.getDifficultyMapSimpleInfo(difficultyType);
+    }
+
+    @GetMapping("/playtime/{playtimeType}")
+    public List<SimpleMapInfo> getPlaytimeMapSimpleInfo(@PathVariable Playtime playtimeType) {
+        return escapeMapService.getPlaytimeMapSimpleInfo(playtimeType);
     }
 
     @GetMapping("/my")
