@@ -11,6 +11,7 @@ import talflix.escapemap.domain.type.Quality;
 import talflix.escapemap.dto.*;
 import talflix.escapemap.service.EscapeMapService;
 import talflix.escapemap.service.MapDownloadService;
+import talflix.member.dto.MyPageRequest;
 import talflix.member.security.MemberPrincipal;
 
 import java.util.List;
@@ -50,9 +51,12 @@ public class EscapeMapController {
         return escapeMapService.getPlaytimeMapSimpleInfo(playtimeType);
     }
 
-    @GetMapping("/my")
-    public MemberMapInfo getMembersMapSimpleInfo(@AuthenticationPrincipal MemberPrincipal principal) {
-        return escapeMapService.getMembersMapSimpleInfo(principal.memberId());
+    @PostMapping("/my")
+    public MemberMapInfo getMembersMapSimpleInfo(
+            @AuthenticationPrincipal MemberPrincipal principal,
+            @RequestBody MyPageRequest request
+    ) {
+        return escapeMapService.getMembersMapSimpleInfo(principal.memberId(), request);
     }
 
     @PostMapping("/{mapUuid}/download")

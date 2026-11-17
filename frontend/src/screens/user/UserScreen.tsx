@@ -1,8 +1,9 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import {
   Alert,
   Image,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,6 +11,8 @@ import {
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useAppState } from '../../app/AppState';
+import { DownloadedMapRow } from '../../components/DownloadedMapRow';
+import { useMemberMapRefresh } from '../../hooks/useMemberMapRefresh';
 import { SimpleMapRow } from '../../components/SimpleMapRow';
 import { colors } from '../../constants/theme';
 import { getImageAsset } from '../../data/images.generated';
@@ -38,21 +41,13 @@ export function UserScreen() {
   const navigation = useNavigation<any>();
   const state = useAppState();
   const { isAuthenticated, loadMember } = state;
-  useFocusEffect(
-    useCallback(() => {
-      if (!isAuthenticated) {
-        navigation.navigate('Auth');
-        return;
-      }
-      loadMember().catch(error => {
-        if (error instanceof ApiError && error.status === 401) {
-          navigation.navigate('Auth');
-          return;
-        }
-        Alert.alert('오류', '회원 정보를 불러오지 못했습니다.');
-      });
-    }, [isAuthenticated, loadMember, navigation]),
-  );
+  const { refreshing, error, refresh } = useMemberMapRefresh(isAuthenticated, loadMember);
+  useFocusEffect(useCallback(() => {
+    if (!isAuthenticated) navigation.navigate('Auth');
+  }, [isAuthenticated, navigation]));
+  useEffect(() => {
+    if (error instanceof ApiError && error.status === 401) navigation.navigate('Auth');
+  }, [error, navigation]);
   const getItems = (maps: SimpleMapInfo[]) =>
     [...maps].reverse().slice(0, 10);
   const profile =
@@ -84,6 +79,7 @@ export function UserScreen() {
   return (
     <ScrollView
       style={styles.screen}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.point} />}
       contentContainerStyle={[
         styles.content,
         { paddingBottom: contentPaddingBottom },
@@ -111,16 +107,38 @@ export function UserScreen() {
       ) : (
         <View style={styles.guestSpacing} />
       )}
-      <ListHeader
-        title="내가 찜한 리스트"
-        onPress={() => navigation.navigate('MyList', { kind: 'favorite' })}
-      />
-      <SimpleMapRow maps={getItems(state.favorites)} onPress={open} />
-      <ListHeader
-        title="좋아요 리스트"
-        onPress={() => navigation.navigate('MyList', { kind: 'like' })}
-      />
-      <SimpleMapRow maps={getItems(state.likes)} onPress={open} />
+      <View style={styles.listSections}>
+        <View>
+          <ListHeader
+            title="내가 찜한 리스트"
+            onPress={() => navigation.navigate('MyList', { kind: 'favorite' })}
+          />
+          <SimpleMapRow maps={getItems(state.favorites)} onPress={open} />
+        </View>
+        <View>
+          <ListHeader
+            title="좋아요 리스트"
+            onPress={() => navigation.navigate('MyList', { kind: 'like' })}
+          />
+          <SimpleMapRow maps={getItems(state.likes)} onPress={open} />
+        </View>
+        <View>
+          <ListHeader
+            title="다운로드 리스트"
+            onPress={() => navigation.navigate('Downloads')}
+          />
+          {error ? (
+            <Pressable onPress={refresh} style={styles.downloadStatus}>
+              <Text style={styles.downloadMessage}>{error.message}</Text>
+              <Text style={styles.retry}>다시 시도</Text>
+            </Pressable>
+          ) : null}
+          {state.downloads.slice(0, 10).map(map => <DownloadedMapRow key={map.uri} map={map} />)}
+          {!refreshing && !error && state.downloads.length === 0 ? (
+            <Text style={[styles.downloadStatus, styles.downloadMessage]}>다운로드한 맵 파일이 없습니다.</Text>
+          ) : null}
+        </View>
+      </View>
     </ScrollView>
   );
 }
@@ -162,8 +180,13 @@ const styles = StyleSheet.create({
   },
   secondaryButtonText: { color: colors.muted, fontSize: 12 },
   guestSpacing: { height: 48 },
+  downloadStatus: { marginHorizontal: 20, marginVertical: 14 },
+  downloadMessage: { color: colors.muted, fontSize: 12, lineHeight: 20 },
+  retry: { color: colors.point, marginTop: 8 },
+  listSections: { gap: 3 },
   listHeader: {
     height: 23,
+    marginBottom: 6,
     marginLeft: 20,
     paddingRight: 10,
     flexDirection: 'row',

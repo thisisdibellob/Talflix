@@ -10,6 +10,7 @@ class TalflixNativePackage : ReactPackage {
     reactContext: ReactApplicationContext,
   ): List<NativeModule> = listOf(
     TalflixDownloadModule(reactContext),
+    TalflixMapFilesModule(reactContext),
     TalflixAppInfoModule(reactContext),
   )
 

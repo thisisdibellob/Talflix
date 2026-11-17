@@ -77,7 +77,11 @@ export function MyListScreen({ navigation, route }: Props) {
     };
   }, [category, creator]);
 
-  const items = remoteList ? remoteMaps : kind === 'like' ? likes : favorites;
+  const items = remoteList
+    ? remoteMaps
+    : kind === 'like'
+    ? likes
+    : favorites;
   const title = remoteList
     ? ''
     : kind === 'like'

@@ -41,6 +41,7 @@ export type SimpleMapInfo = {
 export type MemberMapInfo = {
     likeMaps: SimpleMapInfo[];
     zzimMaps: SimpleMapInfo[];
+    codeName: Record<string, string>;
 };
 
 export type MapReactionResponse = {
@@ -185,10 +186,10 @@ export function getCategoryMaps(
     );
 }
 
-export function getMemberMaps(): Promise<MemberMapInfo> {
+export function getMemberMaps(codes: string[]): Promise<MemberMapInfo> {
     return apiRequest<MemberMapInfo>(
         '/api/escape-map/my',
-        {},
+        { method: 'POST', body: JSON.stringify({ codes }) },
         { authenticated: true },
     );
 }

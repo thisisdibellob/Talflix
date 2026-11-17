@@ -16,6 +16,7 @@ import talflix.escapemap.dto.SimpleMapInfo;
 import talflix.escapemap.exception.EscapeMapNotFoundException;
 import talflix.escapemap.repository.EscapeMapRepository;
 import talflix.member.domain.Member;
+import talflix.member.dto.MyPageRequest;
 import talflix.member.repository.MemberRepository;
 
 import java.util.*;
@@ -64,13 +65,29 @@ public class EscapeMapService {
                 .toList();
     }
 
-    public MemberMapInfo getMembersMapSimpleInfo(UUID memberUuid) {
+    public MemberMapInfo getMembersMapSimpleInfo(UUID memberUuid, MyPageRequest request) {
         Member member = getMember(memberUuid);
 
         List<SimpleMapInfo> likeMaps = getMapsInOrder(member.getLikeMaps());
         List<SimpleMapInfo> zzimMaps = getMapsInOrder(member.getZzimMaps());
 
-        return new MemberMapInfo(likeMaps, zzimMaps);
+        int maxStorageCount = member.getMaxStorageCount() == null ? 10 : member.getMaxStorageCount();
+        List<String> codes = request == null || request.codes() == null
+                ? List.of()
+                : request.codes().stream()
+                        .filter(Objects::nonNull)
+                        .distinct()
+                        .limit(maxStorageCount)
+                        .toList();
+
+        Map<String, String> codeName = escapeMapRepository.findAllByCodeIn(codes)
+                .stream()
+                .collect(Collectors.toMap(
+                        EscapeMap::getCode,
+                        EscapeMap::getTitle
+                ));
+
+        return new MemberMapInfo(likeMaps, zzimMaps, codeName);
     }
 
     private List<SimpleMapInfo> getMapsInOrder(List<String> mapCodes) {

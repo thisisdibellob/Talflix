@@ -47,6 +47,7 @@ export type RootStackParamList = {
     creator?: string;
     category?: MapCategoryFilter;
   };
+  Downloads: undefined;
   Settings: undefined;
   Auth: undefined;
   PasswordResetRequest: undefined;

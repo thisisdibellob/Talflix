@@ -56,6 +56,9 @@ public class Member {
     @Column(name = "download_count_date")
     private LocalDate downloadCountDate;
 
+    @Column(name = "max_storage_count", nullable = false)
+    private Integer maxStorageCount;
+
     @ElementCollection
     @CollectionTable(name = "member_like_maps", joinColumns = @JoinColumn(name = "member_uuid"))
     @OrderColumn(name = "map_order")
@@ -98,6 +101,7 @@ public class Member {
         member.name = name.trim();
         member.currentDownloadCount = 0;
         member.maxDownloadCount = 5;
+        member.maxStorageCount = 10;
         Instant now = Instant.now();
         member.createdAt = now;
         member.updatedAt = now;
@@ -117,6 +121,7 @@ public class Member {
         member.name = normalizedName.substring(0, Math.min(normalizedName.length(), 30));
         member.currentDownloadCount = 0;
         member.maxDownloadCount = 5;
+        member.maxStorageCount = 10;
         Instant now = Instant.now();
         member.createdAt = now;
         member.updatedAt = now;
