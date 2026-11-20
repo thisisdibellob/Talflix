@@ -17,17 +17,19 @@ import {
   storageKeys,
 } from '../services/storage/preferences';
 import {
-  getMemberMaps,
   setLike as requestLikeState,
   setZzim as requestZzimState,
   type SimpleMapInfo,
 } from '../services/content/contentService';
+import { synchronizeMemberMaps } from '../services/download/memberMapSync';
+import type { DownloadedMap } from '../services/download/localMapService';
 import * as memberService from '../services/member/memberService';
 import type { Member } from '../services/member/memberService';
 import {
   signInWithGoogle,
   signOutFromGoogle,
 } from '../services/member/googleSignInService';
+import { signInWithApple } from '../services/member/appleSignInService';
 import {
   clearStoredTokens,
   loadStoredTokens,
@@ -39,6 +41,7 @@ type AppStateValue = {
   ready: boolean;
   favorites: SimpleMapInfo[];
   likes: SimpleMapInfo[];
+  downloads: DownloadedMap[];
   userLikes: number[];
   profileImage: number;
   profileName: string;
@@ -65,6 +68,7 @@ type AppStateValue = {
   ) => Promise<memberService.SignupResult>;
   login: (email: string, password: string) => Promise<void>;
   googleLogin: () => Promise<void>;
+  appleLogin: () => Promise<void>;
   ensureAuthentication: () => Promise<boolean>;
   loadMember: () => Promise<void>;
   logout: () => Promise<void>;
@@ -95,6 +99,7 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
   const [ready, setReady] = useState(false);
   const [favorites, setFavorites] = useState<SimpleMapInfo[]>([]);
   const [likes, setLikes] = useState<SimpleMapInfo[]>([]);
+  const [downloads, setDownloads] = useState<DownloadedMap[]>([]);
   const [userLikes, setUserLikes] = useState<number[]>(emptyUserLikes);
   const [profileImage, setProfileImage] = useState(0);
   const [profileName, setProfileName] = useState('유저1730501');
@@ -105,64 +110,79 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
   const confirmedFavoriteUuids = useRef(new Set<string>());
   const confirmedStateRevision = useRef(0);
 
-  const refreshMapReactions = useCallback(async () => {
-    let maps: Awaited<ReturnType<typeof getMemberMaps>>;
-    let revisionAtStart: number;
-    do {
-      revisionAtStart = confirmedStateRevision.current;
-      maps = await getMemberMaps();
-    } while (revisionAtStart !== confirmedStateRevision.current);
+  const authRevision = useRef(0);
+  const memberMapsRequest = useRef<Promise<void> | null>(null);
 
-    confirmedLikeUuids.current = new Set(maps.likeMaps.map(map => map.uuid));
-    confirmedFavoriteUuids.current = new Set(
-      maps.zzimMaps.map(map => map.uuid),
-    );
-    pendingReactions.current.forEach(pending => {
-      const confirmedUuids = pending.type === 'like'
-        ? confirmedLikeUuids.current
-        : confirmedFavoriteUuids.current;
-      pending.confirmedActive = confirmedUuids.has(pending.map.uuid);
-    });
-    setLikes(previous => {
-      const pendingMaps = new Map(previous.map(map => [map.uuid, map]));
-      const merged = [...maps.likeMaps];
-      pendingReactions.current.forEach(({ desiredActive: active }, key) => {
-        if (!key.startsWith('like:')) {
-          return;
-        }
-        const uuid = key.slice('like:'.length);
-        const index = merged.findIndex(map => map.uuid === uuid);
-        if (!active && index >= 0) {
-          merged.splice(index, 1);
-        } else if (active && index < 0) {
-          const pendingMap = pendingMaps.get(uuid);
-          if (pendingMap) {
-            merged.push(pendingMap);
-          }
-        }
+  const refreshMapReactions = useCallback((): Promise<void> => {
+    if (memberMapsRequest.current) return memberMapsRequest.current;
+    const session = authRevision.current;
+    const isCurrent = () => session === authRevision.current;
+    const request = (async () => {
+      let maps: NonNullable<Awaited<ReturnType<typeof synchronizeMemberMaps>>>;
+      let revisionAtStart: number;
+      do {
+        revisionAtStart = confirmedStateRevision.current;
+        const result = await synchronizeMemberMaps(isCurrent);
+        if (!result || !isCurrent()) return;
+        maps = result;
+      } while (revisionAtStart !== confirmedStateRevision.current);
+
+      setDownloads(maps.downloads);
+      confirmedLikeUuids.current = new Set(maps.likeMaps.map(map => map.uuid));
+      confirmedFavoriteUuids.current = new Set(
+        maps.zzimMaps.map(map => map.uuid),
+      );
+      pendingReactions.current.forEach(pending => {
+        const confirmedUuids = pending.type === 'like'
+          ? confirmedLikeUuids.current
+          : confirmedFavoriteUuids.current;
+        pending.confirmedActive = confirmedUuids.has(pending.map.uuid);
       });
-      return merged;
-    });
-    setFavorites(previous => {
-      const pendingMaps = new Map(previous.map(map => [map.uuid, map]));
-      const merged = [...maps.zzimMaps];
-      pendingReactions.current.forEach(({ desiredActive: active }, key) => {
-        if (!key.startsWith('favorite:')) {
-          return;
-        }
-        const uuid = key.slice('favorite:'.length);
-        const index = merged.findIndex(map => map.uuid === uuid);
-        if (!active && index >= 0) {
-          merged.splice(index, 1);
-        } else if (active && index < 0) {
-          const pendingMap = pendingMaps.get(uuid);
-          if (pendingMap) {
-            merged.push(pendingMap);
+      setLikes(previous => {
+        const pendingMaps = new Map(previous.map(map => [map.uuid, map]));
+        const merged = [...maps.likeMaps];
+        pendingReactions.current.forEach(({ desiredActive: active }, key) => {
+          if (!key.startsWith('like:')) {
+            return;
           }
-        }
+          const uuid = key.slice('like:'.length);
+          const index = merged.findIndex(map => map.uuid === uuid);
+          if (!active && index >= 0) {
+            merged.splice(index, 1);
+          } else if (active && index < 0) {
+            const pendingMap = pendingMaps.get(uuid);
+            if (pendingMap) {
+              merged.push(pendingMap);
+            }
+          }
+        });
+        return merged;
       });
-      return merged;
+      setFavorites(previous => {
+        const pendingMaps = new Map(previous.map(map => [map.uuid, map]));
+        const merged = [...maps.zzimMaps];
+        pendingReactions.current.forEach(({ desiredActive: active }, key) => {
+          if (!key.startsWith('favorite:')) {
+            return;
+          }
+          const uuid = key.slice('favorite:'.length);
+          const index = merged.findIndex(map => map.uuid === uuid);
+          if (!active && index >= 0) {
+            merged.splice(index, 1);
+          } else if (active && index < 0) {
+            const pendingMap = pendingMaps.get(uuid);
+            if (pendingMap) {
+              merged.push(pendingMap);
+            }
+          }
+        });
+        return merged;
+      });
+    })().finally(() => {
+      if (memberMapsRequest.current === request) memberMapsRequest.current = null;
     });
+    memberMapsRequest.current = request;
+    return request;
   }, []);
 
   const syncMapReactionState = useCallback(
@@ -200,6 +220,8 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
   );
 
   const saveAuth = useCallback(async (result: memberService.AuthResult) => {
+    authRevision.current += 1;
+    memberMapsRequest.current = null;
     setIsAuthenticated(true);
     setMember(result.member);
     setProfileName(result.member.name);
@@ -210,16 +232,20 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
     } catch {
       setFavorites([]);
       setLikes([]);
+      setDownloads([]);
       confirmedLikeUuids.current.clear();
       confirmedFavoriteUuids.current.clear();
     }
   }, [refreshMapReactions]);
 
   const clearAuth = useCallback(async () => {
+    authRevision.current += 1;
+    memberMapsRequest.current = null;
     setIsAuthenticated(false);
     setMember(null);
     setFavorites([]);
     setLikes([]);
+    setDownloads([]);
     pendingReactions.current.forEach(pending => {
       if (pending.timer) {
         clearTimeout(pending.timer);
@@ -236,10 +262,13 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
   useEffect(
     () =>
       subscribeToAuthCleared(() => {
+        authRevision.current += 1;
+        memberMapsRequest.current = null;
         setIsAuthenticated(false);
         setMember(null);
         setFavorites([]);
         setLikes([]);
+        setDownloads([]);
         pendingReactions.current.forEach(pending => {
           if (pending.timer) {
             clearTimeout(pending.timer);
@@ -288,6 +317,7 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
           } catch {
             setFavorites([]);
             setLikes([]);
+            setDownloads([]);
           }
         } else {
           await clearAuth();
@@ -490,6 +520,10 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
     await saveAuth(await signInWithGoogle());
   }, [saveAuth]);
 
+  const appleLogin = useCallback(async () => {
+    await saveAuth(await signInWithApple());
+  }, [saveAuth]);
+
   const ensureAuthentication = useCallback(async () => {
     const tokens = await loadStoredTokens();
     if (!tokens || isExpired(tokens.refreshTokenExpiresAt)) {
@@ -552,6 +586,7 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
       ready,
       favorites,
       likes,
+      downloads,
       userLikes,
       profileImage,
       profileName,
@@ -567,6 +602,7 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
       resendSignupVerification,
       login,
       googleLogin,
+      appleLogin,
       ensureAuthentication,
       loadMember,
       logout,
@@ -576,8 +612,10 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
       favorites,
       ensureAuthentication,
       likes,
+      downloads,
       login,
       googleLogin,
+      appleLogin,
       loadMember,
       logout,
       member,

@@ -12,7 +12,12 @@ import {
   View,
 } from 'react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import {
+  AppleButton,
+  appleAuth,
+} from '@invertase/react-native-apple-authentication';
 import { useAppState } from '../../app/AppState';
+import { AppleSignInCancelledError } from '../../services/member/appleSignInService';
 import { GoogleSignInCancelledError } from '../../services/member/googleSignInService';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { colors } from '../../constants/theme';
@@ -24,7 +29,13 @@ type Props = {
 };
 
 export function AuthScreen({ navigation }: Props) {
-  const { login, googleLogin, signup, resendSignupVerification } = useAppState();
+  const {
+    login,
+    googleLogin,
+    appleLogin,
+    signup,
+    resendSignupVerification,
+  } = useAppState();
   const { height: screenHeight } = useWindowDimensions();
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
@@ -118,7 +129,25 @@ export function AuthScreen({ navigation }: Props) {
       navigation.goBack();
     } catch (reason) {
       if (!(reason instanceof GoogleSignInCancelledError)) {
-        setError(reason instanceof Error ? reason.message : 'Google 로그인에 실패했습니다.');
+        setError('Google 로그인에 실패했습니다. 잠시 후 다시 시도해주세요.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const submitAppleLogin = async () => {
+    if (loading) {
+      return;
+    }
+    setError('');
+    setLoading(true);
+    try {
+      await appleLogin();
+      navigation.goBack();
+    } catch (reason) {
+      if (!(reason instanceof AppleSignInCancelledError)) {
+        setError('Apple 로그인에 실패했습니다. 잠시 후 다시 시도해주세요.');
       }
     } finally {
       setLoading(false);
@@ -245,6 +274,15 @@ export function AuthScreen({ navigation }: Props) {
               />
               <Text style={styles.googleButtonText}>Google로 계속하기</Text>
             </Pressable>
+            {Platform.OS === 'ios' && appleAuth.isSupported && (
+              <AppleButton
+                buttonStyle={AppleButton.Style.WHITE}
+                buttonType={AppleButton.Type.CONTINUE}
+                cornerRadius={7}
+                style={[styles.appleButton, loading && styles.disabledButton]}
+                onPress={submitAppleLogin}
+              />
+            )}
           </>
         )}
         {mode === 'login' && (
@@ -327,6 +365,8 @@ const styles = StyleSheet.create({
   },
   googleLogo: { width: 20, height: 20, marginRight: 12 },
   googleButtonText: { color: '#202124', fontSize: 16, fontWeight: '600' },
+  appleButton: { width: '100%', height: 52, marginTop: 12 },
+  disabledButton: { opacity: 0.5 },
   forgotPasswordText: {
     color: '#ffffff',
     textAlign: 'center',

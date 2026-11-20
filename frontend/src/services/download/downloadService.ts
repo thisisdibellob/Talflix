@@ -1,9 +1,10 @@
 import {
-  Linking,
+  Alert,
   NativeModules,
   PermissionsAndroid,
   Platform,
 } from 'react-native';
+import ReactNativeBlobUtil from 'react-native-blob-util';
 
 type TalflixDownloadModule = {
   downloadFile(url: string, fileName: string): Promise<number>;
@@ -13,12 +14,64 @@ const talflixDownload = NativeModules.TalflixDownload as
   | TalflixDownloadModule
   | undefined;
 
+let downloadSequence = 0;
+
+async function availableDocumentPath(fileName: string): Promise<string> {
+  const directory = ReactNativeBlobUtil.fs.dirs.DocumentDir;
+  const extensionIndex = fileName.lastIndexOf('.');
+  const stem = extensionIndex > 0 ? fileName.slice(0, extensionIndex) : fileName;
+  const extension = extensionIndex > 0 ? fileName.slice(extensionIndex) : '';
+  let path = `${directory}/${fileName}`;
+  let suffix = 1;
+
+  while (await ReactNativeBlobUtil.fs.exists(path)) {
+    path = `${directory}/${stem} (${suffix})${extension}`;
+    suffix += 1;
+  }
+
+  return path;
+}
+
+async function downloadFileIOS(url: string, fileName: string): Promise<void> {
+  const safeFileName = fileName
+    .split(/[\\/]/)
+    .pop()!
+    .replace(/[:*?"<>|]/g, '_')
+    .trim();
+  if (!safeFileName || safeFileName === '.' || safeFileName === '..') {
+    throw new Error('다운로드 파일명이 올바르지 않습니다.');
+  }
+
+  downloadSequence += 1;
+  const temporaryPath = `${ReactNativeBlobUtil.fs.dirs.CacheDir}/talflix-download-${Date.now()}-${downloadSequence}.tmp`;
+
+  try {
+    const res = await ReactNativeBlobUtil.config({
+      path: temporaryPath,
+    }).fetch('GET', url);
+
+    const status = res.info().status;
+    if (status < 200 || status >= 300) {
+      throw new Error('탈출맵 파일을 내려받지 못했습니다.');
+    }
+
+    const destination = await availableDocumentPath(safeFileName);
+    await ReactNativeBlobUtil.fs.mv(temporaryPath, destination);
+    Alert.alert(
+      '다운로드 완료',
+      '파일 앱의 "나의 iPhone → Talflix"에서 맵 파일을 확인할 수 있습니다.',
+    );
+  } finally {
+    await ReactNativeBlobUtil.fs.unlink(temporaryPath).catch(() => undefined);
+  }
+}
+
 export async function downloadFile(
   url: string,
   fileName: string,
 ): Promise<void> {
   if (Platform.OS !== 'android') {
-    await Linking.openURL(url);
+    await downloadFileIOS(url, fileName);
     return;
   }
 

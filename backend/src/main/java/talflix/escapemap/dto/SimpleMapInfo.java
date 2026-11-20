@@ -1,6 +1,7 @@
 package talflix.escapemap.dto;
 
 import talflix.escapemap.domain.EscapeMap;
+import talflix.home.dto.CachedSimpleMapInfo;
 
 import java.util.UUID;
 
@@ -13,6 +14,14 @@ public record SimpleMapInfo(
         return new SimpleMapInfo(
                 escapeMap.getUuid(),
                 escapeMap.getTitle(),
+                thumbnailUrl
+        );
+    }
+
+    public static SimpleMapInfo from(CachedSimpleMapInfo cachedSimpleMapInfo, String thumbnailUrl) {
+        return new SimpleMapInfo(
+                cachedSimpleMapInfo.uuid(),
+                cachedSimpleMapInfo.title(),
                 thumbnailUrl
         );
     }

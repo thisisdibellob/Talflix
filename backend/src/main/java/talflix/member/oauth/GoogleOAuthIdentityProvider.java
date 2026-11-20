@@ -47,7 +47,7 @@ public class GoogleOAuthIdentityProvider implements OAuthIdentityProvider {
     }
 
     @Override
-    public OAuthIdentity verify(String idToken) {
+    public OAuthIdentity verify(OAuthCredential credential) {
         if (!enabled || clientId.isBlank()) {
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
@@ -56,7 +56,7 @@ public class GoogleOAuthIdentityProvider implements OAuthIdentityProvider {
         }
 
         try {
-            Jwt jwt = jwtDecoder.decode(idToken);
+            Jwt jwt = jwtDecoder.decode(credential.idToken());
             String issuer = jwt.getIssuer() == null ? null : jwt.getIssuer().toString();
             if (!ALLOWED_ISSUERS.contains(issuer)
                     || !jwt.getAudience().contains(clientId)) {

@@ -12,4 +12,9 @@ public class WebsiteController {
     public Resource homepage() {
         return new ClassPathResource("static/home.html");
     }
+
+    @GetMapping(value = "/post", produces = "text/html;charset=UTF-8")
+    public Resource sharedPost() {
+        return new ClassPathResource("static/post.html");
+    }
 }
