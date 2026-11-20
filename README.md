@@ -38,7 +38,7 @@ Talflix(탈플릭스)는 전 세계의 마인크래프트 탈출맵을 보관하
 - **맵 다운로드**: Firebase에서 `.mcworld` 파일을 받아 기기의 다운로드 폴더에 저장합니다.
 - **찜과 좋아요**: 관심 있는 작품을 기기에 저장하고 마이 페이지에서 다시 볼 수 있습니다.
 - **취향 기반 추천**: 다운로드 기록을 바탕으로 선호 장르를 반영한 콘텐츠를 추천합니다.
-- **공유 및 딥링크**: 작품 링크를 공유하고 `talflix://post` 링크로 상세 화면을 바로 열 수 있습니다.
+- **공유 및 앱 링크**: `https://talflix.com/post` 링크를 공유하고, 앱이 설치된 기기에서는 작품 상세 화면을 바로 엽니다.
 - **프로필 설정**: 프로필 이미지와 이름을 기기에 저장해 사용할 수 있습니다.
 
 ## 화면 미리보기
@@ -115,19 +115,21 @@ talflix/build/outputs/apk/debug/talflix-debug.apk
 
 ## 딥링크 테스트
 
-작품 코드를 쿼리의 `id`에 담아 상세 화면을 열 수 있습니다.
+작품 UUID를 쿼리에 담은 HTTPS 앱 링크로 상세 화면을 열 수 있습니다.
 
 ```bash
 adb shell am start \
   -a android.intent.action.VIEW \
-  -d "talflix://post?id=talchulmapContent001029"
+  -d "https://talflix.com/post?uuid=talchulmapContent001029"
 ```
 
-딥링크 형식은 다음과 같습니다.
+공유 링크 형식은 다음과 같습니다.
 
 ```text
-talflix://post?id=talchulmapContent{6자리_작품_코드}
+https://talflix.com/post?uuid={작품_UUID}
 ```
+
+앱이 설치되지 않은 모바일 기기에서는 공개 랜딩 페이지를 거쳐 해당 플랫폼의 스토어로 이동합니다.
 
 ## 프로젝트 구조
 

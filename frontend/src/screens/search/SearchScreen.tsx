@@ -17,6 +17,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { useFloatingTabBarLayout } from '../../app/navigation/floatingTabBar';
 import { colors } from '../../constants/theme';
 import { LegacyIcon } from '../../components/LegacyIcon';
 import { SimpleMapCard } from '../../components/SimpleMapCard';
@@ -167,6 +168,7 @@ function GenreChipGroup({
 }
 
 export function SearchScreen() {
+  const { contentPaddingBottom } = useFloatingTabBarLayout();
   const navigation = useNavigation<any>();
   const listRef = useRef<FlatList<SearchResultItem[]>>(null);
   const searchGeneration = useRef(0);
@@ -386,7 +388,10 @@ export function SearchScreen() {
     <View style={styles.screen}>
       <FlatList
         ref={listRef}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: contentPaddingBottom + 60 },
+        ]}
         data={rows}
         keyExtractor={(row, index) =>
           row.map((map, i) => getMapKey(map, index * columns + i)).join('|')
@@ -513,7 +518,7 @@ export function SearchScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="검색 화면 최상단으로 이동"
-          style={styles.scrollTopButton}
+          style={[styles.scrollTopButton, { bottom: contentPaddingBottom }]}
           onPress={() =>
             listRef.current?.scrollToOffset({ offset: 0, animated: true })
           }

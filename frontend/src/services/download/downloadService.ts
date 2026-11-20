@@ -3,7 +3,6 @@ import {
   NativeModules,
   PermissionsAndroid,
   Platform,
-  Share,
 } from 'react-native';
 import ReactNativeBlobUtil from 'react-native-blob-util';
 
@@ -15,35 +14,55 @@ const talflixDownload = NativeModules.TalflixDownload as
   | TalflixDownloadModule
   | undefined;
 
-function confirmShareGuide(): Promise<void> {
-  return new Promise(resolve => {
-    Alert.alert(
-      '탈출맵 다운로드',
-      '잠시 후 공유 시트가 열리면 "파일에 저장"을 선택해야 다운로드가 완료됩니다.',
-      [{ text: '확인', onPress: () => resolve() }],
-    );
-  });
+let downloadSequence = 0;
+
+async function availableDocumentPath(fileName: string): Promise<string> {
+  const directory = ReactNativeBlobUtil.fs.dirs.DocumentDir;
+  const extensionIndex = fileName.lastIndexOf('.');
+  const stem = extensionIndex > 0 ? fileName.slice(0, extensionIndex) : fileName;
+  const extension = extensionIndex > 0 ? fileName.slice(extensionIndex) : '';
+  let path = `${directory}/${fileName}`;
+  let suffix = 1;
+
+  while (await ReactNativeBlobUtil.fs.exists(path)) {
+    path = `${directory}/${stem} (${suffix})${extension}`;
+    suffix += 1;
+  }
+
+  return path;
 }
 
 async function downloadFileIOS(url: string, fileName: string): Promise<void> {
-  const destPath = `${ReactNativeBlobUtil.fs.dirs.CacheDir}/${fileName}`;
-
-  const res = await ReactNativeBlobUtil.config({
-    path: destPath,
-  }).fetch('GET', url);
-
-  const status = res.info().status;
-  if (status < 200 || status >= 300) {
-    await ReactNativeBlobUtil.fs.unlink(res.path()).catch(() => undefined);
-    throw new Error('탈출맵 파일을 내려받지 못했습니다.');
+  const safeFileName = fileName
+    .split(/[\\/]/)
+    .pop()!
+    .replace(/[:*?"<>|]/g, '_')
+    .trim();
+  if (!safeFileName || safeFileName === '.' || safeFileName === '..') {
+    throw new Error('다운로드 파일명이 올바르지 않습니다.');
   }
 
-  await confirmShareGuide();
+  downloadSequence += 1;
+  const temporaryPath = `${ReactNativeBlobUtil.fs.dirs.CacheDir}/talflix-download-${Date.now()}-${downloadSequence}.tmp`;
 
   try {
-    await Share.share({ url: `file://${res.path()}` });
+    const res = await ReactNativeBlobUtil.config({
+      path: temporaryPath,
+    }).fetch('GET', url);
+
+    const status = res.info().status;
+    if (status < 200 || status >= 300) {
+      throw new Error('탈출맵 파일을 내려받지 못했습니다.');
+    }
+
+    const destination = await availableDocumentPath(safeFileName);
+    await ReactNativeBlobUtil.fs.mv(temporaryPath, destination);
+    Alert.alert(
+      '다운로드 완료',
+      '파일 앱의 "나의 iPhone → Talflix"에서 맵 파일을 확인할 수 있습니다.',
+    );
   } finally {
-    await ReactNativeBlobUtil.fs.unlink(res.path()).catch(() => undefined);
+    await ReactNativeBlobUtil.fs.unlink(temporaryPath).catch(() => undefined);
   }
 }
 

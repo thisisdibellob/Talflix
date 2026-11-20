@@ -34,7 +34,7 @@ public class SecurityConfig {
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))  // Spring Security가 서버의 HTTP 세션에 로그인 정보를 저장하지 않음
                 .authorizeHttpRequests(authorize -> authorize
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers("/", "/privacy").permitAll()
+                        .requestMatchers("/", "/post", "/privacy").permitAll()
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/members/signup",
@@ -52,6 +52,7 @@ public class SecurityConfig {
                                 "/.well-known/assetlinks.json",
                                 "/.well-known/apple-app-site-association",
                                 "/api/privacy",
+                                "/api/app-version",
                                 "/api/home",
                                 "/api/home/**"
                         ).permitAll()  // 홈 화면 공개
