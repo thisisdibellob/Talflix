@@ -11,6 +11,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import talflix.escapemap.domain.EscapeMap;
+import talflix.escapemap.domain.type.Difficulty;
+import talflix.escapemap.domain.type.Playtime;
+import talflix.escapemap.domain.type.Quality;
 
 import java.util.Collection;
 import java.util.List;
@@ -20,6 +23,12 @@ import java.util.UUID;
 
 @Repository
 public interface EscapeMapRepository extends JpaRepository<EscapeMap, Long>, JpaSpecificationExecutor<EscapeMap> {
+
+    List<EscapeMap> findByQuality(Quality quality);
+
+    List<EscapeMap> findByDifficulty(Difficulty difficulty);
+
+    List<EscapeMap> findByPlaytime(Playtime playtime);
 
     Optional<EscapeMap> findByCode(String code);
 
@@ -55,7 +64,16 @@ public interface EscapeMapRepository extends JpaRepository<EscapeMap, Long>, Jpa
 
     List<EscapeMap> findByCodeStartingWith(String codePrefix);
 
-    List<EscapeMap> findByCreator(String creator);
+    @Query("""
+            select escapeMap
+            from EscapeMap escapeMap
+            where escapeMap.creator = :creator
+            order by
+                case when escapeMap.releaseDate is null then 1 else 0 end,
+                escapeMap.releaseDate desc,
+                escapeMap.code asc
+            """)
+    List<EscapeMap> findByCreator(@Param("creator") String creator);
 
     @Query(
             value = """

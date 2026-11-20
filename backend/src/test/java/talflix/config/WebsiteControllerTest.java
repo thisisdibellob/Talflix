@@ -35,4 +35,13 @@ class WebsiteControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith("text/html"));
     }
+
+    @Test
+    void returnsPublicSharedPostLandingPageWithoutAuthentication() throws Exception {
+        mockMvc.perform(get("/post").queryParam("uuid", "talchulmapContent001029"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("text/html"))
+                .andExpect(content().string(containsString("탈플릭스 앱에서 작품을 확인하세요")))
+                .andExpect(content().string(containsString("/api/app-version?platform=")));
+    }
 }
