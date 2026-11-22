@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="탈플릭스에서 공유된 탈출맵을 확인하세요.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="탈플릭스">
+    <meta property="og:title" content="탈플릭스에서 공유된 탈출맵">
+    <meta property="og:description" content="앱에서 작품 정보와 다운로드 방법을 확인하세요.">
+    <title>탈플릭스 | 공유된 탈출맵</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --background: #17171b;
+            --surface: #2d2f36;
+            --text: #f8fafc;
+            --muted: #afafaf;
+            --accent: #1bc258;
+            --accent-light: #65e493;
+            --border: rgba(255, 255, 255, 0.1);
+        }
+        * { box-sizing: border-box; }
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: grid;
+            place-items: center;
+            padding: 24px;
+            background:
+                    radial-gradient(circle at 15% 0%, rgba(27, 194, 88, 0.22), transparent 34rem),
+                    radial-gradient(circle at 90% 70%, rgba(27, 194, 88, 0.1), transparent 30rem),
+                    var(--background);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+            line-height: 1.6;
+            word-break: keep-all;
+        }
+        main {
+            width: min(480px, 100%);
+            padding: clamp(32px, 8vw, 52px);
+            border: 1px solid var(--border);
+            border-radius: 28px;
+            background: rgba(45, 47, 54, 0.94);
+            box-shadow: 0 28px 80px rgba(0, 0, 0, 0.32);
+            text-align: center;
+        }
+        .brand {
+            margin: 0 0 28px;
+            color: var(--accent-light);
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+        }
+        h1 {
+            margin: 0;
+            font-size: clamp(30px, 8vw, 42px);
+            line-height: 1.18;
+            letter-spacing: -0.045em;
+        }
+        p { margin: 20px 0 0; color: var(--muted); }
+        .actions { display: grid; gap: 12px; margin-top: 34px; }
+        .button {
+            display: flex;
+            min-height: 52px;
+            align-items: center;
+            justify-content: center;
+            padding: 14px 20px;
+            border-radius: 14px;
+            background: var(--accent);
+            color: #fff;
+            font-weight: 800;
+            text-decoration: none;
+        }
+        .button[aria-disabled="true"] {
+            cursor: default;
+            opacity: 0.55;
+            pointer-events: none;
+        }
+        .home-link { color: var(--muted); font-size: 14px; text-decoration: none; }
+        .status { min-height: 25px; font-size: 14px; }
+    </style>
+</head>
+<body>
+<main>
+    <div class="brand">TALFLIX</div>
+    <h1>탈플릭스 앱에서 작품을 확인하세요</h1>
+    <p id="status" class="status" role="status">기기에 맞는 스토어를 확인하고 있습니다.</p>
+    <div class="actions">
+        <a id="store-link" class="button" href="#" aria-disabled="true">탈플릭스 설치하기</a>
+        <a class="home-link" href="/">탈플릭스 홈으로 이동</a>
+    </div>
+</main>
+<script>
+    (() => {
+        const status = document.getElementById('status');
+        const storeLink = document.getElementById('store-link');
+        const userAgent = navigator.userAgent || '';
+        const platform = /Android/i.test(userAgent)
+            ? 'android'
+            : /iPhone|iPad|iPod/i.test(userAgent)
+                ? 'ios'
+                : null;
+
+        if (!platform) {
+            status.textContent = '휴대폰에서 이 링크를 열면 앱 또는 스토어로 이동합니다.';
+            storeLink.textContent = '모바일에서 열어주세요';
+            return;
+        }
+
+        fetch(`/api/app-version?platform=${platform}`, {
+            headers: { Accept: 'application/json' },
+            credentials: 'omit',
+        })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('스토어 정보를 불러올 수 없습니다.');
+                }
+                return response.json();
+            })
+            .then(version => {
+                const storeUrl = version.webStoreUrl || version.storeUrl;
+                if (!storeUrl) {
+                    status.textContent = '해당 기기의 스토어 출시를 준비하고 있습니다.';
+                    storeLink.textContent = '스토어 준비 중';
+                    return;
+                }
+
+                storeLink.href = storeUrl;
+                storeLink.setAttribute('aria-disabled', 'false');
+                status.textContent = '잠시 후 스토어로 이동합니다.';
+                window.setTimeout(() => window.location.replace(storeUrl), 1200);
+            })
+            .catch(() => {
+                status.textContent = '스토어 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.';
+                storeLink.textContent = '다시 시도하기';
+                storeLink.href = window.location.href;
+                storeLink.setAttribute('aria-disabled', 'false');
+            });
+    })();
+</script>
+</body>
+</html>

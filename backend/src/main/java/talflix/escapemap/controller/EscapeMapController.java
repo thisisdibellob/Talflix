@@ -5,9 +5,13 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import talflix.escapemap.domain.type.Difficulty;
+import talflix.escapemap.domain.type.Playtime;
+import talflix.escapemap.domain.type.Quality;
 import talflix.escapemap.dto.*;
 import talflix.escapemap.service.EscapeMapService;
 import talflix.escapemap.service.MapDownloadService;
+import talflix.member.dto.MyPageRequest;
 import talflix.member.security.MemberPrincipal;
 
 import java.util.List;
@@ -32,9 +36,27 @@ public class EscapeMapController {
         return escapeMapService.getCreatorsMapSimpleInfo(creator);
     }
 
-    @GetMapping("/my")
-    public MemberMapInfo getMembersMapSimpleInfo(@AuthenticationPrincipal MemberPrincipal principal) {
-        return escapeMapService.getMembersMapSimpleInfo(principal.memberId());
+    @GetMapping("/quality/{qualityType}")
+    public List<SimpleMapInfo> getQualityMapSimpleInfo(@PathVariable Quality qualityType) {
+        return escapeMapService.getQualityMapSimpleInfo(qualityType);
+    }
+
+    @GetMapping("/difficulty/{difficultyType}")
+    public List<SimpleMapInfo> getDifficultyMapSimpleInfo(@PathVariable Difficulty difficultyType) {
+        return escapeMapService.getDifficultyMapSimpleInfo(difficultyType);
+    }
+
+    @GetMapping("/playtime/{playtimeType}")
+    public List<SimpleMapInfo> getPlaytimeMapSimpleInfo(@PathVariable Playtime playtimeType) {
+        return escapeMapService.getPlaytimeMapSimpleInfo(playtimeType);
+    }
+
+    @PostMapping("/my")
+    public MemberMapInfo getMembersMapSimpleInfo(
+            @AuthenticationPrincipal MemberPrincipal principal,
+            @RequestBody MyPageRequest request
+    ) {
+        return escapeMapService.getMembersMapSimpleInfo(principal.memberId(), request);
     }
 
     @PostMapping("/{mapUuid}/download")

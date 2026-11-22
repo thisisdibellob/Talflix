@@ -15,6 +15,21 @@ spring:
 talflix:
   auth:
     session-cache-enabled: ${AUTH_SESSION_CACHE_ENABLED:true}
+  app-version:
+    android:
+      latest-version: "${APP_ANDROID_LATEST_VERSION:1.4.2}"
+      latest-build: ${APP_ANDROID_LATEST_BUILD:41}
+      minimum-build: ${APP_ANDROID_MINIMUM_BUILD:1}
+      store-url: "${APP_ANDROID_STORE_URL:https://play.google.com/store/apps/details?id=com.thisisdebellob.talflix}"
+      web-store-url: "${APP_ANDROID_WEB_STORE_URL:https://play.google.com/store/apps/details?id=com.thisisdebellob.talflix}"
+      message: "${APP_ANDROID_UPDATE_MESSAGE:스토어에서 새로운 버전으로 업데이트 해주세요.}"
+    ios:
+      latest-version: "${APP_IOS_LATEST_VERSION:1.4.2}"
+      latest-build: ${APP_IOS_LATEST_BUILD:35}
+      minimum-build: ${APP_IOS_MINIMUM_BUILD:1}
+      store-url: "${APP_IOS_STORE_URL:}"
+      web-store-url: "${APP_IOS_WEB_STORE_URL:}"
+      message: "${APP_IOS_UPDATE_MESSAGE:스토어에서 새로운 버전으로 업데이트 해주세요.}"
 
 logging:
   level:

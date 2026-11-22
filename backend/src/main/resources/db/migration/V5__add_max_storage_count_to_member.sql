@@ -1,0 +1,2 @@
+ALTER TABLE member
+    ADD COLUMN max_storage_count INTEGER NOT NULL DEFAULT 10;

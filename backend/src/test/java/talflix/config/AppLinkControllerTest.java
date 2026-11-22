@@ -41,8 +41,12 @@ class AppLinkControllerTest {
                 .andExpect(jsonPath("$.applinks.details[0].appID")
                         .value("APFZ6Z3994.com.thisisdebellob.talflix"))
                 .andExpect(jsonPath("$.applinks.details[0].paths[0]")
-                        .value("/password-reset"))
+                        .value("/post"))
                 .andExpect(jsonPath("$.applinks.details[0].paths[1]")
+                        .value("/post/*"))
+                .andExpect(jsonPath("$.applinks.details[0].paths[2]")
+                        .value("/password-reset"))
+                .andExpect(jsonPath("$.applinks.details[0].paths[3]")
                         .value("/email-verification"));
     }
 }

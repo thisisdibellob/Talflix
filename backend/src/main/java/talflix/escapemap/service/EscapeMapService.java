@@ -6,6 +6,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import talflix.escapemap.domain.EscapeMap;
+import talflix.escapemap.domain.type.Difficulty;
+import talflix.escapemap.domain.type.Playtime;
+import talflix.escapemap.domain.type.Quality;
 import talflix.escapemap.dto.DetailMapInfoResponse;
 import talflix.escapemap.dto.MemberMapInfo;
 import talflix.escapemap.dto.MapReactionResponse;
@@ -13,6 +16,7 @@ import talflix.escapemap.dto.SimpleMapInfo;
 import talflix.escapemap.exception.EscapeMapNotFoundException;
 import talflix.escapemap.repository.EscapeMapRepository;
 import talflix.member.domain.Member;
+import talflix.member.dto.MyPageRequest;
 import talflix.member.repository.MemberRepository;
 
 import java.util.*;
@@ -61,13 +65,33 @@ public class EscapeMapService {
                 .toList();
     }
 
-    public MemberMapInfo getMembersMapSimpleInfo(UUID memberUuid) {
+    public MemberMapInfo getMembersMapSimpleInfo(UUID memberUuid, MyPageRequest request) {
         Member member = getMember(memberUuid);
 
         List<SimpleMapInfo> likeMaps = getMapsInOrder(member.getLikeMaps());
         List<SimpleMapInfo> zzimMaps = getMapsInOrder(member.getZzimMaps());
 
-        return new MemberMapInfo(likeMaps, zzimMaps);
+        int maxStorageCount = member.getMaxStorageCount() == null ? 10 : member.getMaxStorageCount();
+        List<String> codes = request == null || request.codes() == null
+                ? List.of()
+                : request.codes().stream()
+                        .filter(Objects::nonNull)
+                        .distinct()
+                        .limit(maxStorageCount)
+                        .toList();
+
+        List<EscapeMap> downloadedMaps = escapeMapRepository.findAllByCodeIn(codes);
+        Map<String, String> codeName = downloadedMaps.stream()
+                .collect(Collectors.toMap(
+                        EscapeMap::getCode,
+                        EscapeMap::getTitle
+                ));
+        // A missing thumbnail must not hide the downloaded map, so failures are skipped.
+        Map<String, String> codeThumbnail = new HashMap<>();
+        downloadedMaps.forEach(map -> simpleMapInfoMapper.from(map)
+                .ifPresent(info -> codeThumbnail.put(map.getCode(), info.thumbnailUrl())));
+
+        return new MemberMapInfo(likeMaps, zzimMaps, codeName, codeThumbnail, maxStorageCount);
     }
 
     private List<SimpleMapInfo> getMapsInOrder(List<String> mapCodes) {
@@ -163,4 +187,27 @@ public class EscapeMapService {
     }
 
 
+    public List<SimpleMapInfo> getQualityMapSimpleInfo(Quality quality) {
+        return escapeMapRepository.findByQuality(quality)
+                .stream()
+                .map(simpleMapInfoMapper::from)
+                .flatMap(Optional::stream)
+                .toList();
+    }
+
+    public List<SimpleMapInfo> getDifficultyMapSimpleInfo(Difficulty difficulty) {
+        return escapeMapRepository.findByDifficulty(difficulty)
+                .stream()
+                .map(simpleMapInfoMapper::from)
+                .flatMap(Optional::stream)
+                .toList();
+    }
+
+    public List<SimpleMapInfo> getPlaytimeMapSimpleInfo(Playtime playtime) {
+        return escapeMapRepository.findByPlaytime(playtime)
+                .stream()
+                .map(simpleMapInfoMapper::from)
+                .flatMap(Optional::stream)
+                .toList();
+    }
 }

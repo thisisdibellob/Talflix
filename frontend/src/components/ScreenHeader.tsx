@@ -7,18 +7,40 @@ import { LegacyIcon } from './LegacyIcon';
 export function ScreenHeader({
   title,
   onBack,
+  insetAboveBar = false,
+  backIcon = 'back',
+  backLabel = '뒤로 가기',
+  right,
 }: {
   title: string;
   onBack: () => void;
+  backIcon?: 'back' | 'close';
+  backLabel?: string;
+  /** Replaces the empty slot that keeps the title centered. */
+  right?: React.ReactNode;
+  /** Put the status bar inset above the 72dp bar instead of inside it, so the title isn't squeezed. */
+  insetAboveBar?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <Pressable hitSlop={12} onPress={onBack} style={styles.back}>
-        <LegacyIcon name="back" size={24} color={colors.text} />
+    <View
+      style={[
+        styles.container,
+        { paddingTop: insets.top },
+        insetAboveBar ? { height: 72 + insets.top } : null,
+      ]}
+    >
+      <Pressable
+        hitSlop={12}
+        onPress={onBack}
+        style={styles.back}
+        accessibilityRole="button"
+        accessibilityLabel={backLabel}
+      >
+        <LegacyIcon name={backIcon} size={24} color={colors.text} />
       </Pressable>
       <Text style={styles.title}>{title}</Text>
-      <View style={styles.spacer} />
+      <View style={styles.spacer}>{right}</View>
     </View>
   );
 }
@@ -44,5 +66,5 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontSize: 18,
   },
-  spacer: { width: 44 },
+  spacer: { width: 44, alignItems: 'flex-end', justifyContent: 'center' },
 });
