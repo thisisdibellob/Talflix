@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Alert,
   Image,
   Pressable,
   RefreshControl,
@@ -77,25 +76,6 @@ export function UserScreen() {
       : undefined;
   const open = (map: SimpleMapInfo) =>
     navigation.navigate('Detail', { uuid: map.uuid });
-  const handleLogout = () => {
-    Alert.alert('로그아웃', '현재 계정에서 로그아웃할까요?', [
-      { text: '취소', style: 'cancel' },
-      {
-        text: '로그아웃',
-        onPress: () => {
-          state
-            .logout()
-            .then(() => navigation.navigate('Home'))
-            .catch(() =>
-              Alert.alert(
-                '오류',
-                '로그아웃하지 못했습니다. 다시 시도해 주세요.',
-              ),
-            );
-        },
-      },
-    ]);
-  };
 
   return (
     <ScrollView
@@ -121,9 +101,6 @@ export function UserScreen() {
       {state.member ? (
         <View style={styles.accountArea}>
           <Text style={styles.email}>{state.member.email}</Text>
-          <Pressable style={styles.secondaryButton} onPress={handleLogout}>
-            <Text style={styles.secondaryButtonText}>로그아웃</Text>
-          </Pressable>
         </View>
       ) : (
         <View style={styles.guestSpacing} />
@@ -219,14 +196,6 @@ const styles = StyleSheet.create({
   },
   accountArea: { alignItems: 'center', marginBottom: 48 },
   email: { color: colors.muted, fontSize: 12, marginBottom: 12 },
-  secondaryButton: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.muted,
-    borderRadius: 5,
-    paddingHorizontal: 18,
-    paddingVertical: 8,
-  },
-  secondaryButtonText: { color: colors.muted, fontSize: 12 },
   guestSpacing: { height: 48 },
   downloadStatus: { marginHorizontal: 20, marginVertical: 14 },
   downloadMessage: { color: colors.muted, fontSize: 12, lineHeight: 20 },
