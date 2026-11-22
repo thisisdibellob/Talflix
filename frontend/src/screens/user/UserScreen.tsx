@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Image,
@@ -14,6 +14,9 @@ import { useAppState } from '../../app/AppState';
 import { DownloadedMapRow } from '../../components/DownloadedMapRow';
 import { FolderAccessPrompt } from '../../components/FolderAccessPrompt';
 import { useMemberMapRefresh } from '../../hooks/useMemberMapRefresh';
+import { StorageRing } from '../../components/StorageRing';
+import { StorageInfoModal } from '../../components/StorageInfoModal';
+import { usedStorageSlots } from '../../services/download/localMapService';
 import { SimpleMapRow } from '../../components/SimpleMapRow';
 import { colors } from '../../constants/theme';
 import { getImageAsset } from '../../data/images.generated';
@@ -25,13 +28,25 @@ import { useFloatingTabBarLayout } from '../../app/navigation/floatingTabBar';
 function ListHeader({
   title,
   onPress,
+  accessory,
+  accessibilityLabel,
 }: {
   title: string;
   onPress: () => void;
+  accessory?: React.ReactNode;
+  accessibilityLabel?: string;
 }) {
   return (
-    <Pressable style={styles.listHeader} onPress={onPress}>
-      <Text style={styles.listTitle}>{title}</Text>
+    <Pressable
+      style={styles.listHeader}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? title}
+    >
+      <View style={styles.listTitleRow}>
+        <Text style={styles.listTitle}>{title}</Text>
+        {accessory}
+      </View>
       <LegacyIcon name="arrow" size={18} color={colors.text} />
     </Pressable>
   );
@@ -50,6 +65,9 @@ export function UserScreen() {
   useEffect(() => {
     if (error instanceof ApiError && error.status === 401) navigation.navigate('Auth');
   }, [error, navigation]);
+  const usedSlots = useMemo(() => usedStorageSlots(state.downloads), [state.downloads]);
+  const storageLimit = !needsFolderAccess && !error ? state.downloadLimit : null;
+  const [storageInfoVisible, setStorageInfoVisible] = useState(false);
   const getItems = (maps: SimpleMapInfo[]) =>
     [...maps].reverse().slice(0, 10);
   const profile =
@@ -128,6 +146,17 @@ export function UserScreen() {
           <ListHeader
             title="다운로드 리스트"
             onPress={() => navigation.navigate('Downloads')}
+            accessory={storageLimit ? (
+              <Pressable
+                hitSlop={12}
+                onPress={() => setStorageInfoVisible(true)}
+                accessibilityRole="button"
+                accessibilityLabel={`저장 공간 ${storageLimit}개 중 ${Math.min(usedSlots, storageLimit)}개 사용`}
+                accessibilityHint="저장 한도 안내를 엽니다"
+              >
+                <StorageRing used={usedSlots} limit={storageLimit} />
+              </Pressable>
+            ) : null}
           />
           {error ? (
             <Pressable onPress={refresh} style={styles.downloadStatus}>
@@ -142,6 +171,13 @@ export function UserScreen() {
           ) : null}
         </View>
       </View>
+      {storageLimit ? (
+        <StorageInfoModal
+          visible={storageInfoVisible}
+          limit={storageLimit}
+          onClose={() => setStorageInfoVisible(false)}
+        />
+      ) : null}
     </ScrollView>
   );
 }
@@ -196,6 +232,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  listTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   listTitle: {
     color: colors.text,
     fontSize: 15,

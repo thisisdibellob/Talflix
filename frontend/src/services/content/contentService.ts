@@ -44,6 +44,8 @@ export type MemberMapInfo = {
     codeName: Record<string, string>;
     // Absent on servers that predate download thumbnails.
     codeThumbnail?: Record<string, string>;
+    // Absent on servers that predate the storage limit display.
+    maxStorageCount?: number;
 };
 
 export type MapReactionResponse = {

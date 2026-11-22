@@ -7,13 +7,22 @@ import { LegacyIcon } from './LegacyIcon';
 export function ScreenHeader({
   title,
   onBack,
+  insetAboveBar = false,
 }: {
   title: string;
   onBack: () => void;
+  /** Put the status bar inset above the 72dp bar instead of inside it, so the title isn't squeezed. */
+  insetAboveBar?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
+    <View
+      style={[
+        styles.container,
+        { paddingTop: insets.top },
+        insetAboveBar ? { height: 72 + insets.top } : null,
+      ]}
+    >
       <Pressable hitSlop={12} onPress={onBack} style={styles.back}>
         <LegacyIcon name="back" size={24} color={colors.text} />
       </Pressable>

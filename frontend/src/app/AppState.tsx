@@ -42,6 +42,8 @@ type AppStateValue = {
   favorites: SimpleMapInfo[];
   likes: SimpleMapInfo[];
   downloads: DownloadedMap[];
+  /** Max distinct maps kept on device; null when unknown (older server). */
+  downloadLimit: number | null;
   userLikes: number[];
   profileImage: number;
   profileName: string;
@@ -100,6 +102,7 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
   const [favorites, setFavorites] = useState<SimpleMapInfo[]>([]);
   const [likes, setLikes] = useState<SimpleMapInfo[]>([]);
   const [downloads, setDownloads] = useState<DownloadedMap[]>([]);
+  const [downloadLimit, setDownloadLimit] = useState<number | null>(null);
   const [userLikes, setUserLikes] = useState<number[]>(emptyUserLikes);
   const [profileImage, setProfileImage] = useState(0);
   const [profileName, setProfileName] = useState('유저1730501');
@@ -128,6 +131,9 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
       } while (revisionAtStart !== confirmedStateRevision.current);
 
       setDownloads(maps.downloads);
+      setDownloadLimit(
+        Number.isInteger(maps.maxStorageCount) && maps.maxStorageCount! > 0 ? maps.maxStorageCount! : null,
+      );
       confirmedLikeUuids.current = new Set(maps.likeMaps.map(map => map.uuid));
       confirmedFavoriteUuids.current = new Set(
         maps.zzimMaps.map(map => map.uuid),
@@ -233,6 +239,7 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
       setFavorites([]);
       setLikes([]);
       setDownloads([]);
+      setDownloadLimit(null);
       confirmedLikeUuids.current.clear();
       confirmedFavoriteUuids.current.clear();
     }
@@ -246,6 +253,7 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
     setFavorites([]);
     setLikes([]);
     setDownloads([]);
+    setDownloadLimit(null);
     pendingReactions.current.forEach(pending => {
       if (pending.timer) {
         clearTimeout(pending.timer);
@@ -269,6 +277,7 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
         setFavorites([]);
         setLikes([]);
         setDownloads([]);
+        setDownloadLimit(null);
         pendingReactions.current.forEach(pending => {
           if (pending.timer) {
             clearTimeout(pending.timer);
@@ -318,6 +327,7 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
             setFavorites([]);
             setLikes([]);
             setDownloads([]);
+            setDownloadLimit(null);
           }
         } else {
           await clearAuth();
@@ -587,6 +597,7 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
       favorites,
       likes,
       downloads,
+      downloadLimit,
       userLikes,
       profileImage,
       profileName,
@@ -613,6 +624,7 @@ export function AppStateProvider({ children }: React.PropsWithChildren) {
       ensureAuthentication,
       likes,
       downloads,
+      downloadLimit,
       login,
       googleLogin,
       appleLogin,

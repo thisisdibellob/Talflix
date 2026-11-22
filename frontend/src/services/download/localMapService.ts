@@ -11,6 +11,11 @@ export type LocalMapFile = {
 
 export type DownloadedMap = LocalMapFile & { title: string; thumbnailUrl?: string };
 
+/** The server caps distinct map codes, so duplicates like "Code (1)" use one slot. */
+export function usedStorageSlots(maps: Pick<LocalMapFile, 'code'>[]): number {
+  return new Set(maps.map(map => map.code)).size;
+}
+
 type MapFilesModule = {
   hasFolderAccess(): Promise<boolean>;
   requestFolderAccess(): Promise<void>;
