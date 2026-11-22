@@ -80,14 +80,18 @@ public class EscapeMapService {
                         .limit(maxStorageCount)
                         .toList();
 
-        Map<String, String> codeName = escapeMapRepository.findAllByCodeIn(codes)
-                .stream()
+        List<EscapeMap> downloadedMaps = escapeMapRepository.findAllByCodeIn(codes);
+        Map<String, String> codeName = downloadedMaps.stream()
                 .collect(Collectors.toMap(
                         EscapeMap::getCode,
                         EscapeMap::getTitle
                 ));
+        // A missing thumbnail must not hide the downloaded map, so failures are skipped.
+        Map<String, String> codeThumbnail = new HashMap<>();
+        downloadedMaps.forEach(map -> simpleMapInfoMapper.from(map)
+                .ifPresent(info -> codeThumbnail.put(map.getCode(), info.thumbnailUrl())));
 
-        return new MemberMapInfo(likeMaps, zzimMaps, codeName);
+        return new MemberMapInfo(likeMaps, zzimMaps, codeName, codeThumbnail);
     }
 
     private List<SimpleMapInfo> getMapsInOrder(List<String> mapCodes) {
