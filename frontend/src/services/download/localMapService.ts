@@ -12,7 +12,8 @@ export type LocalMapFile = {
 export type DownloadedMap = LocalMapFile & { title: string };
 
 type MapFilesModule = {
-  ensureFolderAccess(): Promise<void>;
+  hasFolderAccess(): Promise<boolean>;
+  requestFolderAccess(): Promise<void>;
   listMapFiles(): Promise<Omit<LocalMapFile, 'code'>[]>;
   deleteMapFile(uri: string, size: number, modifiedAt: number): Promise<boolean>;
   openMapFile(uri: string): Promise<void>;
@@ -35,9 +36,14 @@ export function mapCodeFromFileName(fileName: string): string | null {
   return code && code !== '.' && code !== '..' ? code : null;
 }
 
-export async function ensureMapFolderAccess(): Promise<void> {
+export async function hasMapFolderAccess(): Promise<boolean> {
+  return Platform.OS !== 'android' || androidFiles().hasFolderAccess();
+}
+
+/** Opens the Android folder picker. Rejects with code FOLDER_ACCESS_CANCELLED when dismissed. */
+export async function requestMapFolderAccess(): Promise<void> {
   if (Platform.OS === 'android') {
-    await androidFiles().ensureFolderAccess();
+    await androidFiles().requestFolderAccess();
   }
 }
 

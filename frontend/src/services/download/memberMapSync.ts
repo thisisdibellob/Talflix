@@ -1,6 +1,7 @@
 import { getMemberMaps, type MemberMapInfo } from '../content/contentService';
 import {
   deleteLocalMapFile,
+  hasMapFolderAccess,
   listLocalMapFiles,
   sameLocalFile,
   type DownloadedMap,
@@ -22,6 +23,13 @@ function validateResponse(response: MemberMapInfo): void {
 export async function synchronizeMemberMaps(
   isCurrent: () => boolean,
 ): Promise<(MemberMapInfo & { downloads: DownloadedMap[] }) | null> {
+  // Without folder access, still load likes/favorites and skip file reconciliation.
+  if (!(await hasMapFolderAccess())) {
+    const response = await getMemberMaps([]);
+    if (!isCurrent()) return null;
+    validateResponse(response);
+    return { ...response, downloads: [] };
+  }
   const snapshot = await listLocalMapFiles();
   if (!isCurrent()) return null;
   const codes = [...new Set(snapshot.map(file => file.code))];

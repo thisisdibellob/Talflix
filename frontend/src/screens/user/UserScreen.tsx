@@ -12,6 +12,7 @@ import {
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useAppState } from '../../app/AppState';
 import { DownloadedMapRow } from '../../components/DownloadedMapRow';
+import { FolderAccessPrompt } from '../../components/FolderAccessPrompt';
 import { useMemberMapRefresh } from '../../hooks/useMemberMapRefresh';
 import { SimpleMapRow } from '../../components/SimpleMapRow';
 import { colors } from '../../constants/theme';
@@ -41,7 +42,8 @@ export function UserScreen() {
   const navigation = useNavigation<any>();
   const state = useAppState();
   const { isAuthenticated, loadMember } = state;
-  const { refreshing, error, refresh } = useMemberMapRefresh(isAuthenticated, loadMember);
+  const { refreshing, error, refresh, needsFolderAccess, requestFolderAccess } =
+    useMemberMapRefresh(isAuthenticated, loadMember);
   useFocusEffect(useCallback(() => {
     if (!isAuthenticated) navigation.navigate('Auth');
   }, [isAuthenticated, navigation]));
@@ -133,8 +135,9 @@ export function UserScreen() {
               <Text style={styles.retry}>다시 시도</Text>
             </Pressable>
           ) : null}
+          {needsFolderAccess ? <FolderAccessPrompt onPress={requestFolderAccess} /> : null}
           {state.downloads.slice(0, 10).map(map => <DownloadedMapRow key={map.uri} map={map} />)}
-          {!refreshing && !error && state.downloads.length === 0 ? (
+          {!refreshing && !error && !needsFolderAccess && state.downloads.length === 0 ? (
             <Text style={[styles.downloadStatus, styles.downloadMessage]}>다운로드한 맵 파일이 없습니다.</Text>
           ) : null}
         </View>

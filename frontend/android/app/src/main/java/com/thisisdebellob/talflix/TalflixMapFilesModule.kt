@@ -63,12 +63,18 @@ class TalflixMapFilesModule(private val context: ReactApplicationContext) :
   }
 
   @ReactMethod
-  fun ensureFolderAccess(promise: Promise) {
+  fun hasFolderAccess(promise: Promise) {
+    promise.resolve(try { requireTree(); true } catch (_: Exception) { false })
+  }
+
+  /** Opens the folder picker; only called from an explicit user action. */
+  @ReactMethod
+  fun requestFolderAccess(promise: Promise) {
     try {
       requireTree()
       promise.resolve(null)
       return
-    } catch (_: Exception) { /* Ask for access on the My Page screen only. */ }
+    } catch (_: Exception) { /* Not granted yet: open the picker. */ }
     val activity = context.currentActivity
     if (activity == null || accessPromise != null) {
       promise.reject("FOLDER_ACCESS_BUSY", "폴더 선택창을 열 수 없습니다. 잠시 후 다시 시도해 주세요.")
