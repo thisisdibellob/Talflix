@@ -18,6 +18,7 @@ import { StorageRing } from '../../components/StorageRing';
 import { StorageInfoModal } from '../../components/StorageInfoModal';
 import { usedStorageSlots } from '../../services/download/localMapService';
 import { SimpleMapRow } from '../../components/SimpleMapRow';
+import { EmptyMapSlot } from '../../components/EmptyMapSlot';
 import { colors } from '../../constants/theme';
 import { getImageAsset } from '../../data/images.generated';
 import type { SimpleMapInfo } from '../../services/content/contentService';
@@ -133,14 +134,22 @@ export function UserScreen() {
             title="내가 찜한 리스트"
             onPress={() => navigation.navigate('MyList', { kind: 'favorite' })}
           />
-          <SimpleMapRow maps={getItems(state.favorites)} onPress={open} />
+          <SimpleMapRow
+            maps={getItems(state.favorites)}
+            onPress={open}
+            emptyState={<EmptyMapSlot icon="plus" message={'찜하기를 눌러\n추가해보세요'} />}
+          />
         </View>
         <View>
           <ListHeader
             title="좋아요 리스트"
             onPress={() => navigation.navigate('MyList', { kind: 'like' })}
           />
-          <SimpleMapRow maps={getItems(state.likes)} onPress={open} />
+          <SimpleMapRow
+            maps={getItems(state.likes)}
+            onPress={open}
+            emptyState={<EmptyMapSlot icon="like" message={'좋아요를 눌러\n추가해보세요'} />}
+          />
         </View>
         <View>
           <ListHeader

@@ -7,11 +7,12 @@ type Props = {
   maps: SimpleMapInfo[];
   onPress: (map: SimpleMapInfo) => void;
   cardWidth?: number;
+  emptyState?: React.ReactNode;
 };
 
-export function SimpleMapRow({ maps, onPress, cardWidth }: Props) {
+export function SimpleMapRow({ maps, onPress, cardWidth, emptyState }: Props) {
   if (maps.length === 0) {
-    return <View style={styles.emptySpace} />;
+    return emptyState ?? <View style={styles.emptySpace} />;
   }
 
   return (
