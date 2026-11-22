@@ -25,7 +25,7 @@ describe('member map file synchronization', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     list.mockResolvedValue([first, second]);
-    remove.mockResolvedValue(undefined);
+    remove.mockResolvedValue(true);
     api.mockResolvedValue(response({ Code001: '첫 번째 맵' }));
   });
 
@@ -121,7 +121,7 @@ describe('member map file synchronization', () => {
   it('stops deleting if authentication changes during cleanup', async () => {
     let current = true;
     api.mockResolvedValue(response({}));
-    remove.mockImplementation(async () => { current = false; });
+    remove.mockImplementation(async () => { current = false; return true; });
     expect(await synchronizeMemberMaps(() => current)).toBeNull();
     expect(remove).toHaveBeenCalledTimes(1);
   });

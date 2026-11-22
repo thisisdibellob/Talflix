@@ -77,23 +77,25 @@ export function sameLocalFile(a: LocalMapFile, b: LocalMapFile): boolean {
     a.size === b.size && a.modifiedAt === b.modifiedAt;
 }
 
-export async function deleteLocalMapFile(file: LocalMapFile): Promise<void> {
+/** Resolves true only when this call removed the file (false if it changed or was already gone). */
+export async function deleteLocalMapFile(file: LocalMapFile): Promise<boolean> {
   if (Platform.OS === 'android') {
-    await androidFiles().deleteMapFile(file.uri, file.size, file.modifiedAt);
-    return;
+    return androidFiles().deleteMapFile(file.uri, file.size, file.modifiedAt);
   }
   const expectedPath = `${ReactNativeBlobUtil.fs.dirs.DocumentDir}/${file.fileName}`;
   if (!mapCodeFromFileName(file.fileName) || file.uri !== expectedPath) {
     throw new Error('다운로드 폴더 밖의 파일은 삭제할 수 없습니다.');
   }
   if (!(await ReactNativeBlobUtil.fs.exists(file.uri))) {
-    return;
+    return false;
   }
   const current = await ReactNativeBlobUtil.fs.stat(file.uri);
   if (current.type === 'file' && Number(current.size) === file.size &&
       Number(current.lastModified) === file.modifiedAt) {
     await ReactNativeBlobUtil.fs.unlink(file.uri);
+    return true;
   }
+  return false;
 }
 
 export async function openLocalMapFile(file: LocalMapFile): Promise<void> {

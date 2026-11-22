@@ -1,15 +1,17 @@
-import React, { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useAppState } from '../../app/AppState';
+import { DeleteMapsModal, formatMegabytes } from '../../components/DeleteMapsModal';
 import { DownloadedMapRow } from '../../components/DownloadedMapRow';
 import { DownloadStorageSummary } from '../../components/DownloadStorageSummary';
 import { FolderAccessPrompt } from '../../components/FolderAccessPrompt';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { StorageInfoModal } from '../../components/StorageInfoModal';
+import { Toast } from '../../components/Toast';
 import { colors } from '../../constants/theme';
 import { useMemberMapRefresh } from '../../hooks/useMemberMapRefresh';
-import { usedStorageSlots } from '../../services/download/localMapService';
+import { deleteLocalMapFile, usedStorageSlots } from '../../services/download/localMapService';
 import type { RootStackParamList } from '../../types/content';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Downloads'>;
@@ -20,13 +22,109 @@ export function DownloadsScreen({ navigation }: Props) {
     useMemberMapRefresh(isAuthenticated, refreshMapReactions);
   const usedSlots = useMemo(() => usedStorageSlots(downloads), [downloads]);
   const [storageInfoVisible, setStorageInfoVisible] = useState(false);
+
+  const [selecting, setSelecting] = useState(false);
+  const [selectedUris, setSelectedUris] = useState<ReadonlySet<string>>(new Set());
+  const [confirmVisible, setConfirmVisible] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [toast, setToast] = useState<{ text: string } | null>(null);
+  // Files can vanish on refresh, so only count selections that are still listed.
+  const selectedMaps = useMemo(
+    () => downloads.filter(map => selectedUris.has(map.uri)),
+    [downloads, selectedUris],
+  );
+  const selectedBytes = selectedMaps.reduce((sum, map) => sum + map.size, 0);
+
+  const exitSelection = useCallback(() => {
+    setSelecting(false);
+    setSelectedUris(new Set());
+  }, []);
+  const toggle = useCallback((uri: string) => {
+    setSelecting(true);
+    setSelectedUris(current => {
+      const next = new Set(current);
+      if (!next.delete(uri)) next.add(uri);
+      return next;
+    });
+  }, []);
+
+  // Back (hardware button or gesture) leaves selection mode before leaving the screen.
+  useEffect(() => navigation.addListener('beforeRemove', event => {
+    if (!selecting) return;
+    event.preventDefault();
+    exitSelection();
+  }), [exitSelection, navigation, selecting]);
+  useEffect(() => {
+    if (needsFolderAccess || downloads.length === 0) exitSelection();
+  }, [downloads.length, exitSelection, needsFolderAccess]);
+
+  const deleteSelected = async () => {
+    setDeleting(true);
+    let deletedCount = 0;
+    let deletedBytes = 0;
+    let failure: unknown = null;
+    for (const map of selectedMaps) {
+      try {
+        if (await deleteLocalMapFile(map)) {
+          deletedCount += 1;
+          deletedBytes += map.size;
+        }
+      } catch (cause) {
+        failure = cause;
+      }
+    }
+    setDeleting(false);
+    setConfirmVisible(false);
+    exitSelection();
+    await refresh();
+    if (deletedCount > 0) {
+      setToast({ text: `맵 ${deletedCount}개를 삭제했어요 · ${formatMegabytes(deletedBytes)} 확보` });
+    }
+    if (failure || deletedCount < selectedMaps.length) {
+      Alert.alert(
+        '일부 맵을 삭제하지 못했어요',
+        failure instanceof Error ? failure.message : '파일이 변경되었거나 이미 삭제되었습니다. 목록을 확인해 주세요.',
+      );
+    }
+  };
+
+  const count = selectedMaps.length;
   return (
     <View style={styles.screen}>
-      <ScreenHeader title="다운로드 리스트" onBack={navigation.goBack} insetAboveBar />
+      {selecting ? (
+        <ScreenHeader
+          title={`${count}개 선택`}
+          onBack={exitSelection}
+          backIcon="close"
+          backLabel="선택 취소"
+          insetAboveBar
+          right={(
+            <Pressable
+              hitSlop={12}
+              onPress={() => setConfirmVisible(true)}
+              disabled={count === 0}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: count === 0 }}
+            >
+              <Text style={[styles.delete, count === 0 && styles.deleteDisabled]}>삭제</Text>
+            </Pressable>
+          )}
+        />
+      ) : (
+        <ScreenHeader title="다운로드 리스트" onBack={navigation.goBack} insetAboveBar />
+      )}
       <FlatList
         data={downloads}
         keyExtractor={map => map.uri}
-        renderItem={({ item }) => <DownloadedMapRow map={item} />}
+        extraData={selectedUris}
+        renderItem={({ item }) => (
+          <DownloadedMapRow
+            map={item}
+            selecting={selecting}
+            selected={selectedUris.has(item.uri)}
+            onSelect={() => toggle(item.uri)}
+          />
+        )}
         refreshing={refreshing}
         onRefresh={refresh}
         contentContainerStyle={styles.list}
@@ -48,6 +146,9 @@ export function DownloadsScreen({ navigation }: Props) {
             ) : null}
           </>
         }
+        ListFooterComponent={!selecting && downloads.length > 0 ? (
+          <Text style={styles.tip}>맵을 꾹 누르면 선택할 수 있어요</Text>
+        ) : null}
         ListEmptyComponent={!refreshing && !error && !needsFolderAccess ? (
           <Text style={[styles.status, styles.message]}>다운로드한 맵 파일이 없습니다.</Text>
         ) : null}
@@ -59,6 +160,15 @@ export function DownloadsScreen({ navigation }: Props) {
           onClose={() => setStorageInfoVisible(false)}
         />
       ) : null}
+      <DeleteMapsModal
+        visible={confirmVisible}
+        count={count}
+        bytes={selectedBytes}
+        deleting={deleting}
+        onCancel={() => setConfirmVisible(false)}
+        onConfirm={deleteSelected}
+      />
+      <Toast message={toast} onHide={useCallback(() => setToast(null), [])} />
     </View>
   );
 }
@@ -69,4 +179,7 @@ const styles = StyleSheet.create({
   status: { margin: 24 },
   message: { color: colors.muted, textAlign: 'center', lineHeight: 22 },
   retry: { color: colors.point, textAlign: 'center', marginTop: 10 },
+  delete: { color: colors.danger, fontSize: 16, fontWeight: '700' },
+  deleteDisabled: { color: '#5F616A' },
+  tip: { color: '#6B6D76', fontSize: 11, textAlign: 'center', marginTop: 14 },
 });
