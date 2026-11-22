@@ -186,6 +186,9 @@ const styles = StyleSheet.create({
   },
   buttonContainer: {
     flex: 1,
+    // Android ripple은 자기 뷰의 borderRadius로 잘리지 않으므로 부모에서 둥글게 클리핑
+    borderRadius: 24,
+    overflow: 'hidden',
   },
   tabButton: {
     borderRadius: 24,
