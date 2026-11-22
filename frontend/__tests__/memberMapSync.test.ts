@@ -39,6 +39,19 @@ describe('member map file synchronization', () => {
     expect(remove).toHaveBeenCalledWith(second);
   });
 
+  it('attaches server thumbnails to downloaded maps when provided', async () => {
+    api.mockResolvedValue({
+      ...response({ Code001: '첫 번째 맵', Code002: '두 번째 맵' }),
+      codeThumbnail: { Code001: 'https://cdn/thumb1.jpg' },
+    });
+    const result = await synchronizeMemberMaps(() => true);
+    expect(result?.downloads).toEqual([
+      { ...first, title: '첫 번째 맵', thumbnailUrl: 'https://cdn/thumb1.jpg' },
+      { ...second, title: '두 번째 맵' },
+    ]);
+    expect(result?.downloads[1]).not.toHaveProperty('thumbnailUrl');
+  });
+
   it('sends each map code once while retaining matching duplicate files', async () => {
     const duplicate = file('Code001', 'Code001 (1).mcworld');
     list.mockResolvedValue([first, duplicate]);

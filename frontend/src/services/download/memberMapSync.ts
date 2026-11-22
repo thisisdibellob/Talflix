@@ -44,7 +44,12 @@ export async function synchronizeMemberMaps(
     if (!isCurrent()) return null;
     if (!currentFiles.some(current => sameLocalFile(file, current))) continue;
     if (Object.prototype.hasOwnProperty.call(response.codeName, file.code)) {
-      downloads.push({ ...file, title: response.codeName[file.code] });
+      const thumbnail = response.codeThumbnail?.[file.code];
+      downloads.push({
+        ...file,
+        title: response.codeName[file.code],
+        ...(typeof thumbnail === 'string' && thumbnail ? { thumbnailUrl: thumbnail } : {}),
+      });
     } else {
       await deleteLocalMapFile(file);
     }

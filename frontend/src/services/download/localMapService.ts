@@ -9,7 +9,7 @@ export type LocalMapFile = {
   modifiedAt: number;
 };
 
-export type DownloadedMap = LocalMapFile & { title: string };
+export type DownloadedMap = LocalMapFile & { title: string; thumbnailUrl?: string };
 
 type MapFilesModule = {
   hasFolderAccess(): Promise<boolean>;
