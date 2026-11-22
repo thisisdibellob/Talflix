@@ -91,7 +91,7 @@ public class EscapeMapService {
         downloadedMaps.forEach(map -> simpleMapInfoMapper.from(map)
                 .ifPresent(info -> codeThumbnail.put(map.getCode(), info.thumbnailUrl())));
 
-        return new MemberMapInfo(likeMaps, zzimMaps, codeName, codeThumbnail);
+        return new MemberMapInfo(likeMaps, zzimMaps, codeName, codeThumbnail, maxStorageCount);
     }
 
     private List<SimpleMapInfo> getMapsInOrder(List<String> mapCodes) {

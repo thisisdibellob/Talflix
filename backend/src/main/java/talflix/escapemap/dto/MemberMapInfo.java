@@ -8,7 +8,8 @@ public record MemberMapInfo(
         List<SimpleMapInfo> zzimMaps,
         Map<String, String> codeName,
         // Added alongside codeName so older app versions keep working.
-        Map<String, String> codeThumbnail
+        Map<String, String> codeThumbnail,
+        int maxStorageCount
 ) {
 
 }
