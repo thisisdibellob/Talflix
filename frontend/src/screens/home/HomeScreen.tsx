@@ -173,7 +173,9 @@ export function HomeScreen({ navigation }: Props) {
                 resizeMode="contain"
               />
             </View>
-            <HomeBannerCarousel maps={heroes} onPress={openMap} />
+            {heroes.length > 0 && (
+              <HomeBannerCarousel maps={heroes} onPress={openMap} />
+            )}
           </>
         }
         renderItem={({ item }) => (

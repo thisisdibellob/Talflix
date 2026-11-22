@@ -1,9 +1,13 @@
-import React, { useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Image,
+  Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   useWindowDimensions,
 } from 'react-native';
 import { colors } from '../../constants/theme';
@@ -20,19 +24,70 @@ type Props = {
 
 export function HomeBannerCarousel({ maps, onPress }: Props) {
   const { width } = useWindowDimensions();
-  const [scrollX] = useState(() => new Animated.Value(0));
   const bannerWidth = Math.round(width * BANNER_WIDTH_RATIO);
   const sidePadding = (width - bannerWidth) / 2;
   const snapInterval = bannerWidth + BANNER_GAP;
+  const canLoop = maps.length > 1;
+  const middleStart = canLoop ? maps.length : 0;
+  const initialOffset = useMemo(
+    () => ({ x: middleStart * snapInterval, y: 0 }),
+    [middleStart, snapInterval],
+  );
+  const [scrollX] = useState(() => new Animated.Value(initialOffset.x));
+  const carouselRef = useRef<ScrollView>(null);
+  const banners = canLoop ? [...maps, ...maps, ...maps] : maps;
+  const bannerCount = maps.length;
+  const bannerScales = useMemo(() => {
+    if (!canLoop) {
+      return [1];
+    }
 
-  if (maps.length === 0) {
-    return null;
-  }
+    const cycleWidth = bannerCount * snapInterval;
+    const inputRange = Array.from(
+      { length: bannerCount + 1 },
+      (_, index) => index * snapInterval,
+    );
+    const outputRange = inputRange.map(offset =>
+      offset === 0 || offset === cycleWidth ? 1 : SIDE_BANNER_SCALE,
+    );
+
+    // Copies of the same banner share their scale across scroll position resets.
+    return inputRange.slice(0, -1).map(offset =>
+      Animated.modulo(
+        Animated.subtract(scrollX, offset),
+        cycleWidth,
+      ).interpolate({
+        inputRange,
+        outputRange,
+      }),
+    );
+  }, [bannerCount, canLoop, scrollX, snapInterval]);
+
+  const continueLoop = ({
+    nativeEvent,
+  }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { x } = nativeEvent.contentOffset;
+    const index = Math.round(x / snapInterval);
+    // Leave room to swipe past either end of the middle copy without resetting.
+    if (!canLoop || (index > 1 && index < banners.length - 2)) {
+      return;
+    }
+
+    // The surrounding copies show the same neighbors before and after this jump.
+    const middleIndex =
+      middleStart + (((index % bannerCount) + bannerCount) % bannerCount);
+    carouselRef.current?.scrollTo({
+      x: x + (middleIndex - index) * snapInterval,
+      animated: false,
+    });
+  };
 
   return (
     <Animated.ScrollView
+      ref={carouselRef}
       horizontal
-      scrollEnabled={maps.length > 1}
+      scrollEnabled={canLoop}
+      contentOffset={initialOffset}
       showsHorizontalScrollIndicator={false}
       snapToInterval={snapInterval}
       disableIntervalMomentum
@@ -42,34 +97,32 @@ export function HomeBannerCarousel({ maps, onPress }: Props) {
         [{ nativeEvent: { contentOffset: { x: scrollX } } }],
         { useNativeDriver: true },
       )}
+      onMomentumScrollEnd={continueLoop}
+      onScrollEndDrag={event => {
+        const { contentOffset, targetContentOffset } = event.nativeEvent;
+        // iOS can end a drag at its snap point without a momentum event.
+        if (
+          Platform.OS === 'ios' &&
+          targetContentOffset &&
+          Math.abs(targetContentOffset.x - contentOffset.x) < 1
+        ) {
+          continueLoop(event);
+        }
+      }}
       style={styles.carousel}
       contentContainerStyle={[styles.track, { paddingHorizontal: sidePadding }]}
     >
-      {maps.map((map, index) => {
-        const inputRange = [index - 1, index, index + 1].map(
-          position => position * snapInterval,
-        );
-
-        return (
-          <Animated.View
-            key={`${map.uuid}-${index}`}
-            style={{
-              width: bannerWidth,
-              transform: [
-                {
-                  scale: scrollX.interpolate({
-                    inputRange,
-                    outputRange: [SIDE_BANNER_SCALE, 1, SIDE_BANNER_SCALE],
-                    extrapolate: 'clamp',
-                  }),
-                },
-              ],
-            }}
-          >
-            <BannerImage map={map} onPress={onPress} />
-          </Animated.View>
-        );
-      })}
+      {banners.map((map, index) => (
+        <Animated.View
+          key={`${map.uuid}-${index}`}
+          style={{
+            width: bannerWidth,
+            transform: [{ scale: bannerScales[index % bannerCount] }],
+          }}
+        >
+          <BannerImage map={map} onPress={onPress} />
+        </Animated.View>
+      ))}
     </Animated.ScrollView>
   );
 }
