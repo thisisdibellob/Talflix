@@ -45,6 +45,8 @@ function isCreatorResult(item: SearchResultItem): item is SimpleCreatorInfo {
 }
 type FilterOption<T extends string> = { label: string; value: T };
 
+const END_REACHED_THRESHOLD = 0.4;
+
 const qualityOptions: FilterOption<SearchQuality>[] = [
   { label: 'basic', value: 'BASIC' },
   { label: 'standard', value: 'STANDARD' },
@@ -331,6 +333,21 @@ export function SearchScreen() {
     searchEnabled,
   ]);
 
+  // FlatList의 onEndReached는 빠른 스크롤 시 마지막 행이 렌더되기 전에 바닥에 도달하면
+  // 이후 스크롤 이벤트가 없을 때 다시 검사하지 않으므로, 바닥 근처 여부를 직접 재확인한다.
+  const scrollMetrics = useRef({ offset: 0, visible: 0, content: 0 });
+
+  const loadNextPageIfNearEnd = useCallback(() => {
+    const { offset, visible, content } = scrollMetrics.current;
+    if (visible === 0 || content === 0) {
+      return;
+    }
+    const distanceFromEnd = content - visible - offset;
+    if (distanceFromEnd <= visible * END_REACHED_THRESHOLD) {
+      loadNextPage();
+    }
+  }, [loadNextPage]);
+
   const updateFilter = useCallback(
     <K extends Exclude<keyof SearchCategoryFilters, 'genres'>>(
       key: K,
@@ -397,10 +414,24 @@ export function SearchScreen() {
           row.map((map, i) => getMapKey(map, index * columns + i)).join('|')
         }
         onEndReached={loadNextPage}
-        onEndReachedThreshold={0.4}
-        onScroll={({ nativeEvent }) =>
-          setShowScrollTop(nativeEvent.contentOffset.y > 500)
-        }
+        onEndReachedThreshold={END_REACHED_THRESHOLD}
+        onScroll={({ nativeEvent }) => {
+          scrollMetrics.current = {
+            offset: nativeEvent.contentOffset.y,
+            visible: nativeEvent.layoutMeasurement.height,
+            content: nativeEvent.contentSize.height,
+          };
+          setShowScrollTop(nativeEvent.contentOffset.y > 500);
+        }}
+        onLayout={({ nativeEvent }) => {
+          scrollMetrics.current.visible = nativeEvent.layout.height;
+        }}
+        onContentSizeChange={(_, height) => {
+          scrollMetrics.current.content = height;
+          loadNextPageIfNearEnd();
+        }}
+        onMomentumScrollEnd={loadNextPageIfNearEnd}
+        onScrollEndDrag={loadNextPageIfNearEnd}
         scrollEventThrottle={100}
         renderItem={({ item: row, index: rowIndex }) => (
           <View style={styles.gridRow}>
