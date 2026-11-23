@@ -177,7 +177,7 @@ const tabScreenOptions = ({
 });
 
 export function MainTabs() {
-  const { ensureAuthentication, ready } = useAppState();
+  const { ensureAuthentication, isAuthenticated, ready } = useAppState();
   const { bottom, left, right } = useFloatingTabBarLayout();
 
   return (
@@ -193,6 +193,20 @@ export function MainTabs() {
       screenListeners={({ route, navigation }) => ({
         tabPress: event => {
           if (route.name === 'Home') {
+            return;
+          }
+          if (ready && isAuthenticated) {
+            // 메모리상 로그인 상태면 기본 탭 이동을 그대로 진행하고,
+            // 토큰 확인(Keychain 읽기·필요 시 갱신)은 이동과 별개로 뒤에서 수행
+            ensureAuthentication()
+              .then(authenticated => {
+                if (!authenticated) {
+                  navigation.getParent()?.navigate('Auth');
+                }
+              })
+              .catch(() =>
+                Alert.alert('오류', '인증 상태를 확인하지 못했습니다.'),
+              );
             return;
           }
           event.preventDefault();
