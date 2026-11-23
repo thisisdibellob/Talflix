@@ -190,7 +190,11 @@ export function SearchFilterSheet({
         <View style={styles.grabber} />
         <View style={styles.header}>
           <Text style={styles.title}>필터</Text>
-          <Pressable onPress={resetDraft} hitSlop={10} accessibilityRole="button">
+          <Pressable
+            onPress={resetDraft}
+            hitSlop={10}
+            accessibilityRole="button"
+          >
             <Text style={styles.reset}>초기화</Text>
           </Pressable>
         </View>
@@ -263,13 +267,7 @@ export function SearchFilterSheet({
   );
 }
 
-function SectionLabel({
-  label,
-  value,
-}: {
-  label: string;
-  value?: string;
-}) {
+function SectionLabel({ label, value }: { label: string; value?: string }) {
   return (
     <View style={styles.sectionLabelRow}>
       <Text style={styles.sectionLabel}>{label}</Text>
@@ -324,7 +322,10 @@ function Segmented<T extends string>({
             style={[styles.segment, selected && styles.segmentSelected]}
           >
             <Text
-              style={[styles.segmentText, selected && styles.segmentTextSelected]}
+              style={[
+                styles.segmentText,
+                selected && styles.segmentTextSelected,
+              ]}
             >
               {option.label}
             </Text>

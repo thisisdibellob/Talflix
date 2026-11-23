@@ -22,7 +22,6 @@ import { colors } from '../../constants/theme';
 import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { LegacyIcon } from '../../components/LegacyIcon';
 import { SimpleMapCard } from '../../components/SimpleMapCard';
-import { CreatorCard } from '../../components/CreatorCard';
 import type { SimpleMapInfo } from '../../services/content/contentService';
 import {
   searchByCategory,
@@ -43,14 +42,17 @@ import {
   qualityOptions,
   type SingleFilterKey,
 } from './SearchFilterSheet';
+import {
+  CreatorAvatar,
+  SectionTitle,
+  TopResultCard,
+} from './SearchResultSections';
 
-type SearchTab = 'content' | 'creator';
-type SearchResultItem = SimpleMapInfo | SimpleCreatorInfo;
-
-function isCreatorResult(item: SearchResultItem): item is SimpleCreatorInfo {
-  return !('uuid' in item);
-}
 const END_REACHED_THRESHOLD = 0.4;
+// The creator row is a preview; from this many matches on, "전체 보기" opens
+// the full list (a phone row shows about 4–5 avatars at once).
+const CREATOR_SEE_ALL_MIN = 6;
+const CREATOR_PREVIEW_COUNT = 10;
 
 function emptyFilters(): SearchCategoryFilters {
   return { genres: [] };
@@ -69,10 +71,34 @@ function sameFilters(a: SearchCategoryFilters, b: SearchCategoryFilters) {
 
 type AppliedFilter = { key: string; label: string; onRemove: () => void };
 
+function mapMergeKey(map: SimpleMapInfo, index: number) {
+  const title = map.title?.trim();
+  return map.uuid || (title ? `title:${title}` : `index:${index}`);
+}
+
+function creatorMergeKey(creator: SimpleCreatorInfo, index: number) {
+  return creator.creator || creator.thumbnailUrl || `index:${index}`;
+}
+
+/** Appends a page while dropping items already in the list. */
+function mergePage<T>(
+  previous: T[],
+  next: T[],
+  keyOf: (item: T, index: number) => string,
+) {
+  const byKey = new Map(
+    previous.map((item, index) => [keyOf(item, index), item]),
+  );
+  next.forEach((item, index) =>
+    byKey.set(keyOf(item, previous.length + index), item),
+  );
+  return [...byKey.values()];
+}
+
 export function SearchScreen() {
   const { contentPaddingBottom } = useFloatingTabBarLayout();
   const navigation = useNavigation<any>();
-  const listRef = useRef<FlatList<SearchResultItem[]>>(null);
+  const listRef = useRef<FlatList<SimpleMapInfo[]>>(null);
   const searchGeneration = useRef(0);
   const loadingMoreRef = useRef(false);
   const { width } = useWindowDimensions();
@@ -80,9 +106,8 @@ export function SearchScreen() {
   const cardWidth = (width - 40 - (columns - 1) * 10) / columns;
 
   const [query, setQuery] = useState('');
-  const [tab, setTab] = useState<SearchTab>('content');
   const [filters, setFilters] = useState<SearchCategoryFilters>(emptyFilters);
-  const [results, setResults] = useState<SearchResultItem[]>([]);
+  const [results, setResults] = useState<SimpleMapInfo[]>([]);
   const [currentPage, setCurrentPage] = useState(0);
   const [totalElements, setTotalElements] = useState(0);
   const [hasNextPage, setHasNextPage] = useState(false);
@@ -91,6 +116,11 @@ export function SearchScreen() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  // Creator matches, shown as their own section next to the map results.
+  // Only fetched for a text query; category filters don't apply to creators.
+  const [creators, setCreators] = useState<SimpleCreatorInfo[]>([]);
+  const [creatorTotal, setCreatorTotal] = useState(0);
+  const [creatorsLoading, setCreatorsLoading] = useState(false);
 
   const hasFilter = useMemo(
     () =>
@@ -105,19 +135,14 @@ export function SearchScreen() {
   );
   const searchEnabled = hasFilter || query.trim().length > 0;
 
+  const textSearch = !hasFilter && searchEnabled;
+
   const requestPage = useCallback(
-    (page: number, signal?: AbortSignal): Promise<SearchPage<SearchResultItem>> => {
-      if (hasFilter) {
-        return searchByCategory(filters, page, signal);
-      }
-
-      if (tab === 'creator') {
-        return searchByCreator(query, page, signal);
-      }
-
-      return searchByName(query, page, signal);
-    },
-    [filters, hasFilter, query, tab],
+    (page: number, signal?: AbortSignal): Promise<SearchPage<SimpleMapInfo>> =>
+      hasFilter
+        ? searchByCategory(filters, page, signal)
+        : searchByName(query, page, signal),
+    [filters, hasFilter, query],
   );
 
   useEffect(() => {
@@ -129,6 +154,9 @@ export function SearchScreen() {
     setHasNextPage(false);
     setLoadingMore(false);
     setErrorMessage(null);
+    setCreators([]);
+    setCreatorTotal(0);
+    setCreatorsLoading(false);
 
     if (!searchEnabled) {
       setLoading(false);
@@ -137,8 +165,31 @@ export function SearchScreen() {
 
     const controller = new AbortController();
     setLoading(true);
+    const withCreators = !hasFilter;
+    if (withCreators) {
+      setCreatorsLoading(true);
+    }
     const delay = hasFilter ? 0 : 300;
     const timer = setTimeout(() => {
+      if (withCreators) {
+        // Failure here only hides the creator section; map results and their
+        // error message are handled separately below.
+        searchByCreator(query, 0, controller.signal)
+          .then(response => {
+            if (searchGeneration.current !== generation) {
+              return;
+            }
+            setCreators(response.content.slice(0, CREATOR_PREVIEW_COUNT));
+            setCreatorTotal(response.totalElements);
+          })
+          .catch(() => {})
+          .finally(() => {
+            if (searchGeneration.current === generation) {
+              setCreatorsLoading(false);
+            }
+          });
+      }
+
       requestPage(0, controller.signal)
         .then(response => {
           if (searchGeneration.current !== generation) {
@@ -173,15 +224,10 @@ export function SearchScreen() {
         searchGeneration.current += 1;
       }
     };
-  }, [hasFilter, requestPage, searchEnabled]);
+  }, [hasFilter, query, requestPage, searchEnabled]);
 
   const loadNextPage = useCallback(() => {
-    if (
-      !searchEnabled ||
-      loading ||
-      !hasNextPage ||
-      loadingMoreRef.current
-    ) {
+    if (!searchEnabled || loading || !hasNextPage || loadingMoreRef.current) {
       return;
     }
 
@@ -195,18 +241,9 @@ export function SearchScreen() {
         if (searchGeneration.current !== generation) {
           return;
         }
-        setResults(previous => {
-          const byKey = new Map(
-            previous.map((map, index) => [getListMergeKey(map, index), map]),
-          );
-          response.content.forEach((map, index) =>
-            byKey.set(
-              getListMergeKey(map, previous.length + index),
-              map,
-            ),
-          );
-          return [...byKey.values()];
-        });
+        setResults(previous =>
+          mergePage(previous, response.content, mapMergeKey),
+        );
         setCurrentPage(response.number);
         setTotalElements(response.totalElements);
         setHasNextPage(!response.last);
@@ -226,13 +263,7 @@ export function SearchScreen() {
           setLoadingMore(false);
         }
       });
-  }, [
-    currentPage,
-    hasNextPage,
-    loading,
-    requestPage,
-    searchEnabled,
-  ]);
+  }, [currentPage, hasNextPage, loading, requestPage, searchEnabled]);
 
   // FlatList의 onEndReached는 빠른 스크롤 시 마지막 행이 렌더되기 전에 바닥에 도달하면
   // 이후 스크롤 이벤트가 없을 때 다시 검사하지 않으므로, 바닥 근처 여부를 직접 재확인한다.
@@ -250,12 +281,8 @@ export function SearchScreen() {
   }, [loadNextPage]);
 
   const updateFilter = useCallback(
-    <K extends SingleFilterKey>(
-      key: K,
-      value: SearchCategoryFilters[K],
-    ) => {
+    <K extends SingleFilterKey>(key: K, value: SearchCategoryFilters[K]) => {
       Keyboard.dismiss();
-      setTab('content');
       setQuery('');
       setFilters(previous => ({ ...previous, [key]: value }));
     },
@@ -264,7 +291,6 @@ export function SearchScreen() {
 
   const toggleGenre = useCallback((genre: SearchGenre) => {
     Keyboard.dismiss();
-    setTab('content');
     setQuery('');
     setFilters(previous => ({
       ...previous,
@@ -329,40 +355,57 @@ export function SearchScreen() {
         return;
       }
       Keyboard.dismiss();
-      setTab('content');
       setQuery('');
       setFilters(next);
     },
     [filters],
   );
 
-  const openItem = (item: SearchResultItem) =>
-    isCreatorResult(item)
-      ? navigation.navigate('MyList', { creator: item.creator })
-      : navigation.navigate('Detail', { uuid: item.uuid });
+  const openMap = useCallback(
+    (map: SimpleMapInfo) => navigation.navigate('Detail', { uuid: map.uuid }),
+    [navigation],
+  );
+  const openCreator = useCallback(
+    (creator: SimpleCreatorInfo) =>
+      navigation.navigate('MyList', { creator: creator.creator }),
+    [navigation],
+  );
 
-  const getListMergeKey = (item: SearchResultItem, index: number) => {
-    if (isCreatorResult(item)) {
-      return item.thumbnailUrl
-        ? `thumb:${item.thumbnailUrl}`
-        : `index:${index}`;
+  // For a text query the first map is promoted to a large card and
+  // the grid continues from the second one. Filter results have no ranking
+  // worth highlighting, so they stay a plain grid.
+  const topResult = textSearch ? results[0] : undefined;
+  // While more pages are coming, only render whole rows: an odd leftover
+  // (e.g. 19 after the top card takes one of 20) would sit alone on the last
+  // row and then jump once the next page fills it in. The held-back maps
+  // aren't dropped — they lead the grid once the next page arrives. On the
+  // last page, or if loading the next one failed, everything is shown.
+  const gridMaps = useMemo(() => {
+    const maps = topResult ? results.slice(1) : results;
+    if (!hasNextPage || errorMessage) {
+      return maps;
     }
-    const title = item.title?.trim();
-    return item.uuid || (title ? `title:${title}` : `index:${index}`);
-  };
-
-  const getMapKey = (item: SearchResultItem, index: number) => {
-    const id = getListMergeKey(item, index);
-    return `${id}-${index}`;
-  };
+    return maps.slice(0, Math.floor(maps.length / columns) * columns);
+  }, [columns, errorMessage, hasNextPage, results, topResult]);
 
   const rows = useMemo(() => {
-    const chunks: SearchResultItem[][] = [];
-    for (let i = 0; i < results.length; i += columns) {
-      chunks.push(results.slice(i, i + columns));
+    const chunks: SimpleMapInfo[][] = [];
+    for (let i = 0; i < gridMaps.length; i += columns) {
+      chunks.push(gridMaps.slice(i, i + columns));
     }
     return chunks;
-  }, [results, columns]);
+  }, [gridMaps, columns]);
+
+  const rowKey = (row: SimpleMapInfo[], rowIndex: number) =>
+    row
+      .map(
+        (map, i) => `${mapMergeKey(map, rowIndex * columns + i)}-${rowIndex}`,
+      )
+      .join('|');
+
+  const searchSettled = searchEnabled && !loading && !creatorsLoading;
+  const nothingFound =
+    searchSettled && results.length === 0 && creators.length === 0;
 
   return (
     <View style={styles.screen}>
@@ -373,9 +416,7 @@ export function SearchScreen() {
           { paddingBottom: contentPaddingBottom + 60 },
         ]}
         data={rows}
-        keyExtractor={(row, index) =>
-          row.map((map, i) => getMapKey(map, index * columns + i)).join('|')
-        }
+        keyExtractor={rowKey}
         onEndReached={loadNextPage}
         onEndReachedThreshold={END_REACHED_THRESHOLD}
         onScroll={({ nativeEvent }) => {
@@ -398,23 +439,14 @@ export function SearchScreen() {
         scrollEventThrottle={100}
         renderItem={({ item: row, index: rowIndex }) => (
           <View style={styles.gridRow}>
-            {row.map((item, i) =>
-              isCreatorResult(item) ? (
-                <CreatorCard
-                  key={getMapKey(item, rowIndex * columns + i)}
-                  creator={item}
-                  onPress={openItem}
-                  width={cardWidth}
-                />
-              ) : (
-                <SimpleMapCard
-                  key={getMapKey(item, rowIndex * columns + i)}
-                  map={item}
-                  onPress={openItem}
-                  width={cardWidth}
-                />
-              ),
-            )}
+            {row.map((map, i) => (
+              <SimpleMapCard
+                key={mapMergeKey(map, rowIndex * columns + i)}
+                map={map}
+                onPress={openMap}
+                width={cardWidth}
+              />
+            ))}
           </View>
         )}
         ListHeaderComponent={
@@ -498,39 +530,50 @@ export function SearchScreen() {
                 </Pressable>
               </ScrollView>
             )}
-            {searchEnabled && (
-              <Text style={styles.resultCount}>
-                검색 결과 {totalElements}개
-              </Text>
-            )}
-            {!hasFilter && (
-              <View style={styles.tabs}>
-                <Pressable
-                  onPress={() => setTab('content')}
-                  style={[styles.tab, tab === 'content' && styles.activeTab]}
-                >
-                  <Text style={styles.tabText}>제목</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => setTab('creator')}
-                  style={[styles.tab, tab === 'creator' && styles.activeTab]}
-                >
-                  <Text style={styles.tabText}>제작자</Text>
-                </Pressable>
+            {topResult && (
+              <View style={styles.topResult}>
+                <TopResultCard map={topResult} onPress={openMap} />
               </View>
             )}
+            {creators.length > 0 && (
+              <>
+                <SectionTitle
+                  title="제작자"
+                  count={creatorTotal}
+                  actionLabel={
+                    creatorTotal >= CREATOR_SEE_ALL_MIN
+                      ? '전체 보기'
+                      : undefined
+                  }
+                  onAction={() =>
+                    navigation.navigate('CreatorSearchResults', { query })
+                  }
+                />
+                <FlatList
+                  horizontal
+                  data={creators}
+                  keyExtractor={creatorMergeKey}
+                  renderItem={({ item }) => (
+                    <CreatorAvatar creator={item} onPress={openCreator} />
+                  )}
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.creatorRow}
+                />
+              </>
+            )}
+            {gridMaps.length > 0 && (
+              // Count is all matching maps, including the one shown on top.
+              <SectionTitle title="맵" count={totalElements} />
+            )}
           </>
-        }
-        ListEmptyComponent={
-          searchEnabled && !loading ? (
-            <Text style={styles.empty}>
-              {errorMessage ?? '검색 결과가 없습니다.'}
-            </Text>
-          ) : null
         }
         ListFooterComponent={
           loading || loadingMore ? (
             <Text style={styles.loading}>검색 중...</Text>
+          ) : nothingFound || (searchSettled && errorMessage) ? (
+            <Text style={styles.empty}>
+              {errorMessage ?? '검색 결과가 없습니다.'}
+            </Text>
           ) : null
         }
       />
@@ -634,28 +677,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  resetChipText: { color: colors.secondaryText, fontSize: 13, fontWeight: '600' },
-  tabs: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    marginTop: 4,
-    marginBottom: 10,
-  },
-  tab: {
-    width: 110,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: 'transparent',
-    alignItems: 'center',
-  },
-  activeTab: { borderBottomColor: colors.muted },
-  tabText: { color: colors.text, fontSize: 14 },
-  resultCount: {
+  resetChipText: {
     color: colors.secondaryText,
-    marginTop: 16,
-    marginBottom: 8,
-    marginLeft: 20,
+    fontSize: 13,
+    fontWeight: '600',
   },
+  topResult: { marginTop: 20 },
+  creatorRow: { gap: 8, paddingHorizontal: 14 },
   gridRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
