@@ -19,6 +19,7 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { useFloatingTabBarLayout } from '../../app/navigation/floatingTabBar';
 import { colors } from '../../constants/theme';
+import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { LegacyIcon } from '../../components/LegacyIcon';
 import { SimpleMapCard } from '../../components/SimpleMapCard';
 import { CreatorCard } from '../../components/CreatorCard';
@@ -28,14 +29,20 @@ import {
   searchByCreator,
   searchByName,
   type SearchCategoryFilters,
-  type SearchDifficulty,
   type SearchGenre,
-  type SearchOrigin,
   type SearchPage,
-  type SearchPlaytime,
-  type SearchQuality,
   type SimpleCreatorInfo,
 } from '../../services/search/searchService';
+import {
+  SearchFilterSheet,
+  difficultyOptions,
+  genreOptions,
+  optionLabel,
+  originOptions,
+  playtimeOptions,
+  qualityOptions,
+  type SingleFilterKey,
+} from './SearchFilterSheet';
 
 type SearchTab = 'content' | 'creator';
 type SearchResultItem = SimpleMapInfo | SimpleCreatorInfo;
@@ -43,131 +50,24 @@ type SearchResultItem = SimpleMapInfo | SimpleCreatorInfo;
 function isCreatorResult(item: SearchResultItem): item is SimpleCreatorInfo {
   return !('uuid' in item);
 }
-type FilterOption<T extends string> = { label: string; value: T };
-
 const END_REACHED_THRESHOLD = 0.4;
-
-const qualityOptions: FilterOption<SearchQuality>[] = [
-  { label: 'basic', value: 'BASIC' },
-  { label: 'standard', value: 'STANDARD' },
-  { label: 'good', value: 'GOOD' },
-  { label: 'excellent', value: 'EXCELLENT' },
-  { label: 'masterpiece', value: 'MASTERPIECE' },
-];
-const difficultyOptions: FilterOption<SearchDifficulty>[] = [
-  { label: '쉬움', value: 'EASY' },
-  { label: '보통', value: 'NORMAL' },
-  { label: '어려움', value: 'HARD' },
-];
-const playtimeOptions: FilterOption<SearchPlaytime>[] = [
-  { label: '5분 이하', value: 'TIME_5M' },
-  { label: '10분', value: 'TIME_10M' },
-  { label: '15분', value: 'TIME_15M' },
-  { label: '20분', value: 'TIME_20M' },
-  { label: '30분', value: 'TIME_30M' },
-  { label: '40분', value: 'TIME_40M' },
-  { label: '1시간', value: 'TIME_1H' },
-  { label: '1시간 30분', value: 'TIME_1H30M' },
-  { label: '2시간', value: 'TIME_2H' },
-  { label: '3시간 이상', value: 'TIME_3H' },
-];
-const originOptions: FilterOption<SearchOrigin>[] = [
-  { label: '한국', value: 'DOMESTIC' },
-  { label: '해외', value: 'FOREIGN' },
-];
-const genreOptions: FilterOption<SearchGenre>[] = [
-  { label: '점프', value: 'JUMP' },
-  { label: '미로', value: 'MAZE' },
-  { label: '플래포머', value: 'PLATFORMER' },
-  { label: '스토리', value: 'STORY' },
-  { label: '퍼즐', value: 'PUZZLE' },
-  { label: '액션', value: 'ACTION' },
-  { label: '어드벤쳐', value: 'ADVENTURE' },
-  { label: '드로퍼', value: 'DROPPER' },
-  { label: '생존', value: 'SURVIVAL' },
-  { label: '공포', value: 'HORROR' },
-  { label: '멀티', value: 'MULTI' },
-  { label: '오픈월드', value: 'OPENWORLD' },
-];
 
 function emptyFilters(): SearchCategoryFilters {
   return { genres: [] };
 }
 
-function ChipGroup<T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: FilterOption<T>[];
-  value?: T;
-  onChange: (value?: T) => void;
-}) {
+function sameFilters(a: SearchCategoryFilters, b: SearchCategoryFilters) {
   return (
-    <View style={styles.filterRow}>
-      <Text
-        style={[
-          styles.filterLabel,
-          label === '플레이타임' && styles.longFilterLabel,
-        ]}
-      >
-        {label}   :
-      </Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chips}
-      >
-        {options.map(option => {
-          const selected = value === option.value;
-          return (
-            <Pressable
-              key={option.value}
-              onPress={() => onChange(selected ? undefined : option.value)}
-              style={[styles.chip, selected && styles.selectedChip]}
-            >
-              <Text style={styles.chipText}>{option.label}</Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-    </View>
+    a.quality === b.quality &&
+    a.difficulty === b.difficulty &&
+    a.playtime === b.playtime &&
+    a.origin === b.origin &&
+    a.genres.length === b.genres.length &&
+    a.genres.every(genre => b.genres.includes(genre))
   );
 }
 
-function GenreChipGroup({
-  values,
-  onToggle,
-}: {
-  values: SearchGenre[];
-  onToggle: (value: SearchGenre) => void;
-}) {
-  return (
-    <View style={styles.filterRow}>
-      <Text style={styles.filterLabel}>장르   :</Text>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chips}
-      >
-        {genreOptions.map(option => {
-          const selected = values.includes(option.value);
-          return (
-            <Pressable
-              key={option.value}
-              onPress={() => onToggle(option.value)}
-              style={[styles.chip, selected && styles.selectedChip]}
-            >
-              <Text style={styles.chipText}>{option.label}</Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-    </View>
-  );
-}
+type AppliedFilter = { key: string; label: string; onRemove: () => void };
 
 export function SearchScreen() {
   const { contentPaddingBottom } = useFloatingTabBarLayout();
@@ -190,6 +90,7 @@ export function SearchScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
 
   const hasFilter = useMemo(
     () =>
@@ -349,7 +250,7 @@ export function SearchScreen() {
   }, [loadNextPage]);
 
   const updateFilter = useCallback(
-    <K extends Exclude<keyof SearchCategoryFilters, 'genres'>>(
+    <K extends SingleFilterKey>(
       key: K,
       value: SearchCategoryFilters[K],
     ) => {
@@ -372,6 +273,68 @@ export function SearchScreen() {
         : [...previous.genres, genre],
     }));
   }, []);
+
+  const resetFilters = useCallback(() => {
+    setFilters(emptyFilters());
+  }, []);
+
+  const openFilterSheet = useCallback(() => {
+    Keyboard.dismiss();
+    setFilterSheetOpen(true);
+  }, []);
+
+  const appliedFilters = useMemo<AppliedFilter[]>(() => {
+    const applied: AppliedFilter[] = filters.genres.map(genre => ({
+      key: `genre:${genre}`,
+      label: optionLabel(genreOptions, genre),
+      onRemove: () => toggleGenre(genre),
+    }));
+    if (filters.difficulty) {
+      applied.push({
+        key: 'difficulty',
+        label: optionLabel(difficultyOptions, filters.difficulty),
+        onRemove: () => updateFilter('difficulty', undefined),
+      });
+    }
+    if (filters.playtime) {
+      applied.push({
+        key: 'playtime',
+        label: optionLabel(playtimeOptions, filters.playtime),
+        onRemove: () => updateFilter('playtime', undefined),
+      });
+    }
+    if (filters.quality) {
+      applied.push({
+        key: 'quality',
+        label: optionLabel(qualityOptions, filters.quality),
+        onRemove: () => updateFilter('quality', undefined),
+      });
+    }
+    if (filters.origin) {
+      applied.push({
+        key: 'origin',
+        label: optionLabel(originOptions, filters.origin),
+        onRemove: () => updateFilter('origin', undefined),
+      });
+    }
+    return applied;
+  }, [filters, toggleGenre, updateFilter]);
+
+  // The sheet edits a draft; this is the single point where it's applied,
+  // so one "결과 보기" press makes at most one search request.
+  const applySheetFilters = useCallback(
+    (next: SearchCategoryFilters) => {
+      setFilterSheetOpen(false);
+      if (sameFilters(filters, next)) {
+        return;
+      }
+      Keyboard.dismiss();
+      setTab('content');
+      setQuery('');
+      setFilters(next);
+    },
+    [filters],
+  );
 
   const openItem = (item: SearchResultItem) =>
     isCreatorResult(item)
@@ -456,64 +419,90 @@ export function SearchScreen() {
         )}
         ListHeaderComponent={
           <>
-            <View style={styles.searchBox}>
-              <LegacyIcon name="search" size={30} color={colors.background} />
-              <TextInput
-                value={query}
-                onChangeText={text => {
-                  setQuery(text);
-                  setFilters(emptyFilters());
-                }}
-                placeholder="제목 또는 제작자로 검색하기"
-                placeholderTextColor={colors.muted}
-                style={styles.input}
-                returnKeyType="search"
-              />
-              {query.length > 0 && (
-                <Pressable onPress={() => setQuery('')} style={styles.clear}>
-                  <LegacyIcon
-                    name="close"
-                    size={25}
-                    color={colors.background}
-                  />
+            <View style={styles.searchRow}>
+              <View style={styles.searchBox}>
+                <LegacyIcon name="search" size={24} color={colors.muted} />
+                <TextInput
+                  value={query}
+                  onChangeText={text => {
+                    setQuery(text);
+                    setFilters(emptyFilters());
+                  }}
+                  placeholder="제목 또는 제작자로 검색하기"
+                  placeholderTextColor={colors.muted}
+                  style={styles.input}
+                  returnKeyType="search"
+                />
+                {query.length > 0 && (
+                  <Pressable
+                    onPress={() => setQuery('')}
+                    style={styles.clear}
+                    accessibilityRole="button"
+                    accessibilityLabel="검색어 지우기"
+                  >
+                    <LegacyIcon name="close" size={20} color={colors.muted} />
+                  </Pressable>
+                )}
+              </View>
+              <Pressable
+                onPress={openFilterSheet}
+                style={[
+                  styles.filterButton,
+                  hasFilter && styles.filterButtonActive,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  hasFilter
+                    ? `필터 ${appliedFilters.length}개 적용됨`
+                    : '필터 열기'
+                }
+              >
+                <MaterialIcons
+                  name="tune"
+                  size={22}
+                  color={hasFilter ? colors.point : colors.text}
+                />
+                {hasFilter && (
+                  <View style={styles.filterBadge}>
+                    <Text style={styles.filterBadgeText}>
+                      {appliedFilters.length}
+                    </Text>
+                  </View>
+                )}
+              </Pressable>
+            </View>
+            {hasFilter && (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.appliedChips}
+              >
+                {appliedFilters.map(filter => (
+                  <Pressable
+                    key={filter.key}
+                    onPress={filter.onRemove}
+                    style={styles.appliedChip}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${filter.label} 필터 해제`}
+                  >
+                    <Text style={styles.appliedChipText}>{filter.label}</Text>
+                    <LegacyIcon name="close" size={14} color="#0B2A16" />
+                  </Pressable>
+                ))}
+                <Pressable
+                  onPress={resetFilters}
+                  style={styles.resetChip}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.resetChipText}>초기화</Text>
                 </Pressable>
-              )}
-            </View>
-            <View style={styles.filters}>
-              <ChipGroup
-                label="퀄리티"
-                options={qualityOptions}
-                value={filters.quality}
-                onChange={value => updateFilter('quality', value)}
-              />
-              <ChipGroup
-                label="난이도"
-                options={difficultyOptions}
-                value={filters.difficulty}
-                onChange={value => updateFilter('difficulty', value)}
-              />
-              <ChipGroup
-                label="플레이타임"
-                options={playtimeOptions}
-                value={filters.playtime}
-                onChange={value => updateFilter('playtime', value)}
-              />
-              <ChipGroup
-                label="원산지"
-                options={originOptions}
-                value={filters.origin}
-                onChange={value => updateFilter('origin', value)}
-              />
-              <GenreChipGroup
-                values={filters.genres}
-                onToggle={toggleGenre}
-              />
-              {searchEnabled && (
-                <Text style={styles.resultCount}>
-                  검색 결과 {totalElements}개
-                </Text>
-              )}
-            </View>
+              </ScrollView>
+            )}
+            {searchEnabled && (
+              <Text style={styles.resultCount}>
+                검색 결과 {totalElements}개
+              </Text>
+            )}
             {!hasFilter && (
               <View style={styles.tabs}>
                 <Pressable
@@ -557,6 +546,12 @@ export function SearchScreen() {
           <LegacyIcon name="up" size={28} color={colors.background} />
         </Pressable>
       )}
+      <SearchFilterSheet
+        visible={filterSheetOpen}
+        filters={filters}
+        onClose={() => setFilterSheetOpen(false)}
+        onApply={applySheetFilters}
+      />
     </View>
   );
 }
@@ -564,28 +559,86 @@ export function SearchScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { paddingBottom: 130 },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 70,
+    marginHorizontal: 20,
+  },
   searchBox: {
-    height: 50,
-    borderRadius: 5,
+    flex: 1,
+    height: 48,
+    borderRadius: 14,
     backgroundColor: colors.surface,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 10,
-    marginTop: 70,
-    marginHorizontal: 20,
-    gap: 15,
+    paddingLeft: 14,
+    paddingRight: 4,
+    gap: 10,
   },
   input: { flex: 1, color: colors.text, fontSize: 15 },
   clear: {
     width: 40,
-    height: 50,
+    height: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  filterButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filterButtonActive: {
+    borderWidth: 1.5,
+    borderColor: colors.point,
+  },
+  filterBadge: {
+    position: 'absolute',
+    top: -5,
+    right: -5,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 4,
+    borderRadius: 9,
+    backgroundColor: colors.point,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filterBadgeText: { color: '#0B2A16', fontSize: 11, fontWeight: '800' },
+  appliedChips: {
+    gap: 8,
+    paddingHorizontal: 20,
+    marginTop: 12,
+  },
+  appliedChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    height: 32,
+    paddingLeft: 12,
+    paddingRight: 9,
+    borderRadius: 16,
+    backgroundColor: colors.point,
+  },
+  appliedChipText: { color: '#0B2A16', fontSize: 13, fontWeight: '700' },
+  resetChip: {
+    height: 32,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#3B3D45',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  resetChipText: { color: colors.secondaryText, fontSize: 13, fontWeight: '600' },
   tabs: {
     flexDirection: 'row',
     justifyContent: 'center',
-    marginTop: 10,
+    marginTop: 4,
     marginBottom: 10,
   },
   tab: {
@@ -597,35 +650,10 @@ const styles = StyleSheet.create({
   },
   activeTab: { borderBottomColor: colors.muted },
   tabText: { color: colors.text, fontSize: 14 },
-  filters: { marginTop: 30, marginBottom: 8 },
-  filterRow: {
-    marginBottom: 15,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingLeft: 20,
-  },
-  filterLabel: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: '700',
-    width: 70,
-  },
-  longFilterLabel: { width: 90 },
-  chips: { gap: 15, paddingRight: 20 },
-  chip: {
-    backgroundColor: colors.surface,
-    borderRadius: 10,
-    minWidth: 60,
-    height: 30,
-    paddingHorizontal: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  selectedChip: { backgroundColor: '#87888B' },
-  chipText: { color: colors.text, fontSize: 14, fontWeight: '700' },
   resultCount: {
     color: colors.secondaryText,
-    marginVertical: 8,
+    marginTop: 16,
+    marginBottom: 8,
     marginLeft: 20,
   },
   gridRow: {
