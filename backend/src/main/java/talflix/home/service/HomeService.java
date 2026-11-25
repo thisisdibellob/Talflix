@@ -69,7 +69,7 @@ public class HomeService {
         categoryInfos.add(getOriginalCategory());
         categoryInfos.add(getLittleTimeCategory());
         categoryInfos.add(getHardCategory());
-        categoryInfos.add(getLargeScalCategory());
+        categoryInfos.add(getLargeScaleCategory());
         categoryInfos.add(getForeignCategory());
         categoryInfos.add(getPuzzleCategory());
         categoryInfos.add(getQualityCategory());
@@ -168,7 +168,7 @@ public class HomeService {
         return new CachedCategoryInfo("난이도 최상 탈출맵", shuffled(cachedSimpleMapInfos));
     }
 
-    private CachedCategoryInfo getLargeScalCategory() {
+    private CachedCategoryInfo getLargeScaleCategory() {
 
         List<CachedSimpleMapInfo> cachedSimpleMapInfos = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getPlaytime().compareTo(Playtime.TIME_1H) >= 0)
