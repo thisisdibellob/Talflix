@@ -104,10 +104,7 @@ public class HomeService {
         List<CachedSimpleMapInfo> cachedSimpleMapInfo = codeList.stream()
                 .map(mapByCode::get)
                 .filter(Objects::nonNull)
-                .map(map -> CachedSimpleMapInfo.from(
-                        map,
-                        mapImageService.resolveThumbnailKey(map.getCode())
-                ))
+                .map(this::toCachedInfo)
                 .toList();
 
         return new CachedCategoryInfo("홈배너", cachedSimpleMapInfo);
@@ -120,10 +117,7 @@ public class HomeService {
         List<CachedSimpleMapInfo> cachedSimpleMapInfos = escapeMapRepository
                 .findByCodeStartingWith("901")
                 .stream()
-                .map(map -> CachedSimpleMapInfo.from(
-                        map,
-                        mapImageService.resolveThumbnailKey(map.getCode())
-                ))
+                .map(this::toCachedInfo)
                 .toList();
 
         return new CachedCategoryInfo("탈플릭스 오리지널 작품", cachedSimpleMapInfos);
@@ -134,10 +128,7 @@ public class HomeService {
         List<CachedSimpleMapInfo> cachedSimpleMapInfos = escapeMapRepository
                 .findRecentMaps(PageRequest.of(0, COUNT_PER_CATEGORY))
                 .stream()
-                .map(map -> CachedSimpleMapInfo.from(
-                        map,
-                        mapImageService.resolveThumbnailKey(map.getCode())
-                ))
+                .map(this::toCachedInfo)
                 .toList();
 
         return new CachedCategoryInfo("최신작", cachedSimpleMapInfos);
@@ -161,10 +152,7 @@ public class HomeService {
 
         List<CachedSimpleMapInfo> cachedSimpleMapInfos = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getPlaytime() == Playtime.TIME_5M)
-                .map(map -> CachedSimpleMapInfo.from(
-                        map,
-                        mapImageService.resolveThumbnailKey(map.getCode())
-                ))
+                .map(this::toCachedInfo)
                 .toList();
 
         return new CachedCategoryInfo("빠르게 끝낼 수 있는 간단한 탈출맵", shuffled(cachedSimpleMapInfos));
@@ -174,10 +162,7 @@ public class HomeService {
 
         List<CachedSimpleMapInfo> cachedSimpleMapInfos = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getDifficulty() == Difficulty.HARD)
-                .map(map -> CachedSimpleMapInfo.from(
-                        map,
-                        mapImageService.resolveThumbnailKey(map.getCode())
-                ))
+                .map(this::toCachedInfo)
                 .toList();
 
         return new CachedCategoryInfo("난이도 최상 탈출맵", shuffled(cachedSimpleMapInfos));
@@ -187,10 +172,7 @@ public class HomeService {
 
         List<CachedSimpleMapInfo> cachedSimpleMapInfos = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getPlaytime().compareTo(Playtime.TIME_1H) >= 0)
-                .map(map -> CachedSimpleMapInfo.from(
-                        map,
-                        mapImageService.resolveThumbnailKey(map.getCode())
-                ))
+                .map(this::toCachedInfo)
                 .toList();
 
         return new CachedCategoryInfo("대규모 탈출맵", shuffled(cachedSimpleMapInfos));
@@ -200,10 +182,7 @@ public class HomeService {
 
         List<CachedSimpleMapInfo> cachedSimpleMapInfos = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getLanguage() != Language.KOREA)
-                .map(map -> CachedSimpleMapInfo.from(
-                        map,
-                        mapImageService.resolveThumbnailKey(map.getCode())
-                ))
+                .map(this::toCachedInfo)
                 .toList();
 
         return new CachedCategoryInfo("해외 탈출맵", shuffled(cachedSimpleMapInfos));
@@ -220,10 +199,7 @@ public class HomeService {
 
         List<CachedSimpleMapInfo> cachedSimpleMapInfos = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getQuality().compareTo(Quality.GOOD) >= 0)
-                .map(map -> CachedSimpleMapInfo.from(
-                        map,
-                        mapImageService.resolveThumbnailKey(map.getCode())
-                ))
+                .map(this::toCachedInfo)
                 .toList();
 
         return new CachedCategoryInfo("퀄리티가 보장된 탈출맵", shuffled(cachedSimpleMapInfos));
@@ -254,10 +230,7 @@ public class HomeService {
 
         List<CachedSimpleMapInfo> cachedSimpleMapInfos = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getPlayers() == 1)
-                .map(map -> CachedSimpleMapInfo.from(
-                        map,
-                        mapImageService.resolveThumbnailKey(map.getCode())
-                ))
+                .map(this::toCachedInfo)
                 .toList();
 
         return new CachedCategoryInfo("최고의 몰입을 선사하는 1인용 탈출맵", shuffled(cachedSimpleMapInfos));
@@ -274,10 +247,7 @@ public class HomeService {
 
         List<CachedSimpleMapInfo> cachedSimpleMapInfos = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getQuality() == Quality.MASTERPIECE)
-                .map(map -> CachedSimpleMapInfo.from(
-                        map,
-                        mapImageService.resolveThumbnailKey(map.getCode())
-                ))
+                .map(this::toCachedInfo)
                 .toList();
 
         return new CachedCategoryInfo("세기의 명작 탈출맵", shuffled(cachedSimpleMapInfos));
@@ -288,10 +258,7 @@ public class HomeService {
         List<CachedSimpleMapInfo> cachedSimpleMapInfos = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getLanguage() != Language.KOREA)
                 .filter(map -> map.getGenres().contains(Genre.JUMP))
-                .map(map -> CachedSimpleMapInfo.from(
-                        map,
-                        mapImageService.resolveThumbnailKey(map.getCode())
-                ))
+                .map(this::toCachedInfo)
                 .toList();
 
         return new CachedCategoryInfo("세기의 명작 탈출맵", shuffled(cachedSimpleMapInfos));
@@ -301,13 +268,17 @@ public class HomeService {
 
         List<CachedSimpleMapInfo> cachedSimpleMapInfos = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getGenres().contains(genre))
-                .map(map -> CachedSimpleMapInfo.from(
-                        map,
-                        mapImageService.resolveThumbnailKey(map.getCode())
-                ))
+                .map(this::toCachedInfo)
                 .toList();
 
          return shuffled(cachedSimpleMapInfos);
+    }
+
+    private CachedSimpleMapInfo toCachedInfo(EscapeMap map) {
+        return CachedSimpleMapInfo.from(
+                map,
+                mapImageService.resolveThumbnailKey(map.getCode())
+        );
     }
 
     private List<CachedSimpleMapInfo> shuffled(List<CachedSimpleMapInfo> beforeShuffle) {
