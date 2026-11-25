@@ -1,5 +1,6 @@
 package talflix.home.service;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
@@ -13,17 +14,13 @@ import java.util.Optional;
 
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class HomeMapCacheService {
 
     private final RedisTemplate<String, String> redisTemplate;
     private final ObjectMapper objectMapper;
 
     private static final String HOME_CACHE_KEY = "home:response:v2";
-
-    public HomeMapCacheService(RedisTemplate<String, String> redisTemplate, ObjectMapper objectMapper) {
-        this.redisTemplate = redisTemplate;
-        this.objectMapper = objectMapper;
-    }
 
     public Optional<CachedHomeResponse> getHomeResponse() {
         String json = redisTemplate.opsForValue().get(HOME_CACHE_KEY);
