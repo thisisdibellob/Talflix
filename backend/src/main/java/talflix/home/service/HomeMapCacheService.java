@@ -39,7 +39,7 @@ public class HomeMapCacheService {
         }
     }
 
-    public void saveHomeResponse(CachedHomeResponse response) {
+    public CachedHomeResponse saveHomeResponse(CachedHomeResponse response) {
         try {
             String json = objectMapper.writeValueAsString(response);
             redisTemplate.opsForValue().set(HOME_CACHE_KEY, json, Duration.ofHours(25));
@@ -48,6 +48,7 @@ public class HomeMapCacheService {
             log.warn("HOME cache SET failed: key={}", HOME_CACHE_KEY, ignored);
             // 캐시 쓰기 실패는 홈 응답 자체에 영향을 주지 않도록 실패해도 서비스는 계속 동작
         }
+        return response;
     }
 
     public void evictHomeCache() {

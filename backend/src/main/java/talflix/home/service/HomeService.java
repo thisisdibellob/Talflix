@@ -35,14 +35,11 @@ public class HomeService {
     public HomeResponse getHomeMaps() {
         CachedHomeResponse cached = homeMapCacheService.getHomeResponse()
                 .orElseGet(this::refreshHomeCache);
-
         return toHomeResponse(cached);
     }
 
     public CachedHomeResponse refreshHomeCache() {
-        CachedHomeResponse cachedHomeResponse = generateHomeResponse();
-        homeMapCacheService.saveHomeResponse(cachedHomeResponse);
-        return cachedHomeResponse;
+        return homeMapCacheService.saveHomeResponse(generateHomeResponse());
     }
 
     // CachedSimpleMapInfo -> SimpleMapInfo로 변경하는 메서드
