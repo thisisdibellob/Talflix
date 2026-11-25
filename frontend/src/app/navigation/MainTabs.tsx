@@ -246,11 +246,8 @@ const styles = StyleSheet.create({
     paddingTop: tabBarPadding.vertical,
     paddingBottom: tabBarPadding.vertical,
     paddingHorizontal: tabBarPadding.horizontal,
-    shadowColor: colors.black,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-    elevation: 12,
+    shadowOpacity: 0,
+    elevation: 0,
   },
   highlightTrack: {
     position: 'absolute',
