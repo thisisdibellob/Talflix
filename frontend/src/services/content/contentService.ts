@@ -38,12 +38,17 @@ export type SimpleMapInfo = {
     thumbnailUrl: string;
 };
 
+export type DownloadedMapInfo = {
+    code: string;
+    title: string;
+    // Null when the server could not create the thumbnail.
+    thumbnailUrl: string | null;
+};
+
 export type MemberMapInfo = {
     likeMaps: SimpleMapInfo[];
     zzimMaps: SimpleMapInfo[];
-    codeName: Record<string, string>;
-    // Absent on servers that predate download thumbnails.
-    codeThumbnail?: Record<string, string>;
+    downloadedMaps: DownloadedMapInfo[];
     // Absent on servers that predate the storage limit display.
     maxStorageCount?: number;
 };
