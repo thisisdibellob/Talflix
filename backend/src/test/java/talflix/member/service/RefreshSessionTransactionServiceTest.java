@@ -52,13 +52,17 @@ class RefreshSessionTransactionServiceTest {
     RefreshSessionFamily family;
     RefreshSession session;
 
+    @Mock
+    LoginMethodResolver loginMethodResolver;
+
     @BeforeEach
     void setUp() {
         transactionService = new RefreshSessionTransactionService(
                 refreshSessionRepository,
                 familyRepository,
                 authSessionRepository,
-                authSessionCache
+                authSessionCache,
+                loginMethodResolver
         );
         member = Member.createLocal("member@example.com", "hash", "회원");
         family = RefreshSessionFamily.create(member, Instant.now().plus(Duration.ofDays(30)));

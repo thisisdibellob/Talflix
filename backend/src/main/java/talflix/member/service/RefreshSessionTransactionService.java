@@ -29,6 +29,7 @@ public class RefreshSessionTransactionService {
     private final RefreshSessionFamilyRepository familyRepository;
     private final AuthSessionRepository authSessionRepository;
     private final AuthSessionCache authSessionCache;
+    private final LoginMethodResolver loginMethodResolver;
 
     @Transactional
     public RefreshOutcome rotate(String refreshTokenHash) {
@@ -96,7 +97,7 @@ public class RefreshSessionTransactionService {
                 accessTokenExpiresAt,
                 refreshToken,
                 refreshTokenExpiresAt,
-                MemberResponse.from(member)
+                MemberResponse.from(member, loginMethodResolver.resolve(member))
         ));
     }
 

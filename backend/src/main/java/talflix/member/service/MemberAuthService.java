@@ -34,6 +34,7 @@ public class MemberAuthService {
     private final AuthSessionCache authSessionCache;
     private final LoginAttemptLimiter loginAttemptLimiter;
     private final AuthTokenIssuer authTokenIssuer;
+    private final LoginMethodResolver loginMethodResolver;
 
     @Transactional
     public AuthResponse login(LoginRequest request, String clientIp) {
@@ -56,7 +57,8 @@ public class MemberAuthService {
                 principal.memberId(),
                 principal.email(),
                 principal.name(),
-                principal.grade()
+                principal.grade(),
+                loginMethodResolver.resolve(principal.memberId())
         );
     }
 

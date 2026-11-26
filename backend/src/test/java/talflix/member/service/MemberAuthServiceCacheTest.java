@@ -60,6 +60,9 @@ class MemberAuthServiceCacheTest {
 
     MemberAuthService memberAuthService;
 
+    @Mock
+    LoginMethodResolver loginMethodResolver;
+
     @BeforeEach
     void setUp() {
         memberAuthService = new MemberAuthService(
@@ -70,7 +73,8 @@ class MemberAuthServiceCacheTest {
                 passwordEncoder,
                 authSessionCache,
                 loginAttemptLimiter,
-                authTokenIssuer
+                authTokenIssuer,
+                loginMethodResolver
         );
     }
 

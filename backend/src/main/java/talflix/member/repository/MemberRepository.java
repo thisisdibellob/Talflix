@@ -19,4 +19,6 @@ public interface MemberRepository extends JpaRepository<Member, UUID> {
     Optional<Member> findByUuidForUpdate(@Param("uuid") UUID uuid);
 
     boolean existsByEmail(String email);
+
+    boolean existsByUuidAndPasswordHashIsNotNull(UUID uuid);
 }
