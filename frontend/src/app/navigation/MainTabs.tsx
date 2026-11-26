@@ -34,6 +34,16 @@ export function MainTabs() {
           if (route.name === 'Home') {
             return;
           }
+          if (route.name === 'User') {
+            // 마이페이지는 비로그인도 들어가고, 화면이 로그인 안내를 보여 준다.
+            // 세션 확인 결과는 isAuthenticated에 반영되므로 콜백은 비워 둔다.
+            if (ready)
+              runAuthenticated(
+                () => {},
+                () => {},
+              );
+            return;
+          }
           if (ready && isAuthenticated) {
             // 메모리상 로그인 상태면 기본 탭 이동을 그대로 진행하고,
             // 토큰 확인(Keychain 읽기·필요 시 갱신)은 이동과 별개로 뒤에서 수행

@@ -244,13 +244,23 @@ export function SettingsScreen({ navigation }: Props) {
           />
         </SettingsGroup>
 
-        {member && (
+        {member ? (
           <SettingsGroup label="계정">
             <SettingsRow title="로그아웃" onPress={confirmLogout} />
             <SettingsRow
               title="회원 탈퇴"
               destructive
               onPress={confirmWithdraw}
+            />
+          </SettingsGroup>
+        ) : (
+          <SettingsGroup label="계정">
+            <SettingsRow
+              title="로그인 / 회원가입"
+              icon="login"
+              iconColor={colors.point}
+              trailing="chevron"
+              onPress={() => navigation.navigate('Auth')}
             />
           </SettingsGroup>
         )}
