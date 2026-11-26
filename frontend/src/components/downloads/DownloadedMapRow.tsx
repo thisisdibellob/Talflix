@@ -16,6 +16,7 @@ import {
 } from '../../services/download/localMapService';
 import { formatMegabytes } from './DeleteMapsModal';
 import { SelectToggle } from '../SelectToggle';
+import { errorMessage } from '../../utils/errorMessage';
 
 export function DownloadedMapRow({
   map,
@@ -41,7 +42,7 @@ export function DownloadedMapRow({
     } catch (error) {
       Alert.alert(
         '맵 열기 실패',
-        error instanceof Error ? error.message : '맵 파일을 열 수 없습니다.',
+        errorMessage(error, '맵 파일을 열 수 없습니다.'),
       );
     } finally {
       setOpening(false);

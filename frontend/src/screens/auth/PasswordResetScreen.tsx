@@ -9,6 +9,7 @@ import {
   AuthPrimaryButton,
   authStyles,
 } from './components/AuthForm';
+import { errorMessage } from '../../utils/errorMessage';
 
 type Props = RootStackScreenProps<'PasswordReset'>;
 
@@ -53,9 +54,7 @@ export function PasswordResetScreen({ navigation, route }: Props) {
       setPasswordConfirm('');
       setCompleted(true);
     } catch (reason) {
-      setError(
-        reason instanceof Error ? reason.message : '요청에 실패했습니다.',
-      );
+      setError(errorMessage(reason));
     } finally {
       setLoading(false);
     }

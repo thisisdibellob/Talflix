@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PageResponse } from '../services/api/pageResponse';
 import { mergePage } from '../utils/mergePage';
+import { errorMessage } from '../utils/errorMessage';
 
 export type FetchPage<T> = (
   page: number,
@@ -50,10 +51,6 @@ function emptyState<T>(loading: boolean): PagedState<T> {
     error: null,
     loadMoreError: null,
   };
-}
-
-function messageOf(error: unknown, fallback: string) {
-  return error instanceof Error ? error.message : fallback;
 }
 
 /**
@@ -110,7 +107,7 @@ export function usePagedList<T>({
           }
           setState(previous => ({
             ...previous,
-            error: messageOf(error, latest.current.fallbackError.first),
+            error: errorMessage(error, latest.current.fallbackError.first),
             loading: false,
           }));
         });
@@ -160,7 +157,7 @@ export function usePagedList<T>({
         }
         setState(previous => ({
           ...previous,
-          loadMoreError: messageOf(error, latest.current.fallbackError.more),
+          loadMoreError: errorMessage(error, latest.current.fallbackError.more),
         }));
       })
       .finally(() => {

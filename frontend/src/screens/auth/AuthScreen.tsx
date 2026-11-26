@@ -33,11 +33,9 @@ import {
   authStyles,
 } from './components/AuthForm';
 import { formatRemainingTime } from '../../utils/format';
+import { errorMessage } from '../../utils/errorMessage';
 
 type Props = RootStackScreenProps<'Auth'>;
-
-const requestErrorMessage = (reason: unknown) =>
-  reason instanceof Error ? reason.message : '요청에 실패했습니다.';
 
 /** 로그인 / 회원가입 / 가입 인증 메일 안내를 한 화면에서 전환한다. */
 export function AuthScreen({ navigation }: Props) {
@@ -61,7 +59,8 @@ export function AuthScreen({ navigation }: Props) {
   /** 요청 중 표시와 오류 표시를 공통으로 처리한다. 메시지가 null이면 표시하지 않는다. */
   const run = async (
     action: () => Promise<void>,
-    toMessage: (reason: unknown) => string | null = requestErrorMessage,
+    toMessage: (reason: unknown) => string | null = reason =>
+      errorMessage(reason),
   ) => {
     setError('');
     setLoading(true);
