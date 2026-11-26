@@ -36,8 +36,12 @@ function configureGoogleSignIn() {
   configured = true;
 }
 
-async function requestGoogleIdToken() {
+async function requestGoogleIdToken({ chooseAccount = false } = {}) {
   configureGoogleSignIn();
+  if (chooseAccount) {
+    // 기기에 남은 이전 Google 로그인이 있으면 선택 창 없이 그 계정이 바로 쓰인다.
+    await GoogleSignin.signOut();
+  }
   if (Platform.OS === 'android') {
     await GoogleSignin.hasPlayServices({
       showPlayServicesUpdateDialog: true,
@@ -60,7 +64,10 @@ export async function signInWithGoogle() {
 
 /** 로그인한 계정에 Google 계정을 연결한다. */
 export async function linkGoogleAccount() {
-  await linkOAuthAccount('google', await requestGoogleIdToken());
+  await linkOAuthAccount(
+    'google',
+    await requestGoogleIdToken({ chooseAccount: true }),
+  );
 }
 
 export async function signOutFromGoogle() {

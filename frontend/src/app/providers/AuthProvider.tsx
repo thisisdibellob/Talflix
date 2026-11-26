@@ -41,6 +41,8 @@ type AuthValue = {
   linkAccount: (provider: memberService.OAuthProvider) => Promise<void>;
   /** 토큰이 유효한지 확인하고 필요하면 갱신한다. 로그인이 필요하면 false. */
   ensureAuthentication: () => Promise<boolean>;
+  /** 회원 정보만 다시 불러온다. */
+  refreshMember: () => Promise<void>;
   /** 회원 정보와 찜/좋아요/다운로드 목록을 다시 불러온다. */
   loadMember: () => Promise<void>;
   logout: () => Promise<void>;
@@ -184,13 +186,16 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
     setProfileName(loadedMember.name);
   }, [memberMaps, setProfileName]);
 
+  const refreshMember = useCallback(async () => {
+    setMember(await memberService.getMe());
+  }, []);
+
   const linkAccount = useCallback(
     async (provider: memberService.OAuthProvider) => {
       await (provider === 'google' ? linkGoogleAccount() : linkAppleAccount());
-      const loadedMember = await memberService.getMe();
-      setMember(loadedMember);
+      await refreshMember();
     },
-    [],
+    [refreshMember],
   );
 
   const clearLogoutState = useCallback(async () => {
@@ -230,6 +235,7 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
       appleLogin,
       linkAccount,
       ensureAuthentication,
+      refreshMember,
       loadMember,
       logout,
       withdraw,
@@ -243,6 +249,7 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
       appleLogin,
       linkAccount,
       ensureAuthentication,
+      refreshMember,
       loadMember,
       logout,
       withdraw,

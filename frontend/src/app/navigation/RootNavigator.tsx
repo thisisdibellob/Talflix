@@ -10,6 +10,7 @@ import { MapListScreen } from '../../screens/map-list/MapListScreen';
 import { SettingsScreen } from '../../screens/settings/SettingsScreen';
 import { ProfileEditScreen } from '../../screens/settings/ProfileEditScreen';
 import { InquiryScreen } from '../../screens/settings/InquiryScreen';
+import { LinkedAccountsScreen } from '../../screens/settings/LinkedAccountsScreen';
 import { StorageScreen } from '../../screens/settings/StorageScreen';
 import { OpenSourceLicensesScreen } from '../../screens/settings/OpenSourceLicensesScreen';
 import { OpenSourceLicenseDetailScreen } from '../../screens/settings/OpenSourceLicenseDetailScreen';
@@ -53,6 +54,7 @@ export function RootNavigator() {
         <Stack.Screen name="Settings" component={SettingsScreen} />
         <Stack.Screen name="ProfileEdit" component={ProfileEditScreen} />
         <Stack.Screen name="Inquiry" component={InquiryScreen} />
+        <Stack.Screen name="LinkedAccounts" component={LinkedAccountsScreen} />
         <Stack.Screen name="Storage" component={StorageScreen} />
         <Stack.Screen
           name="OpenSourceLicenses"

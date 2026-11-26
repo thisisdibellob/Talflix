@@ -33,6 +33,7 @@ export type RootStackParamList = {
   Settings: undefined;
   ProfileEdit: undefined;
   Inquiry: undefined;
+  LinkedAccounts: undefined;
   Storage: undefined;
   OpenSourceLicenses: undefined;
   OpenSourceLicenseDetail: { index: number };

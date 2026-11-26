@@ -27,7 +27,7 @@ import {
   shareApp,
 } from '../../services/store/playStoreService';
 import { DownloadSettingsGroup } from './components/DownloadSettingsGroup';
-import { LinkedAccountsGroup } from './components/LinkedAccountsGroup';
+import { summarizeLoginMethods } from './components/LinkedAccountsGroup';
 import { ProfileAvatar } from './components/ProfileAvatar';
 import { useLatestVersion } from './useLatestVersion';
 import {
@@ -245,12 +245,20 @@ export function SettingsScreen({ navigation }: Props) {
           />
         </SettingsGroup>
 
-        {member?.loginMethods && (
-          <LinkedAccountsGroup loginMethods={member.loginMethods} />
-        )}
-
         {member ? (
           <SettingsGroup label="계정">
+            <SettingsRow
+              title="연결된 계정"
+              icon="link"
+              iconColor="#14B8A6"
+              value={
+                member.loginMethods
+                  ? summarizeLoginMethods(member.loginMethods)
+                  : undefined
+              }
+              trailing="chevron"
+              onPress={() => navigation.navigate('LinkedAccounts')}
+            />
             <SettingsRow title="로그아웃" onPress={confirmLogout} />
             <SettingsRow
               title="회원 탈퇴"

@@ -29,6 +29,17 @@ const providerNames: Record<OAuthProvider, string> = {
   apple: 'Apple',
 };
 
+const methodNames: Record<LoginMethod, string> = {
+  PASSWORD: '이메일',
+  GOOGLE: 'Google',
+  APPLE: 'Apple',
+};
+
+/** 설정 화면 행에 보여줄 요약. 예: "이메일 · Google" */
+export function summarizeLoginMethods(methods: LoginMethod[]) {
+  return methods.map(method => methodNames[method]).join(' · ');
+}
+
 /** 회원에게 연결된 로그인 수단을 보여주고, 빠진 소셜 계정을 연결한다. */
 export function LinkedAccountsGroup({
   loginMethods,
@@ -110,7 +121,7 @@ export function LinkedAccountsGroup({
   };
 
   return (
-    <SettingsGroup label="연결된 계정">
+    <SettingsGroup>
       {has('PASSWORD') &&
         row(
           'password',
