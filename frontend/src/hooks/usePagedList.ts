@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { SearchPage } from '../services/search/searchService';
+import type { PageResponse } from '../services/api/pageResponse';
 import { mergePage } from '../utils/mergePage';
 
 export type FetchPage<T> = (
   page: number,
   signal?: AbortSignal,
-) => Promise<SearchPage<T>>;
+) => Promise<PageResponse<T>>;
 
 type Options<T> = {
   /**

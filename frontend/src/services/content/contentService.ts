@@ -15,21 +15,6 @@ type MapDownloadResponse = {
   resetAt: string;
 };
 
-export type DownloadedMapInfo = {
-  code: string;
-  title: string;
-  // Null when the server could not create the thumbnail.
-  thumbnailUrl: string | null;
-};
-
-export type MemberMapInfo = {
-  likeMaps: SimpleMapInfo[];
-  zzimMaps: SimpleMapInfo[];
-  downloadedMaps: DownloadedMapInfo[];
-  // Absent on servers that predate the storage limit display.
-  maxStorageCount?: number;
-};
-
 export type MapReactionResponse = {
   active: boolean;
   count: number;
@@ -64,14 +49,6 @@ export function getCategoryMaps(
   return apiRequest<SimpleMapInfo[]>(
     `/api/escape-map/${category.type}/${encodeURIComponent(category.value)}`,
     {},
-    { authenticated: true },
-  );
-}
-
-export function getMemberMaps(codes: string[]): Promise<MemberMapInfo> {
-  return apiRequest<MemberMapInfo>(
-    '/api/escape-map/my',
-    { method: 'POST', body: JSON.stringify({ codes }) },
     { authenticated: true },
   );
 }

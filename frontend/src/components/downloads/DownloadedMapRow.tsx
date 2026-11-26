@@ -9,13 +9,13 @@ import {
   Text,
   View,
 } from 'react-native';
-import { colors } from '../constants/theme';
+import { colors } from '../../constants/theme';
 import {
   openLocalMapFile,
   type DownloadedMap,
-} from '../services/download/localMapService';
+} from '../../services/download/localMapService';
 import { formatMegabytes } from './DeleteMapsModal';
-import { SelectToggle } from './SelectToggle';
+import { SelectToggle } from '../SelectToggle';
 
 export function DownloadedMapRow({
   map,

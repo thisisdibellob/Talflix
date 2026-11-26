@@ -13,12 +13,12 @@ import { useMemberMaps } from '../../app/providers/MemberMapsProvider';
 import {
   DeleteMapsModal,
   formatMegabytes,
-} from '../../components/DeleteMapsModal';
-import { DownloadedMapRow } from '../../components/DownloadedMapRow';
-import { DownloadStorageSummary } from '../../components/DownloadStorageSummary';
-import { FolderAccessPrompt } from '../../components/FolderAccessPrompt';
+} from '../../components/downloads/DeleteMapsModal';
+import { DownloadedMapRow } from '../../components/downloads/DownloadedMapRow';
+import { DownloadStorageSummary } from '../../components/downloads/DownloadStorageSummary';
+import { FolderAccessPrompt } from '../../components/downloads/FolderAccessPrompt';
 import { ScreenHeader } from '../../components/ScreenHeader';
-import { StorageInfoModal } from '../../components/StorageInfoModal';
+import { StorageInfoModal } from '../../components/downloads/StorageInfoModal';
 import { Toast } from '../../components/Toast';
 import { colors } from '../../constants/theme';
 import { useMemberMapRefresh } from '../../hooks/useMemberMapRefresh';

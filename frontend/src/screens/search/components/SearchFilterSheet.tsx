@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '../../constants/theme';
+import { colors } from '../../../constants/theme';
 import {
   difficultyOptions,
   genreOptions,
@@ -21,9 +21,9 @@ import {
   playtimeOptions,
   qualityOptions,
   type CatalogOption,
-} from '../../constants/catalog';
-import type { SearchCategoryFilters } from '../../services/search/searchService';
-import type { Genre } from '../../types/content';
+} from '../../../constants/catalog';
+import type { SearchCategoryFilters } from '../../../services/search/searchService';
+import type { Genre } from '../../../types/content';
 
 export type SingleFilterKey = Exclude<keyof SearchCategoryFilters, 'genres'>;
 

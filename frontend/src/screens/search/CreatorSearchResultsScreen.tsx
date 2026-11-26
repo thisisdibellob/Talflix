@@ -9,7 +9,7 @@ import { usePagedList } from '../../hooks/usePagedList';
 import { searchByCreator } from '../../services/search/searchService';
 import type { RootStackScreenProps } from '../../app/navigation/types';
 import type { SimpleCreatorInfo } from '../../types/content';
-import { CreatorAvatar, creatorKey } from './SearchResultSections';
+import { CreatorAvatar, creatorKey } from './components/SearchResultSections';
 
 type Props = RootStackScreenProps<'CreatorSearchResults'>;
 

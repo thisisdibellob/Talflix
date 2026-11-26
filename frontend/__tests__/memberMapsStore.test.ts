@@ -1,12 +1,12 @@
 import { MemberMapsStore } from '../src/app/providers/memberMapsStore';
 import { setLike, setZzim } from '../src/services/content/contentService';
-import { synchronizeMemberMaps } from '../src/services/download/memberMapSync';
+import { synchronizeMemberMaps } from '../src/services/member-map/memberMapSync';
 
 jest.mock('../src/services/content/contentService', () => ({
   setLike: jest.fn(),
   setZzim: jest.fn(),
 }));
-jest.mock('../src/services/download/memberMapSync', () => ({
+jest.mock('../src/services/member-map/memberMapSync', () => ({
   synchronizeMemberMaps: jest.fn(),
 }));
 

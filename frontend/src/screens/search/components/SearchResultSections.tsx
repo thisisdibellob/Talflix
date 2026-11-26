@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@react-native-vector-icons/material-icons';
-import { colors } from '../../constants/theme';
-import type { SimpleCreatorInfo, SimpleMapInfo } from '../../types/content';
+import { colors } from '../../../constants/theme';
+import type { SimpleCreatorInfo, SimpleMapInfo } from '../../../types/content';
 
 /** Section heading used between the search result blocks. */
 export function SectionTitle({

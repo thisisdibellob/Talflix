@@ -3,7 +3,7 @@ import {
   setZzim as requestZzimState,
 } from '../../services/content/contentService';
 import type { DownloadedMap } from '../../services/download/localMapService';
-import { synchronizeMemberMaps } from '../../services/download/memberMapSync';
+import { synchronizeMemberMaps } from '../../services/member-map/memberMapSync';
 import type { SimpleMapInfo } from '../../types/content';
 
 export type ReactionType = 'like' | 'favorite';

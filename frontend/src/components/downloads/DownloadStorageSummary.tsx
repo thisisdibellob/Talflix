@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors } from '../constants/theme';
+import { colors } from '../../constants/theme';
 
 export function DownloadStorageSummary({ used, limit, onPress }: {
   used: number; limit: number; onPress?: () => void;

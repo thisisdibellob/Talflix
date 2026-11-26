@@ -1,4 +1,5 @@
 import { apiRequest } from '../api/apiClient';
+import type { PageResponse } from '../api/pageResponse';
 import type {
   Difficulty,
   Genre,
@@ -15,16 +16,6 @@ export type SearchCategoryFilters = {
   playtime?: Playtime;
   origin?: SearchOrigin;
   genres: Genre[];
-};
-
-export type SearchPage<T> = {
-  content: T[];
-  number: number;
-  size: number;
-  totalElements: number;
-  totalPages: number;
-  first: boolean;
-  last: boolean;
 };
 
 const PAGE_SIZE = 20;
@@ -45,14 +36,14 @@ export function searchByName(
   name: string,
   page: number,
   signal?: AbortSignal,
-): Promise<SearchPage<SimpleMapInfo>> {
+): Promise<PageResponse<SimpleMapInfo>> {
   const query = queryString([
     ['name', name],
     ['page', page],
     ['size', PAGE_SIZE],
   ]);
 
-  return apiRequest<SearchPage<SimpleMapInfo>>(
+  return apiRequest<PageResponse<SimpleMapInfo>>(
     `/api/search/name?${query}`,
     { signal },
     { authenticated: true },
@@ -63,14 +54,14 @@ export function searchByCreator(
   creator: string,
   page: number,
   signal?: AbortSignal,
-): Promise<SearchPage<SimpleCreatorInfo>> {
+): Promise<PageResponse<SimpleCreatorInfo>> {
   const query = queryString([
     ['creator', creator],
     ['page', page],
     ['size', PAGE_SIZE],
   ]);
 
-  return apiRequest<SearchPage<SimpleCreatorInfo>>(
+  return apiRequest<PageResponse<SimpleCreatorInfo>>(
     `/api/search/creator?${query}`,
     { signal },
     { authenticated: true },
@@ -81,7 +72,7 @@ export function searchByCategory(
   filters: SearchCategoryFilters,
   page: number,
   signal?: AbortSignal,
-): Promise<SearchPage<SimpleMapInfo>> {
+): Promise<PageResponse<SimpleMapInfo>> {
   const entries: Array<[string, string | number | undefined]> = [
     ['quality', filters.quality],
     ['difficulty', filters.difficulty],
@@ -92,7 +83,7 @@ export function searchByCategory(
     ['size', PAGE_SIZE],
   ];
 
-  return apiRequest<SearchPage<SimpleMapInfo>>(
+  return apiRequest<PageResponse<SimpleMapInfo>>(
     `/api/search/category?${queryString(entries)}`,
     { signal },
     { authenticated: true },

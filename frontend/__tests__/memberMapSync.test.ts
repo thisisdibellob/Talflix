@@ -1,5 +1,5 @@
 import { apiRequest } from '../src/services/api/apiClient';
-import { synchronizeMemberMaps } from '../src/services/download/memberMapSync';
+import { synchronizeMemberMaps } from '../src/services/member-map/memberMapSync';
 import {
   deleteLocalMapFile,
   listLocalMapFiles,
@@ -7,9 +7,6 @@ import {
 } from '../src/services/download/localMapService';
 
 jest.mock('../src/services/api/apiClient', () => ({ apiRequest: jest.fn() }));
-jest.mock('../src/services/download/downloadService', () => ({
-  downloadFile: jest.fn(),
-}));
 jest.mock('../src/services/download/localMapService', () => ({
   ...jest.requireActual('../src/services/download/localMapService'),
   listLocalMapFiles: jest.fn(),

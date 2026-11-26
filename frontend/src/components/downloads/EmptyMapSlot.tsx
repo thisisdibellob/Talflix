@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors } from '../constants/theme';
-import { LegacyIcon, type LegacyIconName } from './LegacyIcon';
+import { colors } from '../../constants/theme';
+import { LegacyIcon, type LegacyIconName } from '../LegacyIcon';
 
 type Props = {
   icon: LegacyIconName;

@@ -37,13 +37,16 @@ import type {
   SimpleCreatorInfo,
   SimpleMapInfo,
 } from '../../types/content';
-import { SearchFilterSheet, type SingleFilterKey } from './SearchFilterSheet';
+import {
+  SearchFilterSheet,
+  type SingleFilterKey,
+} from './components/SearchFilterSheet';
 import {
   CreatorAvatar,
   SectionTitle,
   TopResultCard,
   creatorKey,
-} from './SearchResultSections';
+} from './components/SearchResultSections';
 
 const END_REACHED_THRESHOLD = 0.4;
 const TEXT_SEARCH_DEBOUNCE_MS = 300;

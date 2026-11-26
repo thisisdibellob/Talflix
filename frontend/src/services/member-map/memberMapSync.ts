@@ -1,11 +1,11 @@
-import { getMemberMaps, type MemberMapInfo } from '../content/contentService';
+import { getMemberMaps, type MemberMapInfo } from './memberMapService';
 import {
   deleteLocalMapFile,
   hasMapFolderAccess,
   listLocalMapFiles,
   sameLocalFile,
   type DownloadedMap,
-} from './localMapService';
+} from '../download/localMapService';
 
 function validateResponse(response: MemberMapInfo): void {
   const validMaps = (value: unknown) =>

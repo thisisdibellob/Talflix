@@ -18,7 +18,7 @@ import { ScreenHeader } from '../../components/ScreenHeader';
 import { colors } from '../../constants/theme';
 import { getImageAsset } from '../../data/images.generated';
 import { LegacyIcon } from '../../components/LegacyIcon';
-import { openPrivacyPolicy } from '../../services/privacyPolicyService';
+import { openPrivacyPolicy } from '../../services/policy/privacyPolicyService';
 
 type Props = RootStackScreenProps<'Settings'>;
 type Section = 'profile' | 'account' | 'question' | 'version';
