@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { colors } from '../../../constants/theme';
 
@@ -37,6 +37,7 @@ export function SettingsRow({
   trailing = 'none',
   destructive = false,
   onPress,
+  toggle,
   accessibilityRole = 'button',
 }: {
   title: string;
@@ -48,13 +49,22 @@ export function SettingsRow({
   trailing?: 'chevron' | 'external' | 'none';
   destructive?: boolean;
   onPress?: () => void;
+  /** 행 오른쪽에 스위치를 둔다. 행 전체를 눌러도 값이 바뀐다. */
+  toggle?: { value: boolean; onValueChange: (value: boolean) => void };
   accessibilityRole?: 'button' | 'link';
 }) {
+  const handlePress = toggle
+    ? () => toggle.onValueChange(!toggle.value)
+    : onPress;
   return (
     <Pressable
-      disabled={!onPress}
-      onPress={onPress}
-      accessibilityRole={onPress ? accessibilityRole : undefined}
+      disabled={!handlePress}
+      onPress={handlePress}
+      accessibilityRole={
+        toggle ? 'switch' : handlePress ? accessibilityRole : undefined
+      }
+      accessibilityLabel={toggle ? title : undefined}
+      accessibilityState={toggle ? { checked: toggle.value } : undefined}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       {icon ? (
@@ -67,6 +77,20 @@ export function SettingsRow({
       </Text>
       {value ? <Text style={styles.value}>{value}</Text> : null}
       {accessory}
+      {toggle ? (
+        // 안드로이드 Switch는 썸 주변에 큰 원형 리플을 그린다. 터치는 행이
+        // 받도록 스위치는 표시만 하고, 눌림 표시는 행 배경으로 대신한다.
+        <View pointerEvents="none">
+          <Switch
+            value={toggle.value}
+            trackColor={{ false: colors.surface, true: colors.point }}
+            thumbColor={colors.white}
+            ios_backgroundColor={colors.surface}
+            importantForAccessibility="no-hide-descendants"
+            accessibilityElementsHidden
+          />
+        </View>
+      ) : null}
       {trailing !== 'none' ? (
         <MaterialIcons
           name={trailing === 'chevron' ? 'chevron-right' : 'open-in-new'}

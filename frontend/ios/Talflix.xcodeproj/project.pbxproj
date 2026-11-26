@@ -205,6 +205,24 @@
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Talflix/Pods-Talflix-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
+		A7C3E19B5D2F4086B1E4C9D7 /* Apply version from version.json */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/../version.json",
+				"$(SRCROOT)/../scripts/apply-ios-version.sh",
+				"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}",
+			);
+			name = "Apply version from version.json";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${SRCROOT}/../scripts/apply-ios-version.sh\"\n";
+		};
 		C38B50BA6285516D6DCD4F65 /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -243,24 +261,6 @@
 			shellPath = /bin/sh;
 			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Talflix/Pods-Talflix-resources.sh\"\n";
 			showEnvVarsInLog = 0;
-		};
-		A7C3E19B5D2F4086B1E4C9D7 /* Apply version from version.json */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputPaths = (
-				"$(SRCROOT)/../version.json",
-				"$(SRCROOT)/../scripts/apply-ios-version.sh",
-				"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}",
-			);
-			name = "Apply version from version.json";
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "\"${SRCROOT}/../scripts/apply-ios-version.sh\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Alert,
   Pressable,
@@ -16,6 +16,10 @@ import { useAuth } from '../../app/providers/AuthProvider';
 import { useProfile } from '../../app/providers/ProfileProvider';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { colors } from '../../constants/theme';
+import {
+  getWifiOnlyDownload,
+  setWifiOnlyDownload,
+} from '../../services/download/downloadPreferences';
 import { openPrivacyPolicy } from '../../services/policy/privacyPolicyService';
 import { DownloadSettingsGroup } from './components/DownloadSettingsGroup';
 import { ProfileAvatar } from './components/ProfileAvatar';
@@ -34,6 +38,33 @@ export function SettingsScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const { member, withdraw, logout } = useAuth();
   const { profileImage, profileName } = useProfile();
+  const [wifiOnly, setWifiOnly] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    getWifiOnlyDownload()
+      .then(value => mounted && setWifiOnly(value))
+      .catch(() => undefined);
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const changeWifiOnly = (value: boolean) => {
+    setWifiOnly(value);
+    setWifiOnlyDownload(value).catch(() => {
+      setWifiOnly(!value);
+      Alert.alert('오류', '설정을 저장하지 못했습니다.');
+    });
+  };
+  const wifiOnlyRow = (
+    <SettingsRow
+      title="Wi-Fi에서만 저장"
+      icon="wifi"
+      iconColor="#0EA5E9"
+      toggle={{ value: wifiOnly, onValueChange: changeWifiOnly }}
+    />
+  );
   const { status: versionStatus, openStore } = useLatestVersion();
   const outdated = versionStatus.state === 'outdated';
 
@@ -121,10 +152,14 @@ export function SettingsScreen({ navigation }: Props) {
           <MaterialIcons name="chevron-right" size={22} color={colors.muted} />
         </Pressable>
 
-        {member && (
+        {member ? (
           <DownloadSettingsGroup
             onOpenStorage={() => navigation.navigate('Storage')}
-          />
+          >
+            {wifiOnlyRow}
+          </DownloadSettingsGroup>
+        ) : (
+          <SettingsGroup label="다운로드">{wifiOnlyRow}</SettingsGroup>
         )}
 
         <SettingsGroup label="지원">

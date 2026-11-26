@@ -24,6 +24,7 @@ import {
   downloadEscapeMap,
   getEscapeMapDetail,
 } from '../../services/content/contentService';
+import { needsCellularConfirm } from '../../services/download/downloadPreferences';
 import type { EscapeMapDetail, SimpleMapInfo } from '../../types/content';
 import { CategorySummary } from './components/CategorySummary';
 import { ImageCarousel } from './components/ImageCarousel';
@@ -106,6 +107,23 @@ function DetailContent({
       return;
     }
 
+    const confirmCellular = await needsCellularConfirm().catch(() => false);
+    if (confirmCellular) {
+      Alert.alert(
+        'Wi-Fi에 연결되어 있지 않습니다',
+        '모바일 데이터로 받을까요?',
+        [
+          { text: '취소', style: 'cancel' },
+          { text: '받기', onPress: () => startDownload() },
+        ],
+      );
+      return;
+    }
+
+    await startDownload();
+  };
+
+  const startDownload = async () => {
     setIsDownloading(true);
     try {
       const result = await downloadEscapeMap(detail.uuid);

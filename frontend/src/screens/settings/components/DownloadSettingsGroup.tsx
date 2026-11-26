@@ -6,12 +6,16 @@ import { colors } from '../../../constants/theme';
 import { useMemberMapRefresh } from '../../../hooks/useMemberMapRefresh';
 import { SettingsGroup, SettingsRow } from './SettingsGroup';
 
-/** 저장 공간 화면 바로가기와(안드로이드) 저장 폴더 연결 상태. 로그인한 경우에만 쓴다. */
+/**
+ * 저장 공간 화면 바로가기와(안드로이드) 저장 폴더 연결 상태. 로그인한 경우에만 쓴다.
+ * children은 같은 그룹 맨 아래에 이어 붙는 행이다.
+ */
 export function DownloadSettingsGroup({
   onOpenStorage,
-}: {
+  children,
+}: React.PropsWithChildren<{
   onOpenStorage: () => void;
-}) {
+}>) {
   const { isAuthenticated } = useAuth();
   const { refreshMemberMaps } = useMemberMaps();
   const { needsFolderAccess, requestFolderAccess } = useMemberMapRefresh(
@@ -45,6 +49,7 @@ export function DownloadSettingsGroup({
           onPress={needsFolderAccess ? requestFolderAccess : undefined}
         />
       ) : null}
+      {children}
     </SettingsGroup>
   );
 }
