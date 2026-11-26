@@ -16,7 +16,8 @@ import { ProfileAvatar } from './components/ProfileAvatar';
 
 type Props = RootStackScreenProps<'ProfileEdit'>;
 
-const PROFILE_IMAGES = [0, 1, 2, 3, 4];
+/** 0번은 빈 원, 1~9번은 assets/images/profile_N.jpg. */
+const PROFILE_IMAGES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 export function ProfileEditScreen({ navigation }: Props) {
   const { profileImage, profileName, updateProfile } = useProfile();
@@ -50,25 +51,26 @@ export function ProfileEditScreen({ navigation }: Props) {
           {PROFILE_IMAGES.map(index => {
             const selected = selectedImage === index;
             return (
-              <Pressable
-                key={index}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                accessibilityLabel={`프로필 사진 ${index + 1}`}
-                onPress={() => chooseImage(index)}
-                style={[styles.imageFrame, selected && styles.selectedFrame]}
-              >
-                <ProfileAvatar index={index} size={52} />
-                {selected && (
-                  <View style={styles.check}>
-                    <MaterialIcons
-                      name="check"
-                      size={12}
-                      color={colors.black}
-                    />
-                  </View>
-                )}
-              </Pressable>
+              <View key={index} style={styles.imageCell}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={`프로필 사진 ${index + 1}`}
+                  onPress={() => chooseImage(index)}
+                  style={[styles.imageFrame, selected && styles.selectedFrame]}
+                >
+                  <ProfileAvatar index={index} size={52} />
+                  {selected && (
+                    <View style={styles.check}>
+                      <MaterialIcons
+                        name="check"
+                        size={12}
+                        color={colors.black}
+                      />
+                    </View>
+                  )}
+                </Pressable>
+              </View>
             );
           })}
         </View>
@@ -90,7 +92,8 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingBottom: 40 },
   preview: { alignItems: 'center', marginTop: 8, marginBottom: 12 },
   label: { color: colors.muted, fontSize: 12, marginTop: 24, marginBottom: 10 },
-  images: { flexDirection: 'row', justifyContent: 'space-between' },
+  images: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 },
+  imageCell: { width: '20%', alignItems: 'center' },
   imageFrame: {
     padding: 3,
     borderRadius: 32,

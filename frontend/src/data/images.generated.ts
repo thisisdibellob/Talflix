@@ -29,6 +29,11 @@ export function getImageAsset(name: string): ImageSourcePropType | undefined {
     case "profile_2": return require('../../assets/images/profile_2.jpg');
     case "profile_3": return require('../../assets/images/profile_3.jpg');
     case "profile_4": return require('../../assets/images/profile_4.jpg');
+    case "profile_5": return require('../../assets/images/profile_5.jpg');
+    case "profile_6": return require('../../assets/images/profile_6.jpg');
+    case "profile_7": return require('../../assets/images/profile_7.jpg');
+    case "profile_8": return require('../../assets/images/profile_8.jpg');
+    case "profile_9": return require('../../assets/images/profile_9.jpg');
     default: return undefined;
   }
 }
