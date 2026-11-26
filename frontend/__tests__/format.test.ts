@@ -1,4 +1,8 @@
-import { formatGenres, formatReleaseDate } from '../src/utils/format';
+import {
+  formatGenres,
+  formatReleaseDate,
+  formatRemainingTime,
+} from '../src/utils/format';
 
 describe('map metadata formatting', () => {
   it('formats release dates', () => {
@@ -9,5 +13,11 @@ describe('map metadata formatting', () => {
   it('lists genre labels in catalog order', () => {
     expect(formatGenres(['SURVIVAL', 'JUMP'])).toBe('점프, 생존');
     expect(formatGenres([])).toBe('');
+  });
+
+  it('formats remaining seconds as mm:ss', () => {
+    expect(formatRemainingTime(0)).toBe('00:00');
+    expect(formatRemainingTime(65)).toBe('01:05');
+    expect(formatRemainingTime(600)).toBe('10:00');
   });
 });

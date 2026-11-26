@@ -1,169 +1,17 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, I18nManager, StyleSheet, View } from 'react-native';
-import {
-  createBottomTabNavigator,
-  type BottomTabBarButtonProps,
-} from '@react-navigation/bottom-tabs';
-import { PlatformPressable } from '@react-navigation/elements';
-import { useNavigationState } from '@react-navigation/native';
-import { colors } from '../../constants/theme';
+import React from 'react';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { HomeScreen } from '../../screens/home/HomeScreen';
 import { NewWorkScreen } from '../../screens/new-work/NewWorkScreen';
 import { SearchScreen } from '../../screens/search/SearchScreen';
 import { UserScreen } from '../../screens/user/UserScreen';
-import { LegacyIcon, type LegacyIconName } from '../../components/LegacyIcon';
 import { useAppVersionCheck } from '../../hooks/useAppVersionCheck';
 import { useAuthGate } from '../../hooks/useAuthGate';
 import { useAuth } from '../providers/AuthProvider';
-import {
-  FLOATING_TAB_BAR_HEIGHT,
-  useFloatingTabBarLayout,
-} from './floatingTabBar';
+import { useFloatingTabBarLayout } from './floatingTabBar';
+import { tabBarStyles, tabScreenOptions } from './tabBar/tabScreenOptions';
 import type { MainTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
-const tabBarPadding = { horizontal: 6, vertical: 4 };
-const tabRadius = 24;
-const tabPressScale = 0.92;
-const labels: Record<keyof MainTabParamList, string> = {
-  Home: '홈',
-  Search: '검색',
-  NewWork: '새로운 작품',
-  User: '마이페이지',
-};
-const icons: Record<keyof MainTabParamList, LegacyIconName> = {
-  Home: 'home',
-  Search: 'search',
-  NewWork: 'newWork',
-  User: 'user',
-};
-
-function TabHighlight() {
-  const index = useNavigationState(state => state.index);
-  const count = useNavigationState(state => state.routes.length);
-  const [trackWidth, setTrackWidth] = useState(0);
-  const position = useRef(new Animated.Value(index)).current;
-
-  useLayoutEffect(() => {
-    const animation = Animated.timing(position, {
-      toValue: index,
-      duration: 250,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-      isInteraction: false,
-    });
-    animation.start();
-    return () => animation.stop();
-  }, [index, position]);
-
-  const tabWidth = trackWidth / count;
-  const translateX = useMemo(
-    () =>
-      position.interpolate({
-        inputRange: [0, 1],
-        outputRange: [0, I18nManager.isRTL ? -tabWidth : tabWidth],
-      }),
-    [position, tabWidth],
-  );
-
-  return (
-    <View
-      style={styles.highlightTrack}
-      onLayout={event => setTrackWidth(event.nativeEvent.layout.width)}
-    >
-      <Animated.View
-        style={[
-          styles.highlight,
-          {
-            width: tabWidth,
-            transform: [{ translateX }, { scale: tabPressScale }],
-          },
-        ]}
-      />
-    </View>
-  );
-}
-
-function FloatingTabButton({
-  style,
-  onPressIn,
-  onPressOut,
-  ...props
-}: BottomTabBarButtonProps) {
-  const scale = useRef(new Animated.Value(1)).current;
-
-  return (
-    <Animated.View style={[styles.buttonContainer, { transform: [{ scale }] }]}>
-      <PlatformPressable
-        {...props}
-        style={[style, styles.tabButton]}
-        pressOpacity={0.65}
-        android_ripple={{
-          color: 'rgba(255, 255, 255, 0.18)',
-          borderless: false,
-        }}
-        onPressIn={event => {
-          Animated.timing(scale, {
-            toValue: tabPressScale,
-            duration: 80,
-            useNativeDriver: true,
-          }).start();
-          onPressIn?.(event);
-        }}
-        onPressOut={event => {
-          Animated.spring(scale, {
-            toValue: 1,
-            speed: 24,
-            bounciness: 6,
-            useNativeDriver: true,
-          }).start();
-          onPressOut?.(event);
-        }}
-      />
-    </Animated.View>
-  );
-}
-
-function TabIcon({
-  name,
-  focused,
-}: {
-  name: keyof MainTabParamList;
-  focused: boolean;
-}) {
-  return (
-    <LegacyIcon
-      name={icons[name]}
-      size={23}
-      color={focused ? colors.point : colors.muted}
-    />
-  );
-}
-
-const tabScreenOptions = ({
-  route,
-}: {
-  route: { name: keyof MainTabParamList };
-}) => ({
-  headerShown: false,
-  tabBarShowLabel: true,
-  tabBarLabel: labels[route.name],
-  tabBarLabelPosition: 'below-icon' as const,
-  tabBarActiveTintColor: colors.point,
-  tabBarInactiveTintColor: colors.secondaryText,
-  tabBarBackground: () => <TabHighlight />,
-  tabBarActiveBackgroundColor: 'transparent',
-  tabBarInactiveBackgroundColor: 'transparent',
-  tabBarItemStyle: styles.tabItem,
-  tabBarLabelStyle: styles.tabLabel,
-  tabBarHideOnKeyboard: true,
-  tabBarButton: (props: BottomTabBarButtonProps) => (
-    <FloatingTabButton {...props} />
-  ),
-  tabBarIcon: ({ focused }: { focused: boolean }) => (
-    <TabIcon name={route.name} focused={focused} />
-  ),
-});
 
 export function MainTabs() {
   const { isAuthenticated, ready } = useAuth();
@@ -177,7 +25,7 @@ export function MainTabs() {
       screenOptions={props => ({
         ...tabScreenOptions(props),
         tabBarStyle: [
-          styles.tabBar,
+          tabBarStyles.tabBar,
           { bottom, marginLeft: left, marginRight: right },
         ],
       })}
@@ -212,55 +60,3 @@ export function MainTabs() {
     </Tab.Navigator>
   );
 }
-
-const styles = StyleSheet.create({
-  tabBar: {
-    position: 'absolute',
-    height: FLOATING_TAB_BAR_HEIGHT,
-    backgroundColor: 'rgba(45, 47, 54, 0.97)',
-    borderRadius: 29,
-    borderWidth: 1,
-    borderTopWidth: 1,
-    borderColor: '#494B52',
-    paddingTop: tabBarPadding.vertical,
-    paddingBottom: tabBarPadding.vertical,
-    paddingHorizontal: tabBarPadding.horizontal,
-    shadowOpacity: 0,
-    elevation: 0,
-  },
-  highlightTrack: {
-    position: 'absolute',
-    top: tabBarPadding.vertical,
-    bottom: tabBarPadding.vertical,
-    left: tabBarPadding.horizontal,
-    right: tabBarPadding.horizontal,
-  },
-  highlight: {
-    position: 'absolute',
-    start: 0,
-    top: 0,
-    bottom: 0,
-    backgroundColor: '#42444B',
-    borderRadius: tabRadius,
-    borderCurve: 'continuous',
-  },
-  tabItem: {
-    borderRadius: tabRadius,
-    overflow: 'hidden',
-  },
-  buttonContainer: {
-    flex: 1,
-    // Android ripple은 자기 뷰의 borderRadius로 잘리지 않으므로 부모에서 둥글게 클리핑
-    borderRadius: tabRadius,
-    overflow: 'hidden',
-  },
-  tabButton: {
-    borderRadius: tabRadius,
-    overflow: 'hidden',
-  },
-  tabLabel: {
-    fontSize: 9,
-    fontWeight: '600',
-    marginBottom: 1,
-  },
-});

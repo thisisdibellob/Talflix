@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Image,
   KeyboardAvoidingView,
@@ -18,6 +18,7 @@ import { useAuth } from '../../app/providers/AuthProvider';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { colors } from '../../constants/theme';
 import { getImageAsset } from '../../data/images.generated';
+import { useRemainingSeconds } from '../../hooks/useRemainingSeconds';
 import { AppleSignInCancelledError } from '../../services/member/appleSignInService';
 import { GoogleSignInCancelledError } from '../../services/member/googleSignInService';
 import {
@@ -31,47 +32,12 @@ import {
   AuthPrimaryButton,
   authStyles,
 } from './components/AuthForm';
+import { formatRemainingTime } from '../../utils/format';
 
 type Props = RootStackScreenProps<'Auth'>;
 
 const requestErrorMessage = (reason: unknown) =>
   reason instanceof Error ? reason.message : '요청에 실패했습니다.';
-
-function formatRemainingTime(totalSeconds: number) {
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(
-    2,
-    '0',
-  )}`;
-}
-
-/** 만료 시각까지 남은 초를 1초마다 갱신한다. */
-function useRemainingSeconds(expiresAt: string) {
-  const [remainingSeconds, setRemainingSeconds] = useState(0);
-
-  useEffect(() => {
-    if (!expiresAt) {
-      setRemainingSeconds(0);
-      return;
-    }
-
-    const update = () => {
-      const expiresAtMillis = Date.parse(expiresAt);
-      setRemainingSeconds(
-        Number.isNaN(expiresAtMillis)
-          ? 0
-          : Math.max(0, Math.ceil((expiresAtMillis - Date.now()) / 1000)),
-      );
-    };
-
-    update();
-    const timer = setInterval(update, 1000);
-    return () => clearInterval(timer);
-  }, [expiresAt]);
-
-  return remainingSeconds;
-}
 
 /** 로그인 / 회원가입 / 가입 인증 메일 안내를 한 화면에서 전환한다. */
 export function AuthScreen({ navigation }: Props) {
