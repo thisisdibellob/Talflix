@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -6,94 +6,65 @@ import {
   StyleSheet,
   Text,
   View,
-  useWindowDimensions,
 } from 'react-native';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useAppState } from '../../app/AppState';
-import { SimpleMapCard } from '../../components/SimpleMapCard';
+import type { RootStackScreenProps } from '../../app/navigation/types';
+import { useMemberMaps } from '../../app/providers/MemberMapsProvider';
 import { ScreenHeader } from '../../components/ScreenHeader';
+import { SimpleMapCard } from '../../components/SimpleMapCard';
+import { categoryImageName } from '../../constants/catalog';
 import { colors } from '../../constants/theme';
 import { getImageAsset } from '../../data/images.generated';
+import { useAsyncData } from '../../hooks/useAsyncData';
+import { useGridLayout } from '../../hooks/useGridLayout';
 import {
   getCategoryMaps,
   getCreatorMaps,
-  type SimpleMapInfo,
 } from '../../services/content/contentService';
-import type { RootStackParamList } from '../../types/content';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'MyList'>;
+type Props = RootStackScreenProps<'MapList'>;
 
 const SCREEN_HEADER_HEIGHT = 72;
 
-export function MyListScreen({ navigation, route }: Props) {
-  const { favorites, likes } = useAppState();
-  const { width } = useWindowDimensions();
-  const columns = width >= 700 ? 4 : 2;
-  const cardWidth = (width - 40 - (columns - 1) * 10) / columns;
-  const creator = route.params?.creator;
-  const category = route.params?.category;
-  const remoteList = Boolean(creator || category);
-  const kind = route.params?.kind ?? 'favorite';
-  const [remoteMaps, setRemoteMaps] = useState<SimpleMapInfo[]>([]);
-  const [remoteMapsLoading, setRemoteMapsLoading] = useState(false);
-  const [remoteMapsFailed, setRemoteMapsFailed] = useState(false);
+/**
+ * 맵 그리드 목록. 대상에 따라 세 가지로 동작한다.
+ * - 찜/좋아요: 이미 가진 목록을 최근 추가 순으로 보여 준다.
+ * - 제작자/카테고리: 서버에서 목록을 받아 온다.
+ */
+export function MapListScreen({ navigation, route }: Props) {
+  const params = route.params;
+  const creator = params.kind === 'creator' ? params.creator : undefined;
+  const category = params.kind === 'category' ? params.category : undefined;
+  const isRemote = Boolean(creator || category);
 
-  useEffect(() => {
-    if (!creator && !category) {
-      setRemoteMaps([]);
-      setRemoteMapsLoading(false);
-      setRemoteMapsFailed(false);
-      return;
-    }
+  const { favorites, likes } = useMemberMaps();
+  const { columns, cardWidth } = useGridLayout();
+  const remote = useAsyncData(
+    creator
+      ? () => getCreatorMaps(creator)
+      : category
+      ? () => getCategoryMaps(category)
+      : null,
+    [creator, category?.type, category?.value],
+  );
 
-    let cancelled = false;
-    setRemoteMaps([]);
-    setRemoteMapsLoading(true);
-    setRemoteMapsFailed(false);
+  const savedMaps = params.kind === 'like' ? likes : favorites;
+  const items = remote.loading
+    ? []
+    : isRemote
+    ? remote.data ?? []
+    : [...savedMaps].reverse();
+  const title = params.kind === 'like' ? '좋아요 리스트' : '내가 찜한 리스트';
+  const categoryImage = category ? categoryImageName(category) : undefined;
 
-    const request = creator
-      ? getCreatorMaps(creator)
-      : getCategoryMaps(category!);
-
-    request
-      .then(maps => {
-        if (!cancelled) {
-          setRemoteMaps(maps);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setRemoteMapsFailed(true);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setRemoteMapsLoading(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [category, creator]);
-
-  const items = remoteList
-    ? remoteMaps
-    : kind === 'like'
-    ? likes
-    : favorites;
-  const title = remoteList
-    ? ''
-    : kind === 'like'
-    ? '좋아요 리스트'
-    : '내가 찜한 리스트';
   const contentHeaderHeight = creator ? 265 : category ? 170 : 74;
   const headerHeight = SCREEN_HEADER_HEIGHT + contentHeaderHeight;
   const listIdentity = [
-    creator ?? category?.type ?? kind,
+    creator ?? category?.type ?? params.kind,
     category?.value,
     columns,
   ].join(':');
+
+  // 아래로 스크롤하면 헤더가 숨고, 위로 올리면 다시 나타난다.
   const scrollY = useRef(new Animated.Value(0)).current;
   const headerTranslateY = useMemo(() => {
     const nonNegativeScrollY = scrollY.interpolate({
@@ -119,9 +90,7 @@ export function MyListScreen({ navigation, route }: Props) {
       <View style={styles.listArea}>
         <Animated.FlatList
           key={listIdentity}
-          data={
-            remoteMapsLoading ? [] : remoteList ? items : [...items].reverse()
-          }
+          data={items}
           keyExtractor={(item, index) =>
             [item.uuid || item.title, index].join(':')
           }
@@ -144,15 +113,15 @@ export function MyListScreen({ navigation, route }: Props) {
             />
           )}
           ListEmptyComponent={
-            remoteMapsLoading ? (
+            remote.loading ? (
               <ActivityIndicator style={styles.loading} color={colors.point} />
             ) : (
               <Text style={styles.empty}>
-                {remoteMapsFailed
+                {remote.failed
                   ? creator
                     ? '제작자의 맵을 불러올 수 없습니다.'
                     : '맵 목록을 불러올 수 없습니다.'
-                  : remoteList
+                  : isRemote
                   ? '등록된 콘텐츠가 없습니다.'
                   : '저장된 콘텐츠가 없습니다.'}
               </Text>
@@ -169,7 +138,7 @@ export function MyListScreen({ navigation, route }: Props) {
           ]}
         >
           <ScreenHeader title="" onBack={navigation.goBack} />
-          {!remoteList && <Text style={styles.title}>{title}</Text>}
+          {!isRemote && <Text style={styles.title}>{title}</Text>}
           {creator && (
             <View style={styles.creatorHeader}>
               <View style={styles.avatar} />
@@ -179,7 +148,9 @@ export function MyListScreen({ navigation, route }: Props) {
           {category && (
             <View style={styles.categoryHeader}>
               <Image
-                source={getImageAsset(category.imageName)}
+                source={
+                  categoryImage ? getImageAsset(categoryImage) : undefined
+                }
                 style={styles.categoryImage}
                 resizeMode="contain"
               />

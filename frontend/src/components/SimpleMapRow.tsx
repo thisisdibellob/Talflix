@@ -1,6 +1,6 @@
 import React from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
-import type { SimpleMapInfo } from '../services/content/contentService';
+import type { SimpleMapInfo } from '../types/content';
 import { SimpleMapCard } from './SimpleMapCard';
 
 type Props = {

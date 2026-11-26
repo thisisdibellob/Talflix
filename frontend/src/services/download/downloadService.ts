@@ -1,9 +1,4 @@
-import {
-  Alert,
-  NativeModules,
-  PermissionsAndroid,
-  Platform,
-} from 'react-native';
+import { NativeModules, PermissionsAndroid, Platform } from 'react-native';
 import ReactNativeBlobUtil from 'react-native-blob-util';
 
 type TalflixDownloadModule = {
@@ -14,12 +9,16 @@ const talflixDownload = NativeModules.TalflixDownload as
   | TalflixDownloadModule
   | undefined;
 
+/** 저장 위치. 완료 안내 문구는 화면에서 결정한다. */
+export type DownloadResult = { savedTo: 'ios-files' | 'android-downloads' };
+
 let downloadSequence = 0;
 
 async function availableDocumentPath(fileName: string): Promise<string> {
   const directory = ReactNativeBlobUtil.fs.dirs.DocumentDir;
   const extensionIndex = fileName.lastIndexOf('.');
-  const stem = extensionIndex > 0 ? fileName.slice(0, extensionIndex) : fileName;
+  const stem =
+    extensionIndex > 0 ? fileName.slice(0, extensionIndex) : fileName;
   const extension = extensionIndex > 0 ? fileName.slice(extensionIndex) : '';
   let path = `${directory}/${fileName}`;
   let suffix = 1;
@@ -43,7 +42,9 @@ async function downloadFileIOS(url: string, fileName: string): Promise<void> {
   }
 
   downloadSequence += 1;
-  const temporaryPath = `${ReactNativeBlobUtil.fs.dirs.CacheDir}/talflix-download-${Date.now()}-${downloadSequence}.tmp`;
+  const temporaryPath = `${
+    ReactNativeBlobUtil.fs.dirs.CacheDir
+  }/talflix-download-${Date.now()}-${downloadSequence}.tmp`;
 
   try {
     const res = await ReactNativeBlobUtil.config({
@@ -57,10 +58,6 @@ async function downloadFileIOS(url: string, fileName: string): Promise<void> {
 
     const destination = await availableDocumentPath(safeFileName);
     await ReactNativeBlobUtil.fs.mv(temporaryPath, destination);
-    Alert.alert(
-      '다운로드 완료',
-      '파일 앱의 "나의 iPhone → Talflix"에서 맵 파일을 확인할 수 있습니다.',
-    );
   } finally {
     await ReactNativeBlobUtil.fs.unlink(temporaryPath).catch(() => undefined);
   }
@@ -69,10 +66,10 @@ async function downloadFileIOS(url: string, fileName: string): Promise<void> {
 export async function downloadFile(
   url: string,
   fileName: string,
-): Promise<void> {
+): Promise<DownloadResult> {
   if (Platform.OS !== 'android') {
     await downloadFileIOS(url, fileName);
-    return;
+    return { savedTo: 'ios-files' };
   }
 
   if (Number(Platform.Version) <= 28) {
@@ -96,4 +93,5 @@ export async function downloadFile(
   }
 
   await talflixDownload.downloadFile(url, fileName);
+  return { savedTo: 'android-downloads' };
 }

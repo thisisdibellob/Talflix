@@ -1,11 +1,10 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import LottieView from 'lottie-react-native';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import type { RootStackParamList } from '../../types/content';
+import type { RootStackScreenProps } from '../../app/navigation/types';
 import { colors } from '../../constants/theme';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'Splash'>;
+type Props = RootStackScreenProps<'Splash'>;
 
 export function SplashScreen({ navigation }: Props) {
   useEffect(() => {

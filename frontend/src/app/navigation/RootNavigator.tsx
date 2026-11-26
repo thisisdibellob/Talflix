@@ -6,15 +6,15 @@ import {
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ContentDetailScreen } from '../../screens/detail/ContentDetailScreen';
 import { DownloadsScreen } from '../../screens/downloads/DownloadsScreen';
-import { MyListScreen } from '../../screens/my-list/MyListScreen';
+import { MapListScreen } from '../../screens/map-list/MapListScreen';
 import { SettingsScreen } from '../../screens/settings/SettingsScreen';
 import { SplashScreen } from '../../screens/splash/SplashScreen';
 import { AuthScreen } from '../../screens/auth/AuthScreen';
 import { PasswordResetRequestScreen } from '../../screens/auth/PasswordResetRequestScreen';
 import { PasswordResetScreen } from '../../screens/auth/PasswordResetScreen';
 import { EmailVerificationScreen } from '../../screens/auth/EmailVerificationScreen';
-import type { RootStackParamList } from '../../types/content';
 import { MainTabs } from './MainTabs';
+import type { RootStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const linking: LinkingOptions<RootStackParamList> = {
@@ -38,7 +38,7 @@ export function RootNavigator() {
         <Stack.Screen name="Splash" component={SplashScreen} />
         <Stack.Screen name="Main" component={MainTabs} />
         <Stack.Screen name="Detail" component={ContentDetailScreen} />
-        <Stack.Screen name="MyList" component={MyListScreen} />
+        <Stack.Screen name="MapList" component={MapListScreen} />
         <Stack.Screen name="Downloads" component={DownloadsScreen} />
         <Stack.Screen name="Settings" component={SettingsScreen} />
         <Stack.Screen name="Auth" component={AuthScreen} />

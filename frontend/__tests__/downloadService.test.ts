@@ -1,9 +1,8 @@
-import { Alert, NativeModules, Platform, Share } from 'react-native';
+import { NativeModules, Platform, Share } from 'react-native';
 import ReactNativeBlobUtil from 'react-native-blob-util';
 import { downloadFile } from '../src/services/download/downloadService';
 
 jest.mock('react-native', () => ({
-  Alert: { alert: jest.fn() },
   NativeModules: { TalflixDownload: { downloadFile: jest.fn() } },
   PermissionsAndroid: {},
   Platform: { OS: 'ios', Version: 35 },
@@ -41,18 +40,17 @@ describe('downloadFile', () => {
   });
 
   it('saves an iOS download permanently without opening the share sheet', async () => {
-    await downloadFile(url, '탈출맵.mcworld');
+    const result = await downloadFile(url, '탈출맵.mcworld');
 
+    expect(result).toEqual({ savedTo: 'ios-files' });
     expect(fetchFile).toHaveBeenCalledWith('GET', url);
     expect(fs.mv).toHaveBeenCalledWith(
-      temporaryPath(), '/documents/탈출맵.mcworld',
+      temporaryPath(),
+      '/documents/탈출맵.mcworld',
     );
     expect(fs.unlink).toHaveBeenCalledTimes(1);
     expect(fs.unlink).toHaveBeenCalledWith(temporaryPath());
     expect(Share.share).not.toHaveBeenCalled();
-    expect(Alert.alert).toHaveBeenCalledWith(
-      '다운로드 완료', expect.stringContaining('나의 iPhone → Talflix'),
-    );
   });
 
   it('preserves existing downloads by adding a number before the extension', async () => {
@@ -63,7 +61,8 @@ describe('downloadFile', () => {
     await downloadFile(url, 'map.mcworld');
 
     expect(fs.mv).toHaveBeenCalledWith(
-      temporaryPath(), '/documents/map (2).mcworld',
+      temporaryPath(),
+      '/documents/map (2).mcworld',
     );
   });
 
@@ -74,17 +73,17 @@ describe('downloadFile', () => {
 
     expect(fs.mv).not.toHaveBeenCalled();
     expect(fs.unlink).toHaveBeenCalledWith(temporaryPath());
-    expect(Alert.alert).not.toHaveBeenCalled();
   });
 
   it('cleans up partial downloads after a network failure', async () => {
     fetchFile.mockRejectedValue(new Error('Network failure'));
 
-    await expect(downloadFile(url, 'map.mcworld')).rejects.toThrow('Network failure');
+    await expect(downloadFile(url, 'map.mcworld')).rejects.toThrow(
+      'Network failure',
+    );
 
     expect(fs.mv).not.toHaveBeenCalled();
     expect(fs.unlink).toHaveBeenCalledWith(temporaryPath());
-    expect(Alert.alert).not.toHaveBeenCalled();
   });
 
   it('reports save failures without claiming the download completed', async () => {
@@ -93,26 +92,27 @@ describe('downloadFile', () => {
     await expect(downloadFile(url, 'map.mcworld')).rejects.toThrow('Disk full');
 
     expect(fs.unlink).toHaveBeenCalledWith(temporaryPath());
-    expect(Alert.alert).not.toHaveBeenCalled();
   });
 
   it('keeps the saved file name inside the documents directory', async () => {
     await downloadFile(url, '../../map.mcworld');
 
     expect(fs.mv).toHaveBeenCalledWith(
-      temporaryPath(), '/documents/map.mcworld',
+      temporaryPath(),
+      '/documents/map.mcworld',
     );
   });
 
   it('continues to use the native download manager on Android', async () => {
     Platform.OS = 'android';
 
-    await downloadFile(url, 'map.mcworld');
+    const result = await downloadFile(url, 'map.mcworld');
 
+    expect(result).toEqual({ savedTo: 'android-downloads' });
     expect(NativeModules.TalflixDownload.downloadFile).toHaveBeenCalledWith(
-      url, 'map.mcworld',
+      url,
+      'map.mcworld',
     );
     expect(config).not.toHaveBeenCalled();
-    expect(Alert.alert).not.toHaveBeenCalled();
   });
 });

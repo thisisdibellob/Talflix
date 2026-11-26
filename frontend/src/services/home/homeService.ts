@@ -1,5 +1,5 @@
 import { apiRequest } from '../api/apiClient';
-import type { SimpleMapInfo } from '../content/contentService';
+import type { SimpleMapInfo } from '../../types/content';
 
 export type HomeCategory = {
   category: string;

@@ -7,15 +7,29 @@ import {
 } from './localMapService';
 
 function validateResponse(response: MemberMapInfo): void {
-  const validMaps = (value: unknown) => Array.isArray(value) && value.every(map =>
-    map && typeof map.uuid === 'string' && typeof map.title === 'string' &&
-    typeof map.thumbnailUrl === 'string',
-  );
-  if (!response || !validMaps(response.likeMaps) || !validMaps(response.zzimMaps) ||
-      !response.codeName || typeof response.codeName !== 'object' ||
-      Array.isArray(response.codeName) ||
-      Object.values(response.codeName).some(title => typeof title !== 'string' || !title.trim())) {
-    throw new Error('마이페이지 응답을 확인할 수 없어 파일 정리를 중단했습니다.');
+  const validMaps = (value: unknown) =>
+    Array.isArray(value) &&
+    value.every(
+      map =>
+        map &&
+        typeof map.uuid === 'string' &&
+        typeof map.title === 'string' &&
+        typeof map.thumbnailUrl === 'string',
+    );
+  if (
+    !response ||
+    !validMaps(response.likeMaps) ||
+    !validMaps(response.zzimMaps) ||
+    !response.codeName ||
+    typeof response.codeName !== 'object' ||
+    Array.isArray(response.codeName) ||
+    Object.values(response.codeName).some(
+      title => typeof title !== 'string' || !title.trim(),
+    )
+  ) {
+    throw new Error(
+      '마이페이지 응답을 확인할 수 없어 파일 정리를 중단했습니다.',
+    );
   }
 }
 

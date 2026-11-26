@@ -1,24 +1,42 @@
 import { NativeModules, Platform, Share } from 'react-native';
 import ReactNativeBlobUtil from 'react-native-blob-util';
-import { deleteLocalMapFile, listLocalMapFiles, mapCodeFromFileName, openLocalMapFile } from '../src/services/download/localMapService';
+import {
+  deleteLocalMapFile,
+  listLocalMapFiles,
+  mapCodeFromFileName,
+  openLocalMapFile,
+} from '../src/services/download/localMapService';
 
 jest.mock('react-native', () => ({
-  NativeModules: { TalflixMapFiles: {
-    listMapFiles: jest.fn(), deleteMapFile: jest.fn(), openMapFile: jest.fn(),
-  } },
+  NativeModules: {
+    TalflixMapFiles: {
+      listMapFiles: jest.fn(),
+      deleteMapFile: jest.fn(),
+      openMapFile: jest.fn(),
+    },
+  },
   Platform: { OS: 'ios' },
   Share: { share: jest.fn() },
 }));
 jest.mock('react-native-blob-util', () => ({
   __esModule: true,
-  default: { fs: {
-    dirs: { DocumentDir: '/documents' },
-    lstat: jest.fn(), exists: jest.fn(), stat: jest.fn(), unlink: jest.fn(),
-  } },
+  default: {
+    fs: {
+      dirs: { DocumentDir: '/documents' },
+      lstat: jest.fn(),
+      exists: jest.fn(),
+      stat: jest.fn(),
+      unlink: jest.fn(),
+    },
+  },
 }));
 const fs = jest.mocked(ReactNativeBlobUtil.fs);
 const stat = (filename: string, lastModified = 1000) => ({
-  filename, path: `/documents/${filename}`, size: 100, lastModified, type: 'file' as const,
+  filename,
+  path: `/documents/${filename}`,
+  size: 100,
+  lastModified,
+  type: 'file' as const,
 });
 
 describe('local map files', () => {
@@ -32,17 +50,23 @@ describe('local map files', () => {
   });
 
   it.each([
-    ['Code001.mcworld', 'Code001'], ['Code001 (2).mcworld', 'Code001'],
-    ['Code001.MCWORLD', 'Code001'], ['map.zip', null],
-    ['map.mcworld.tmp', null], ['../Code001.mcworld', null], ['.mcworld', null],
+    ['Code001.mcworld', 'Code001'],
+    ['Code001 (2).mcworld', 'Code001'],
+    ['Code001.MCWORLD', 'Code001'],
+    ['map.zip', null],
+    ['map.mcworld.tmp', null],
+    ['../Code001.mcworld', null],
+    ['.mcworld', null],
   ])('extracts a code only from a map file: %s', (name, expected) => {
     expect(mapCodeFromFileName(name)).toBe(expected);
   });
 
   it('lists complete map files in newest-first order', async () => {
     fs.lstat.mockResolvedValue([
-      stat('Code001.mcworld'), stat('Code002 (1).mcworld', 2000),
-      stat('other.txt'), stat('partial.tmp'),
+      stat('Code001.mcworld'),
+      stat('Code002 (1).mcworld', 2000),
+      stat('other.txt'),
+      stat('partial.tmp'),
       { ...stat('folder.mcworld'), type: 'directory' },
       { ...stat('empty.mcworld'), size: 0 },
     ]);
@@ -66,14 +90,18 @@ describe('local map files', () => {
 
   it('refuses deletion outside the managed folder', async () => {
     const [file] = await listLocalMapFiles();
-    await expect(deleteLocalMapFile({ ...file, uri: '/elsewhere/Code001.mcworld' })).rejects.toThrow();
+    await expect(
+      deleteLocalMapFile({ ...file, uri: '/elsewhere/Code001.mcworld' }),
+    ).rejects.toThrow();
     expect(fs.unlink).not.toHaveBeenCalled();
   });
 
   it('hands an existing iOS map to the system share sheet without deleting it', async () => {
     const [file] = await listLocalMapFiles();
     await openLocalMapFile(file);
-    expect(Share.share).toHaveBeenCalledWith({ url: 'file:///documents/Code001.mcworld' });
+    expect(Share.share).toHaveBeenCalledWith({
+      url: 'file:///documents/Code001.mcworld',
+    });
     expect(fs.unlink).not.toHaveBeenCalled();
   });
 
@@ -87,11 +115,18 @@ describe('local map files', () => {
   it('uses the Android module for folder files and opening Minecraft', async () => {
     Platform.OS = 'android';
     NativeModules.TalflixMapFiles.listMapFiles.mockResolvedValue([
-      { uri: 'content://map/1', fileName: 'Code001.mcworld', size: 100, modifiedAt: 1000 },
+      {
+        uri: 'content://map/1',
+        fileName: 'Code001.mcworld',
+        size: 100,
+        modifiedAt: 1000,
+      },
     ]);
     const [file] = await listLocalMapFiles();
     await openLocalMapFile(file);
-    expect(NativeModules.TalflixMapFiles.openMapFile).toHaveBeenCalledWith('content://map/1');
+    expect(NativeModules.TalflixMapFiles.openMapFile).toHaveBeenCalledWith(
+      'content://map/1',
+    );
     expect(fs.lstat).not.toHaveBeenCalled();
   });
 });

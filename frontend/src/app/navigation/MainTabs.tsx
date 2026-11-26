@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { Alert, Animated, StyleSheet } from 'react-native';
+import { Animated, StyleSheet } from 'react-native';
 import {
   createBottomTabNavigator,
   type BottomTabBarButtonProps,
@@ -11,18 +11,14 @@ import { NewWorkScreen } from '../../screens/new-work/NewWorkScreen';
 import { SearchScreen } from '../../screens/search/SearchScreen';
 import { UserScreen } from '../../screens/user/UserScreen';
 import { LegacyIcon, type LegacyIconName } from '../../components/LegacyIcon';
-import { useAppState } from '../AppState';
+import { useAppVersionCheck } from '../../hooks/useAppVersionCheck';
+import { useAuthGate } from '../../hooks/useAuthGate';
+import { useAuth } from '../providers/AuthProvider';
 import {
   FLOATING_TAB_BAR_HEIGHT,
   useFloatingTabBarLayout,
 } from './floatingTabBar';
-
-export type MainTabParamList = {
-  Home: undefined;
-  Search: undefined;
-  NewWork: undefined;
-  User: undefined;
-};
+import type { MainTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 const labels: Record<keyof MainTabParamList, string> = {
@@ -119,7 +115,9 @@ const tabScreenOptions = ({
 });
 
 export function MainTabs() {
-  const { ensureAuthentication, ready } = useAppState();
+  const { ready } = useAuth();
+  const runAuthenticated = useAuthGate();
+  useAppVersionCheck();
   const { bottom, left, right } = useFloatingTabBarLayout();
 
   return (
@@ -139,17 +137,10 @@ export function MainTabs() {
           }
           event.preventDefault();
           if (ready) {
-            ensureAuthentication()
-              .then(authenticated => {
-                if (authenticated) {
-                  navigation.navigate(route.name);
-                } else {
-                  navigation.getParent()?.navigate('Auth');
-                }
-              })
-              .catch(() =>
-                Alert.alert('오류', '인증 상태를 확인하지 못했습니다.'),
-              );
+            runAuthenticated(
+              () => navigation.navigate(route.name),
+              () => navigation.getParent()?.navigate('Auth'),
+            );
           }
         },
       })}
