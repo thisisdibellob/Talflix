@@ -18,6 +18,7 @@ import { ScreenHeader } from '../../components/ScreenHeader';
 import { colors } from '../../constants/theme';
 import { openPrivacyPolicy } from '../../services/policy/privacyPolicyService';
 import { ProfileAvatar } from './components/ProfileAvatar';
+import { useLatestVersion } from './useLatestVersion';
 import {
   groupBackground,
   SettingsGroup,
@@ -32,6 +33,8 @@ export function SettingsScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const { member, withdraw, logout } = useAuth();
   const { profileImage, profileName } = useProfile();
+  const { status: versionStatus, openStore } = useLatestVersion();
+  const outdated = versionStatus.state === 'outdated';
 
   const confirmWithdraw = () => {
     Alert.alert(
@@ -141,6 +144,24 @@ export function SettingsScreen({ navigation }: Props) {
             icon="info-outline"
             iconColor={colors.point}
             value={versionName}
+            accessory={
+              versionStatus.state === 'latest' ? (
+                <Text style={styles.latestText}>최신</Text>
+              ) : outdated ? (
+                <View style={styles.updateBadge}>
+                  <Text style={styles.updateText}>업데이트</Text>
+                </View>
+              ) : null
+            }
+            trailing={outdated ? 'chevron' : 'none'}
+            onPress={
+              outdated
+                ? () =>
+                    openStore().catch(() =>
+                      Alert.alert('오류', '스토어를 열지 못했습니다.'),
+                    )
+                : undefined
+            }
           />
         </SettingsGroup>
 
@@ -175,4 +196,12 @@ const styles = StyleSheet.create({
   profileText: { flex: 1 },
   profileName: { color: colors.text, fontSize: 17, fontWeight: '700' },
   profileSub: { color: colors.muted, fontSize: 13, marginTop: 4 },
+  latestText: { color: colors.point, fontSize: 13, fontWeight: '600' },
+  updateBadge: {
+    backgroundColor: colors.point,
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  updateText: { color: colors.black, fontSize: 12, fontWeight: '700' },
 });

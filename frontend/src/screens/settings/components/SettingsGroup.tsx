@@ -33,6 +33,7 @@ export function SettingsRow({
   icon,
   iconColor,
   value,
+  accessory,
   trailing = 'none',
   destructive = false,
   onPress,
@@ -42,6 +43,8 @@ export function SettingsRow({
   icon?: IconName;
   iconColor?: string;
   value?: string;
+  /** 값 오른쪽에 붙는 배지 등. */
+  accessory?: React.ReactNode;
   trailing?: 'chevron' | 'external' | 'none';
   destructive?: boolean;
   onPress?: () => void;
@@ -63,6 +66,7 @@ export function SettingsRow({
         {title}
       </Text>
       {value ? <Text style={styles.value}>{value}</Text> : null}
+      {accessory}
       {trailing !== 'none' ? (
         <MaterialIcons
           name={trailing === 'chevron' ? 'chevron-right' : 'open-in-new'}
