@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { colors } from '../constants/theme';
+import { colors } from '../../constants/theme';
 
 const TRACK = '#3A3C44';
 const T = 'transparent';

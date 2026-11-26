@@ -9,17 +9,19 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { CommonActions } from '@react-navigation/native';
 import DeviceInfo from 'react-native-device-info';
-import { useAppState } from '../../app/AppState';
+import type { RootStackScreenProps } from '../../app/navigation/types';
+import { useAuth } from '../../app/providers/AuthProvider';
+import { useProfile } from '../../app/providers/ProfileProvider';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { colors } from '../../constants/theme';
 import { getImageAsset } from '../../data/images.generated';
-import type { RootStackParamList } from '../../types/content';
 import { LegacyIcon } from '../../components/LegacyIcon';
-import { openPrivacyPolicy } from '../../services/privacyPolicyService';
+import { openPrivacyPolicy } from '../../services/policy/privacyPolicyService';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
+type Props = RootStackScreenProps<'Settings'>;
+type Section = 'profile' | 'account' | 'question' | 'version';
 
 const versionName = DeviceInfo.getVersion();
 
@@ -47,13 +49,13 @@ function Accordion({
 }
 
 export function SettingsScreen({ navigation }: Props) {
-  const { member, profileImage, profileName, updateProfile, withdraw } =
-    useAppState();
+  const { member, withdraw, logout } = useAuth();
+  const { profileImage, profileName, updateProfile } = useProfile();
   const [selectedImage, setSelectedImage] = useState(profileImage);
   const [name, setName] = useState(profileName);
-  const [open, setOpen] = useState<
-    'profile' | 'account' | 'question' | 'version' | null
-  >(null);
+  const [open, setOpen] = useState<Section | null>(null);
+  const toggle = (section: Section) =>
+    setOpen(current => (current === section ? null : section));
   const saveName = (value: string) => {
     setName(value);
     updateProfile(selectedImage, value);
@@ -75,12 +77,40 @@ export function SettingsScreen({ navigation }: Props) {
             withdraw()
               .then(() => navigation.navigate('Main'))
               .catch(() =>
-                Alert.alert('오류', '회원 탈퇴에 실패했습니다. 다시 시도해 주세요.'),
+                Alert.alert(
+                  '오류',
+                  '회원 탈퇴에 실패했습니다. 다시 시도해 주세요.',
+                ),
               );
           },
         },
       ],
     );
+  };
+  const confirmLogout = () => {
+    Alert.alert('로그아웃', '현재 계정에서 로그아웃할까요?', [
+      { text: '취소', style: 'cancel' },
+      {
+        text: '로그아웃',
+        onPress: () => {
+          logout()
+            .then(() =>
+              navigation.dispatch(
+                CommonActions.navigate({
+                  name: 'Main',
+                  params: { screen: 'Home' },
+                }),
+              ),
+            )
+            .catch(() =>
+              Alert.alert(
+                '오류',
+                '로그아웃하지 못했습니다. 다시 시도해 주세요.',
+              ),
+            );
+        },
+      },
+    ]);
   };
   const openPrivacy = () => {
     openPrivacyPolicy().catch(() =>
@@ -95,7 +125,7 @@ export function SettingsScreen({ navigation }: Props) {
         <Accordion
           title="프로필 설정"
           open={open === 'profile'}
-          onPress={() => setOpen(open === 'profile' ? null : 'profile')}
+          onPress={() => toggle('profile')}
         >
           <Text style={styles.label}>프로필 사진</Text>
           <ScrollView
@@ -110,10 +140,7 @@ export function SettingsScreen({ navigation }: Props) {
                 <Pressable
                   key={index}
                   onPress={() => chooseImage(index)}
-                  style={[
-                    styles.profileFrame,
-                    selectedImage === index && styles.selectedProfile,
-                  ]}
+                  style={styles.profileFrame}
                 >
                   {image ? (
                     <Image source={image} style={styles.profileImage} />
@@ -142,7 +169,7 @@ export function SettingsScreen({ navigation }: Props) {
           <Accordion
             title="계정 관리"
             open={open === 'account'}
-            onPress={() => setOpen(open === 'account' ? null : 'account')}
+            onPress={() => toggle('account')}
           >
             <Text style={styles.accountEmail}>{member.email}</Text>
             <Pressable style={styles.withdrawButton} onPress={confirmWithdraw}>
@@ -153,7 +180,7 @@ export function SettingsScreen({ navigation }: Props) {
         <Accordion
           title="문의 사항"
           open={open === 'question'}
-          onPress={() => setOpen(open === 'question' ? null : 'question')}
+          onPress={() => toggle('question')}
         >
           <Text style={styles.bodyText}>
             {
@@ -164,7 +191,7 @@ export function SettingsScreen({ navigation }: Props) {
         <Accordion
           title="앱 버전"
           open={open === 'version'}
-          onPress={() => setOpen(open === 'version' ? null : 'version')}
+          onPress={() => toggle('version')}
         >
           <Text style={styles.bodyText}>
             앱 버전 정보 : talflix ver.{versionName}
@@ -180,6 +207,11 @@ export function SettingsScreen({ navigation }: Props) {
             <LegacyIcon name="arrow" size={18} color={colors.muted} />
           </Pressable>
         </View>
+        {member && (
+          <Pressable style={styles.logoutButton} onPress={confirmLogout}>
+            <Text style={styles.logoutText}>로그아웃</Text>
+          </Pressable>
+        )}
       </ScrollView>
     </View>
   );
@@ -208,7 +240,6 @@ const styles = StyleSheet.create({
     height: 130,
     alignItems: 'center',
   },
-  selectedProfile: {},
   profileImage: {
     width: 100,
     height: 100,
@@ -247,4 +278,14 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
   },
   withdrawText: { color: colors.danger, fontSize: 13 },
+  logoutButton: {
+    alignSelf: 'center',
+    marginTop: 40,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.muted,
+    borderRadius: 5,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+  },
+  logoutText: { color: colors.muted, fontSize: 12 },
 });

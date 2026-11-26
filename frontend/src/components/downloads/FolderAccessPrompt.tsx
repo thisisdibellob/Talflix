@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@react-native-vector-icons/material-icons';
-import { colors } from '../constants/theme';
+import { colors } from '../../constants/theme';
 
 /** Asks for Download/Talflix access only when the user taps the button. */
 export function FolderAccessPrompt({ onPress }: { onPress: () => void }) {

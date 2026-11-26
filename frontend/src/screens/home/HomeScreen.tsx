@@ -1,139 +1,41 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
-  Image,
-  Linking,
   FlatList,
+  Image,
   Modal,
-  Platform,
-  Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
-  useWindowDimensions,
 } from 'react-native';
-import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import type { CompositeScreenProps } from '@react-navigation/native';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useFloatingTabBarLayout } from '../../app/navigation/floatingTabBar';
+import { useMainTabNavigation } from '../../app/navigation/types';
+import { SimpleMapRow } from '../../components/SimpleMapRow';
 import { colors } from '../../constants/theme';
 import { getImageAsset } from '../../data/images.generated';
-import { useAppState } from '../../app/AppState';
-import { SimpleMapRow } from '../../components/SimpleMapRow';
-import type { MainTabParamList } from '../../app/navigation/MainTabs';
-import type { RootStackParamList } from '../../types/content';
-import { getHome, type HomeCategory } from '../../services/home/homeService';
-import type { SimpleMapInfo } from '../../services/content/contentService';
-import { getAppVersion } from '../../services/version/versionService';
-import DeviceInfo from 'react-native-device-info';
-import { useFloatingTabBarLayout } from '../../app/navigation/floatingTabBar';
-
-type Props = CompositeScreenProps<
-  BottomTabScreenProps<MainTabParamList, 'Home'>,
-  NativeStackScreenProps<RootStackParamList>
->;
+import { useAsyncData } from '../../hooks/useAsyncData';
+import { useAuthGate } from '../../hooks/useAuthGate';
+import { getHome } from '../../services/home/homeService';
+import type { SimpleMapInfo } from '../../types/content';
+import { HomeBannerCarousel } from './HomeBannerCarousel';
 
 const HOME_BANNER_CATEGORY = '홈배너';
+const ORIGINAL_CATEGORY = '탈플릭스 오리지널 작품';
 
-export function HomeScreen({ navigation }: Props) {
+export function HomeScreen() {
+  const navigation = useMainTabNavigation();
   const { contentPaddingBottom } = useFloatingTabBarLayout();
-  const { width } = useWindowDimensions();
-  const { ensureAuthentication } = useAppState();
-  const [categories, setCategories] = useState<HomeCategory[]>([]);
-  const [homeLoading, setHomeLoading] = useState(true);
-  const [homeFailed, setHomeFailed] = useState(false);
+  const runAuthenticated = useAuthGate();
+  const home = useAsyncData(getHome, []);
   const [openingMapUuid, setOpeningMapUuid] = useState<string | null>(null);
-  const [heroImageLoadError, setHeroImageLoadError] = useState<
-    Record<string, true>
-  >({});
-  const didCheckVersion = useRef(false);
+
+  const categories = home.data?.categoryInfos ?? [];
   const heroes =
     categories.find(category => category.category === HOME_BANNER_CATEGORY)
       ?.maps ?? [];
   const contentCategories = categories.filter(
     category => category.category !== HOME_BANNER_CATEGORY,
   );
-
-  useEffect(() => {
-    let cancelled = false;
-
-    getHome()
-      .then(response => {
-        if (!cancelled) {
-          setCategories(response.categoryInfos);
-          setHomeFailed(false);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setHomeFailed(true);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setHomeLoading(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (
-      (Platform.OS !== 'android' && Platform.OS !== 'ios') ||
-      didCheckVersion.current
-    ) {
-      return;
-    }
-
-    didCheckVersion.current = true;
-
-    getAppVersion(Platform.OS)
-      .then(versionInfo => {
-        const currentBuild = Number(DeviceInfo.getBuildNumber());
-        if (
-          !Number.isFinite(currentBuild) ||
-          currentBuild >= versionInfo.latestBuild ||
-          !versionInfo.storeUrl ||
-          !versionInfo.webStoreUrl
-        ) {
-          return;
-        }
-
-        const forceUpdate = currentBuild < versionInfo.minimumBuild;
-        const openStore = async () => {
-          try {
-            await Linking.openURL(versionInfo.storeUrl);
-          } catch {
-            await Linking.openURL(versionInfo.webStoreUrl);
-          }
-        };
-
-        Alert.alert(
-          forceUpdate ? '업데이트가 필요해요' : '새 버전이 출시됐어요',
-          versionInfo.message ||
-            `최신 버전 ${versionInfo.latestVersion}을 사용할 수 있습니다.`,
-          [
-            ...(!forceUpdate
-              ? [{ text: '나중에', style: 'cancel' as const }]
-              : []),
-            {
-              text: '업데이트',
-              onPress: () => {
-                openStore().catch(() => undefined);
-              },
-            },
-          ],
-          { cancelable: !forceUpdate },
-        );
-      })
-      .catch(() => {
-        // 버전 확인 실패로 홈 사용을 막지 않는다.
-      });
-  }, []);
 
   const openMap = async (map: SimpleMapInfo) => {
     if (openingMapUuid !== null) {
@@ -142,14 +44,10 @@ export function HomeScreen({ navigation }: Props) {
 
     setOpeningMapUuid(map.uuid);
     try {
-      const authenticated = await ensureAuthentication();
-      if (authenticated) {
-        navigation.navigate('Detail', { uuid: map.uuid });
-      } else {
-        navigation.navigate('Auth');
-      }
-    } catch {
-      Alert.alert('오류', '인증 상태를 확인하지 못했습니다.');
+      await runAuthenticated(
+        () => navigation.navigate('Detail', { uuid: map.uuid }),
+        () => navigation.navigate('Auth'),
+      );
     } finally {
       setOpeningMapUuid(null);
     }
@@ -179,35 +77,9 @@ export function HomeScreen({ navigation }: Props) {
                 resizeMode="contain"
               />
             </View>
-            <ScrollView
-              horizontal
-              pagingEnabled
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.heroRow}
-            >
-              {heroes.map((map, index) => (
-                <Pressable
-                  key={map.uuid || `hero-map-${index}`}
-                  style={[styles.hero, { width: width - 40 }]}
-                  onPress={() => openMap(map)}
-                >
-                  <View style={styles.heroSlot} />
-                  {!heroImageLoadError[map.uuid] && map.thumbnailUrl ? (
-                    <Image
-                      source={{ uri: map.thumbnailUrl }}
-                      style={styles.heroImage}
-                      resizeMode="cover"
-                      onError={() =>
-                        setHeroImageLoadError(previous => ({
-                          ...previous,
-                          [map.uuid]: true,
-                        }))
-                      }
-                    />
-                  ) : null}
-                </Pressable>
-              ))}
-            </ScrollView>
+            {heroes.length > 0 && (
+              <HomeBannerCarousel maps={heroes} onPress={openMap} />
+            )}
           </>
         }
         renderItem={({ item }) => (
@@ -216,14 +88,14 @@ export function HomeScreen({ navigation }: Props) {
             <SimpleMapRow
               maps={item.maps}
               onPress={openMap}
-              cardWidth={item.category === '탈플릭스 오리지널 작품' ? 250 : 150}
+              cardWidth={item.category === ORIGINAL_CATEGORY ? 250 : 150}
             />
           </View>
         )}
         ListEmptyComponent={
-          homeLoading ? (
+          home.loading ? (
             <ActivityIndicator style={styles.homeStatus} color={colors.point} />
-          ) : homeFailed ? (
+          ) : home.failed ? (
             <Text style={styles.homeStatusText}>
               홈 콘텐츠를 불러올 수 없습니다.
             </Text>
@@ -262,26 +134,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   brand: { width: 150, height: 90, tintColor: colors.point },
-  heroRow: { paddingHorizontal: 20, gap: 40, marginTop: 20, marginBottom: 50 },
-  hero: {
-    aspectRatio: 16 / 9,
-    borderRadius: 10,
-    overflow: 'hidden',
-    backgroundColor: colors.surface,
-    position: 'relative',
-  },
-  heroSlot: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroImage: {
-    ...StyleSheet.absoluteFillObject,
-    width: '100%',
-    height: '100%',
-    borderRadius: 10,
-  },
   section: { marginBottom: 5 },
   heading: {
     color: colors.text,

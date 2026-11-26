@@ -1,6 +1,4 @@
-import { apiRequest, ApiError } from '../api/apiClient';
-
-export { ApiError };
+import { apiRequest } from '../api/apiClient';
 
 export type Member = {
   id: string;
@@ -105,13 +103,6 @@ export function confirmPasswordReset(token: string, newPassword: string) {
 
 export function getMe() {
   return apiRequest<Member>('/api/members/me', {}, { authenticated: true });
-}
-
-export function refreshSession(refreshToken: string) {
-  return apiRequest<AuthResult>('/api/members/session/refresh', {
-    method: 'POST',
-    body: JSON.stringify({ refreshToken }),
-  });
 }
 
 export function logout(refreshToken: string) {

@@ -1,30 +1,46 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useAppState } from '../../app/AppState';
-import { DeleteMapsModal, formatMegabytes } from '../../components/DeleteMapsModal';
-import { DownloadedMapRow } from '../../components/DownloadedMapRow';
-import { DownloadStorageSummary } from '../../components/DownloadStorageSummary';
-import { FolderAccessPrompt } from '../../components/FolderAccessPrompt';
+import {
+  Alert,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import type { RootStackScreenProps } from '../../app/navigation/types';
+import { useAuth } from '../../app/providers/AuthProvider';
+import { useMemberMaps } from '../../app/providers/MemberMapsProvider';
+import {
+  DeleteMapsModal,
+  formatMegabytes,
+} from '../../components/downloads/DeleteMapsModal';
+import { DownloadedMapRow } from '../../components/downloads/DownloadedMapRow';
+import { DownloadStorageSummary } from '../../components/downloads/DownloadStorageSummary';
+import { FolderAccessPrompt } from '../../components/downloads/FolderAccessPrompt';
 import { ScreenHeader } from '../../components/ScreenHeader';
-import { StorageInfoModal } from '../../components/StorageInfoModal';
+import { StorageInfoModal } from '../../components/downloads/StorageInfoModal';
 import { Toast } from '../../components/Toast';
 import { colors } from '../../constants/theme';
 import { useMemberMapRefresh } from '../../hooks/useMemberMapRefresh';
-import { deleteLocalMapFile, usedStorageSlots } from '../../services/download/localMapService';
-import type { RootStackParamList } from '../../types/content';
+import {
+  deleteLocalMapFile,
+  usedStorageSlots,
+} from '../../services/download/localMapService';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'Downloads'>;
+type Props = RootStackScreenProps<'Downloads'>;
 
 export function DownloadsScreen({ navigation }: Props) {
-  const { downloads, downloadLimit, refreshMapReactions, isAuthenticated } = useAppState();
+  const { isAuthenticated } = useAuth();
+  const { downloads, downloadLimit, refreshMemberMaps } = useMemberMaps();
   const { refreshing, error, refresh, needsFolderAccess, requestFolderAccess } =
-    useMemberMapRefresh(isAuthenticated, refreshMapReactions);
+    useMemberMapRefresh(isAuthenticated, refreshMemberMaps);
   const usedSlots = useMemo(() => usedStorageSlots(downloads), [downloads]);
   const [storageInfoVisible, setStorageInfoVisible] = useState(false);
 
   const [selecting, setSelecting] = useState(false);
-  const [selectedUris, setSelectedUris] = useState<ReadonlySet<string>>(new Set());
+  const [selectedUris, setSelectedUris] = useState<ReadonlySet<string>>(
+    new Set(),
+  );
   const [confirmVisible, setConfirmVisible] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [toast, setToast] = useState<{ text: string } | null>(null);
@@ -49,11 +65,15 @@ export function DownloadsScreen({ navigation }: Props) {
   }, []);
 
   // Back (hardware button or gesture) leaves selection mode before leaving the screen.
-  useEffect(() => navigation.addListener('beforeRemove', event => {
-    if (!selecting) return;
-    event.preventDefault();
-    exitSelection();
-  }), [exitSelection, navigation, selecting]);
+  useEffect(
+    () =>
+      navigation.addListener('beforeRemove', event => {
+        if (!selecting) return;
+        event.preventDefault();
+        exitSelection();
+      }),
+    [exitSelection, navigation, selecting],
+  );
   useEffect(() => {
     if (needsFolderAccess || downloads.length === 0) exitSelection();
   }, [downloads.length, exitSelection, needsFolderAccess]);
@@ -78,12 +98,18 @@ export function DownloadsScreen({ navigation }: Props) {
     exitSelection();
     await refresh();
     if (deletedCount > 0) {
-      setToast({ text: `맵 ${deletedCount}개를 삭제했어요 · ${formatMegabytes(deletedBytes)} 확보` });
+      setToast({
+        text: `맵 ${deletedCount}개를 삭제했어요 · ${formatMegabytes(
+          deletedBytes,
+        )} 확보`,
+      });
     }
     if (failure || deletedCount < selectedMaps.length) {
       Alert.alert(
         '일부 맵을 삭제하지 못했어요',
-        failure instanceof Error ? failure.message : '파일이 변경되었거나 이미 삭제되었습니다. 목록을 확인해 주세요.',
+        failure instanceof Error
+          ? failure.message
+          : '파일이 변경되었거나 이미 삭제되었습니다. 목록을 확인해 주세요.',
       );
     }
   };
@@ -98,7 +124,7 @@ export function DownloadsScreen({ navigation }: Props) {
           backIcon="close"
           backLabel="선택 취소"
           insetAboveBar
-          right={(
+          right={
             <Pressable
               hitSlop={12}
               onPress={() => setConfirmVisible(true)}
@@ -106,12 +132,20 @@ export function DownloadsScreen({ navigation }: Props) {
               accessibilityRole="button"
               accessibilityState={{ disabled: count === 0 }}
             >
-              <Text style={[styles.delete, count === 0 && styles.deleteDisabled]}>삭제</Text>
+              <Text
+                style={[styles.delete, count === 0 && styles.deleteDisabled]}
+              >
+                삭제
+              </Text>
             </Pressable>
-          )}
+          }
         />
       ) : (
-        <ScreenHeader title="다운로드 리스트" onBack={navigation.goBack} insetAboveBar />
+        <ScreenHeader
+          title="다운로드 리스트"
+          onBack={navigation.goBack}
+          insetAboveBar
+        />
       )}
       <FlatList
         data={downloads}
@@ -136,7 +170,9 @@ export function DownloadsScreen({ navigation }: Props) {
                 <Text style={styles.retry}>다시 시도</Text>
               </Pressable>
             ) : null}
-            {needsFolderAccess ? <FolderAccessPrompt onPress={requestFolderAccess} /> : null}
+            {needsFolderAccess ? (
+              <FolderAccessPrompt onPress={requestFolderAccess} />
+            ) : null}
             {!needsFolderAccess && !error && downloadLimit ? (
               <DownloadStorageSummary
                 used={usedSlots}
@@ -146,12 +182,13 @@ export function DownloadsScreen({ navigation }: Props) {
             ) : null}
           </>
         }
-        ListFooterComponent={!selecting && downloads.length > 0 ? (
-          <Text style={styles.tip}>맵을 꾹 누르면 선택할 수 있어요</Text>
-        ) : null}
-        ListEmptyComponent={!refreshing && !error && !needsFolderAccess ? (
-          <Text style={[styles.status, styles.message]}>다운로드한 맵 파일이 없습니다.</Text>
-        ) : null}
+        ListEmptyComponent={
+          !refreshing && !error && !needsFolderAccess ? (
+            <Text style={[styles.status, styles.message]}>
+              다운로드한 맵 파일이 없습니다.
+            </Text>
+          ) : null
+        }
       />
       {downloadLimit ? (
         <StorageInfoModal
@@ -181,5 +218,4 @@ const styles = StyleSheet.create({
   retry: { color: colors.point, textAlign: 'center', marginTop: 10 },
   delete: { color: colors.danger, fontSize: 16, fontWeight: '700' },
   deleteDisabled: { color: '#5F616A' },
-  tip: { color: '#6B6D76', fontSize: 11, textAlign: 'center', marginTop: 14 },
 });

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@react-native-vector-icons/material-icons';
-import { colors } from '../constants/theme';
+import { colors } from '../../constants/theme';
 
 /** Storage limit notice; any tap (or Android back) closes it. */
 export function StorageInfoModal({ visible, limit, onClose }: {

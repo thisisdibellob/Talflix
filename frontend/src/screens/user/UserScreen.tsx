@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Alert,
   Image,
   Pressable,
   RefreshControl,
@@ -9,21 +8,25 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { useAppState } from '../../app/AppState';
-import { DownloadedMapRow } from '../../components/DownloadedMapRow';
-import { FolderAccessPrompt } from '../../components/FolderAccessPrompt';
+import { useFocusEffect } from '@react-navigation/native';
+import { useFloatingTabBarLayout } from '../../app/navigation/floatingTabBar';
+import { useMainTabNavigation } from '../../app/navigation/types';
+import { useAuth } from '../../app/providers/AuthProvider';
+import { useMemberMaps } from '../../app/providers/MemberMapsProvider';
+import { useProfile } from '../../app/providers/ProfileProvider';
+import { DownloadedMapRow } from '../../components/downloads/DownloadedMapRow';
+import { FolderAccessPrompt } from '../../components/downloads/FolderAccessPrompt';
 import { useMemberMapRefresh } from '../../hooks/useMemberMapRefresh';
-import { StorageRing } from '../../components/StorageRing';
-import { StorageInfoModal } from '../../components/StorageInfoModal';
+import { StorageRing } from '../../components/downloads/StorageRing';
+import { StorageInfoModal } from '../../components/downloads/StorageInfoModal';
 import { usedStorageSlots } from '../../services/download/localMapService';
 import { SimpleMapRow } from '../../components/SimpleMapRow';
+import { EmptyMapSlot } from '../../components/downloads/EmptyMapSlot';
 import { colors } from '../../constants/theme';
 import { getImageAsset } from '../../data/images.generated';
-import type { SimpleMapInfo } from '../../services/content/contentService';
+import type { SimpleMapInfo } from '../../types/content';
 import { LegacyIcon } from '../../components/LegacyIcon';
-import { ApiError } from '../../services/member/memberService';
-import { useFloatingTabBarLayout } from '../../app/navigation/floatingTabBar';
+import { ApiError } from '../../services/api/apiClient';
 
 function ListHeader({
   title,
@@ -54,52 +57,40 @@ function ListHeader({
 
 export function UserScreen() {
   const { contentPaddingBottom } = useFloatingTabBarLayout();
-  const navigation = useNavigation<any>();
-  const state = useAppState();
-  const { isAuthenticated, loadMember } = state;
+  const navigation = useMainTabNavigation();
+  const { isAuthenticated, member, loadMember } = useAuth();
+  const { favorites, likes, downloads, downloadLimit } = useMemberMaps();
+  const { profileImage, profileName } = useProfile();
   const { refreshing, error, refresh, needsFolderAccess, requestFolderAccess } =
     useMemberMapRefresh(isAuthenticated, loadMember);
-  useFocusEffect(useCallback(() => {
-    if (!isAuthenticated) navigation.navigate('Auth');
-  }, [isAuthenticated, navigation]));
+  useFocusEffect(
+    useCallback(() => {
+      if (!isAuthenticated) navigation.navigate('Auth');
+    }, [isAuthenticated, navigation]),
+  );
   useEffect(() => {
-    if (error instanceof ApiError && error.status === 401) navigation.navigate('Auth');
+    if (error instanceof ApiError && error.status === 401)
+      navigation.navigate('Auth');
   }, [error, navigation]);
-  const usedSlots = useMemo(() => usedStorageSlots(state.downloads), [state.downloads]);
-  const storageLimit = !needsFolderAccess && !error ? state.downloadLimit : null;
+  const usedSlots = useMemo(() => usedStorageSlots(downloads), [downloads]);
+  const storageLimit = !needsFolderAccess && !error ? downloadLimit : null;
   const [storageInfoVisible, setStorageInfoVisible] = useState(false);
-  const getItems = (maps: SimpleMapInfo[]) =>
-    [...maps].reverse().slice(0, 10);
+  const getItems = (maps: SimpleMapInfo[]) => [...maps].reverse().slice(0, 10);
   const profile =
-    state.profileImage > 0
-      ? getImageAsset(`profile_${state.profileImage}`)
-      : undefined;
+    profileImage > 0 ? getImageAsset(`profile_${profileImage}`) : undefined;
   const open = (map: SimpleMapInfo) =>
     navigation.navigate('Detail', { uuid: map.uuid });
-  const handleLogout = () => {
-    Alert.alert('로그아웃', '현재 계정에서 로그아웃할까요?', [
-      { text: '취소', style: 'cancel' },
-      {
-        text: '로그아웃',
-        onPress: () => {
-          state
-            .logout()
-            .then(() => navigation.navigate('Home'))
-            .catch(() =>
-              Alert.alert(
-                '오류',
-                '로그아웃하지 못했습니다. 다시 시도해 주세요.',
-              ),
-            );
-        },
-      },
-    ]);
-  };
 
   return (
     <ScrollView
       style={styles.screen}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.point} />}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={refresh}
+          tintColor={colors.point}
+        />
+      }
       contentContainerStyle={[
         styles.content,
         { paddingBottom: contentPaddingBottom },
@@ -116,13 +107,10 @@ export function UserScreen() {
       ) : (
         <View style={styles.profile} />
       )}
-      <Text style={styles.name}>{state.profileName}</Text>
-      {state.member ? (
+      <Text style={styles.name}>{profileName}</Text>
+      {member ? (
         <View style={styles.accountArea}>
-          <Text style={styles.email}>{state.member.email}</Text>
-          <Pressable style={styles.secondaryButton} onPress={handleLogout}>
-            <Text style={styles.secondaryButtonText}>로그아웃</Text>
-          </Pressable>
+          <Text style={styles.email}>{member.email}</Text>
         </View>
       ) : (
         <View style={styles.guestSpacing} />
@@ -131,32 +119,55 @@ export function UserScreen() {
         <View>
           <ListHeader
             title="내가 찜한 리스트"
-            onPress={() => navigation.navigate('MyList', { kind: 'favorite' })}
+            onPress={() => navigation.navigate('MapList', { kind: 'favorite' })}
           />
-          <SimpleMapRow maps={getItems(state.favorites)} onPress={open} />
+          <SimpleMapRow
+            maps={getItems(favorites)}
+            onPress={open}
+            emptyState={
+              <EmptyMapSlot
+                icon="plus"
+                message={'찜하기를 눌러\n추가해보세요'}
+              />
+            }
+          />
         </View>
         <View>
           <ListHeader
             title="좋아요 리스트"
-            onPress={() => navigation.navigate('MyList', { kind: 'like' })}
+            onPress={() => navigation.navigate('MapList', { kind: 'like' })}
           />
-          <SimpleMapRow maps={getItems(state.likes)} onPress={open} />
+          <SimpleMapRow
+            maps={getItems(likes)}
+            onPress={open}
+            emptyState={
+              <EmptyMapSlot
+                icon="like"
+                message={'좋아요를 눌러\n추가해보세요'}
+              />
+            }
+          />
         </View>
         <View>
           <ListHeader
             title="다운로드 리스트"
             onPress={() => navigation.navigate('Downloads')}
-            accessory={storageLimit ? (
-              <Pressable
-                hitSlop={12}
-                onPress={() => setStorageInfoVisible(true)}
-                accessibilityRole="button"
-                accessibilityLabel={`저장 공간 ${storageLimit}개 중 ${Math.min(usedSlots, storageLimit)}개 사용`}
-                accessibilityHint="저장 한도 안내를 엽니다"
-              >
-                <StorageRing used={usedSlots} limit={storageLimit} />
-              </Pressable>
-            ) : null}
+            accessory={
+              storageLimit ? (
+                <Pressable
+                  hitSlop={12}
+                  onPress={() => setStorageInfoVisible(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`저장 공간 ${storageLimit}개 중 ${Math.min(
+                    usedSlots,
+                    storageLimit,
+                  )}개 사용`}
+                  accessibilityHint="저장 한도 안내를 엽니다"
+                >
+                  <StorageRing used={usedSlots} limit={storageLimit} />
+                </Pressable>
+              ) : null
+            }
           />
           {error ? (
             <Pressable onPress={refresh} style={styles.downloadStatus}>
@@ -164,10 +175,19 @@ export function UserScreen() {
               <Text style={styles.retry}>다시 시도</Text>
             </Pressable>
           ) : null}
-          {needsFolderAccess ? <FolderAccessPrompt onPress={requestFolderAccess} /> : null}
-          {state.downloads.slice(0, 10).map(map => <DownloadedMapRow key={map.uri} map={map} />)}
-          {!refreshing && !error && !needsFolderAccess && state.downloads.length === 0 ? (
-            <Text style={[styles.downloadStatus, styles.downloadMessage]}>다운로드한 맵 파일이 없습니다.</Text>
+          {needsFolderAccess ? (
+            <FolderAccessPrompt onPress={requestFolderAccess} />
+          ) : null}
+          {downloads.slice(0, 10).map(map => (
+            <DownloadedMapRow key={map.uri} map={map} />
+          ))}
+          {!refreshing &&
+          !error &&
+          !needsFolderAccess &&
+          downloads.length === 0 ? (
+            <Text style={[styles.downloadStatus, styles.downloadMessage]}>
+              다운로드한 맵 파일이 없습니다.
+            </Text>
           ) : null}
         </View>
       </View>
@@ -210,14 +230,6 @@ const styles = StyleSheet.create({
   },
   accountArea: { alignItems: 'center', marginBottom: 48 },
   email: { color: colors.muted, fontSize: 12, marginBottom: 12 },
-  secondaryButton: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.muted,
-    borderRadius: 5,
-    paddingHorizontal: 18,
-    paddingVertical: 8,
-  },
-  secondaryButtonText: { color: colors.muted, fontSize: 12 },
   guestSpacing: { height: 48 },
   downloadStatus: { marginHorizontal: 20, marginVertical: 14 },
   downloadMessage: { color: colors.muted, fontSize: 12, lineHeight: 20 },

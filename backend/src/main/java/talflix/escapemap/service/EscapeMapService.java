@@ -10,6 +10,7 @@ import talflix.escapemap.domain.type.Difficulty;
 import talflix.escapemap.domain.type.Playtime;
 import talflix.escapemap.domain.type.Quality;
 import talflix.escapemap.dto.DetailMapInfoResponse;
+import talflix.escapemap.dto.DownloadedMapInfo;
 import talflix.escapemap.dto.MemberMapInfo;
 import talflix.escapemap.dto.MapReactionResponse;
 import talflix.escapemap.dto.SimpleMapInfo;
@@ -80,18 +81,18 @@ public class EscapeMapService {
                         .limit(maxStorageCount)
                         .toList();
 
-        List<EscapeMap> downloadedMaps = escapeMapRepository.findAllByCodeIn(codes);
-        Map<String, String> codeName = downloadedMaps.stream()
-                .collect(Collectors.toMap(
-                        EscapeMap::getCode,
-                        EscapeMap::getTitle
-                ));
-        // A missing thumbnail must not hide the downloaded map, so failures are skipped.
-        Map<String, String> codeThumbnail = new HashMap<>();
-        downloadedMaps.forEach(map -> simpleMapInfoMapper.from(map)
-                .ifPresent(info -> codeThumbnail.put(map.getCode(), info.thumbnailUrl())));
+        List<DownloadedMapInfo> downloadedMaps = escapeMapRepository.findAllByCodeIn(codes)
+                .stream()
+                .map(map -> new DownloadedMapInfo(
+                        map.getCode(),
+                        map.getTitle(),
+                        simpleMapInfoMapper.from(map)
+                                .map(SimpleMapInfo::thumbnailUrl)
+                                .orElse(null)
+                ))
+                .toList();
 
-        return new MemberMapInfo(likeMaps, zzimMaps, codeName, codeThumbnail, maxStorageCount);
+        return new MemberMapInfo(likeMaps, zzimMaps, downloadedMaps, maxStorageCount);
     }
 
     private List<SimpleMapInfo> getMapsInOrder(List<String> mapCodes) {

@@ -1,9 +1,15 @@
 import { useCallback, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { hasMapFolderAccess, requestMapFolderAccess } from '../services/download/localMapService';
+import {
+  hasMapFolderAccess,
+  requestMapFolderAccess,
+} from '../services/download/localMapService';
 
-export function useMemberMapRefresh(enabled: boolean, load: () => Promise<void>) {
+export function useMemberMapRefresh(
+  enabled: boolean,
+  load: () => Promise<void>,
+) {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [needsFolderAccess, setNeedsFolderAccess] = useState(false);
@@ -30,7 +36,11 @@ export function useMemberMapRefresh(enabled: boolean, load: () => Promise<void>)
       } while (queued.current && focused.current);
     } catch (cause) {
       if (focused.current) {
-        setError(cause instanceof Error ? cause : new Error('다운로드 목록을 불러오지 못했습니다.'));
+        setError(
+          cause instanceof Error
+            ? cause
+            : new Error('다운로드 목록을 불러오지 못했습니다.'),
+        );
       }
     } finally {
       pending.current = false;
@@ -43,26 +53,36 @@ export function useMemberMapRefresh(enabled: boolean, load: () => Promise<void>)
     try {
       await requestMapFolderAccess();
     } catch (cause) {
-      if ((cause as { code?: string } | null)?.code === 'FOLDER_ACCESS_CANCELLED') return;
-      setError(cause instanceof Error ? cause : new Error('저장공간을 설정하지 못했습니다.'));
+      if (
+        (cause as { code?: string } | null)?.code === 'FOLDER_ACCESS_CANCELLED'
+      ) {
+        return;
+      }
+      setError(
+        cause instanceof Error
+          ? cause
+          : new Error('저장공간을 설정하지 못했습니다.'),
+      );
       return;
     }
     await refresh();
   }, [refresh]);
 
-  useFocusEffect(useCallback(() => {
-    focused.current = true;
-    refresh();
-    let previous = AppState.currentState;
-    const subscription = AppState.addEventListener('change', next => {
-      if (next === 'active' && previous !== 'active') refresh();
-      previous = next;
-    });
-    return () => {
-      focused.current = false;
-      subscription.remove();
-    };
-  }, [refresh]));
+  useFocusEffect(
+    useCallback(() => {
+      focused.current = true;
+      refresh();
+      let previous = AppState.currentState;
+      const subscription = AppState.addEventListener('change', next => {
+        if (next === 'active' && previous !== 'active') refresh();
+        previous = next;
+      });
+      return () => {
+        focused.current = false;
+        subscription.remove();
+      };
+    }, [refresh]),
+  );
 
   return { refreshing, error, refresh, needsFolderAccess, requestFolderAccess };
 }
