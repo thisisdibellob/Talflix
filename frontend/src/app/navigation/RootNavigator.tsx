@@ -15,6 +15,7 @@ import { PasswordResetScreen } from '../../screens/auth/PasswordResetScreen';
 import { EmailVerificationScreen } from '../../screens/auth/EmailVerificationScreen';
 import type { RootStackParamList } from '../../types/content';
 import { MainTabs } from './MainTabs';
+import { CreatorSearchResultsScreen } from '../../screens/search/CreatorSearchResultsScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const linking: LinkingOptions<RootStackParamList> = {
@@ -39,6 +40,10 @@ export function RootNavigator() {
         <Stack.Screen name="Main" component={MainTabs} />
         <Stack.Screen name="Detail" component={ContentDetailScreen} />
         <Stack.Screen name="MyList" component={MyListScreen} />
+        <Stack.Screen
+          name="CreatorSearchResults"
+          component={CreatorSearchResultsScreen}
+        />
         <Stack.Screen name="Downloads" component={DownloadsScreen} />
         <Stack.Screen name="Settings" component={SettingsScreen} />
         <Stack.Screen name="Auth" component={AuthScreen} />

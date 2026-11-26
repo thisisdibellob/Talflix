@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Alert,
   Image,
   Pressable,
   RefreshControl,
@@ -18,6 +17,7 @@ import { StorageRing } from '../../components/StorageRing';
 import { StorageInfoModal } from '../../components/StorageInfoModal';
 import { usedStorageSlots } from '../../services/download/localMapService';
 import { SimpleMapRow } from '../../components/SimpleMapRow';
+import { EmptyMapSlot } from '../../components/EmptyMapSlot';
 import { colors } from '../../constants/theme';
 import { getImageAsset } from '../../data/images.generated';
 import type { SimpleMapInfo } from '../../services/content/contentService';
@@ -76,25 +76,6 @@ export function UserScreen() {
       : undefined;
   const open = (map: SimpleMapInfo) =>
     navigation.navigate('Detail', { uuid: map.uuid });
-  const handleLogout = () => {
-    Alert.alert('로그아웃', '현재 계정에서 로그아웃할까요?', [
-      { text: '취소', style: 'cancel' },
-      {
-        text: '로그아웃',
-        onPress: () => {
-          state
-            .logout()
-            .then(() => navigation.navigate('Home'))
-            .catch(() =>
-              Alert.alert(
-                '오류',
-                '로그아웃하지 못했습니다. 다시 시도해 주세요.',
-              ),
-            );
-        },
-      },
-    ]);
-  };
 
   return (
     <ScrollView
@@ -120,9 +101,6 @@ export function UserScreen() {
       {state.member ? (
         <View style={styles.accountArea}>
           <Text style={styles.email}>{state.member.email}</Text>
-          <Pressable style={styles.secondaryButton} onPress={handleLogout}>
-            <Text style={styles.secondaryButtonText}>로그아웃</Text>
-          </Pressable>
         </View>
       ) : (
         <View style={styles.guestSpacing} />
@@ -133,14 +111,22 @@ export function UserScreen() {
             title="내가 찜한 리스트"
             onPress={() => navigation.navigate('MyList', { kind: 'favorite' })}
           />
-          <SimpleMapRow maps={getItems(state.favorites)} onPress={open} />
+          <SimpleMapRow
+            maps={getItems(state.favorites)}
+            onPress={open}
+            emptyState={<EmptyMapSlot icon="plus" message={'찜하기를 눌러\n추가해보세요'} />}
+          />
         </View>
         <View>
           <ListHeader
             title="좋아요 리스트"
             onPress={() => navigation.navigate('MyList', { kind: 'like' })}
           />
-          <SimpleMapRow maps={getItems(state.likes)} onPress={open} />
+          <SimpleMapRow
+            maps={getItems(state.likes)}
+            onPress={open}
+            emptyState={<EmptyMapSlot icon="like" message={'좋아요를 눌러\n추가해보세요'} />}
+          />
         </View>
         <View>
           <ListHeader
@@ -210,14 +196,6 @@ const styles = StyleSheet.create({
   },
   accountArea: { alignItems: 'center', marginBottom: 48 },
   email: { color: colors.muted, fontSize: 12, marginBottom: 12 },
-  secondaryButton: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.muted,
-    borderRadius: 5,
-    paddingHorizontal: 18,
-    paddingVertical: 8,
-  },
-  secondaryButtonText: { color: colors.muted, fontSize: 12 },
   guestSpacing: { height: 48 },
   downloadStatus: { marginHorizontal: 20, marginVertical: 14 },
   downloadMessage: { color: colors.muted, fontSize: 12, lineHeight: 20 },

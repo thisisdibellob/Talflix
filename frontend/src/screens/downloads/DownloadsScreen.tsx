@@ -146,9 +146,6 @@ export function DownloadsScreen({ navigation }: Props) {
             ) : null}
           </>
         }
-        ListFooterComponent={!selecting && downloads.length > 0 ? (
-          <Text style={styles.tip}>맵을 꾹 누르면 선택할 수 있어요</Text>
-        ) : null}
         ListEmptyComponent={!refreshing && !error && !needsFolderAccess ? (
           <Text style={[styles.status, styles.message]}>다운로드한 맵 파일이 없습니다.</Text>
         ) : null}
@@ -181,5 +178,4 @@ const styles = StyleSheet.create({
   retry: { color: colors.point, textAlign: 'center', marginTop: 10 },
   delete: { color: colors.danger, fontSize: 16, fontWeight: '700' },
   deleteDisabled: { color: '#5F616A' },
-  tip: { color: '#6B6D76', fontSize: 11, textAlign: 'center', marginTop: 14 },
 });
