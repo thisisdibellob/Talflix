@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Alert,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -21,6 +22,10 @@ import {
   setWifiOnlyDownload,
 } from '../../services/download/downloadPreferences';
 import { openPrivacyPolicy } from '../../services/policy/privacyPolicyService';
+import {
+  openPlayStoreListing,
+  shareApp,
+} from '../../services/store/playStoreService';
 import { DownloadSettingsGroup } from './components/DownloadSettingsGroup';
 import { ProfileAvatar } from './components/ProfileAvatar';
 import { useLatestVersion } from './useLatestVersion';
@@ -116,6 +121,14 @@ export function SettingsScreen({ navigation }: Props) {
       },
     ]);
   };
+  const rateApp = () => {
+    openPlayStoreListing().catch(() =>
+      Alert.alert('오류', '스토어를 열지 못했습니다.'),
+    );
+  };
+  const share = () => {
+    shareApp().catch(() => Alert.alert('오류', '공유하지 못했습니다.'));
+  };
   const openPrivacy = () => {
     openPrivacyPolicy().catch(() =>
       Alert.alert('오류', '개인정보처리방침을 열지 못했습니다.'),
@@ -169,6 +182,23 @@ export function SettingsScreen({ navigation }: Props) {
             iconColor="#3B82F6"
             trailing="chevron"
             onPress={() => navigation.navigate('Inquiry')}
+          />
+          {Platform.OS === 'android' && (
+            <SettingsRow
+              title="앱 평가하기"
+              icon="star-outline"
+              iconColor="#F59E0B"
+              trailing="external"
+              accessibilityRole="link"
+              onPress={rateApp}
+            />
+          )}
+          <SettingsRow
+            title="앱 공유하기"
+            icon="share"
+            iconColor="#EC4899"
+            trailing="chevron"
+            onPress={share}
           />
           <SettingsRow
             title="개인정보처리방침"
