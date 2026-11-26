@@ -17,6 +17,7 @@ import { useProfile } from '../../app/providers/ProfileProvider';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { colors } from '../../constants/theme';
 import { openPrivacyPolicy } from '../../services/policy/privacyPolicyService';
+import { DownloadSettingsGroup } from './components/DownloadSettingsGroup';
 import { ProfileAvatar } from './components/ProfileAvatar';
 import { useLatestVersion } from './useLatestVersion';
 import {
@@ -119,6 +120,12 @@ export function SettingsScreen({ navigation }: Props) {
           </View>
           <MaterialIcons name="chevron-right" size={22} color={colors.muted} />
         </Pressable>
+
+        {member && (
+          <DownloadSettingsGroup
+            onOpenStorage={() => navigation.navigate('Storage')}
+          />
+        )}
 
         <SettingsGroup label="지원">
           <SettingsRow

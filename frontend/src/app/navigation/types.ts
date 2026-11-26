@@ -33,6 +33,7 @@ export type RootStackParamList = {
   Settings: undefined;
   ProfileEdit: undefined;
   Inquiry: undefined;
+  Storage: undefined;
   Auth: undefined;
   PasswordResetRequest: undefined;
   PasswordReset: { token?: string };

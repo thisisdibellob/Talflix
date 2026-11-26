@@ -10,6 +10,7 @@ import { MapListScreen } from '../../screens/map-list/MapListScreen';
 import { SettingsScreen } from '../../screens/settings/SettingsScreen';
 import { ProfileEditScreen } from '../../screens/settings/ProfileEditScreen';
 import { InquiryScreen } from '../../screens/settings/InquiryScreen';
+import { StorageScreen } from '../../screens/settings/StorageScreen';
 import { SplashScreen } from '../../screens/splash/SplashScreen';
 import { AuthScreen } from '../../screens/auth/AuthScreen';
 import { PasswordResetRequestScreen } from '../../screens/auth/PasswordResetRequestScreen';
@@ -50,6 +51,7 @@ export function RootNavigator() {
         <Stack.Screen name="Settings" component={SettingsScreen} />
         <Stack.Screen name="ProfileEdit" component={ProfileEditScreen} />
         <Stack.Screen name="Inquiry" component={InquiryScreen} />
+        <Stack.Screen name="Storage" component={StorageScreen} />
         <Stack.Screen name="Auth" component={AuthScreen} />
         <Stack.Screen
           name="PasswordResetRequest"
