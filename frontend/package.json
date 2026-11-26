@@ -10,7 +10,8 @@
     "test": "jest",
     "typecheck": "tsc --noEmit",
     "migrate:assets": "node scripts/migrate-assets.mjs",
-    "version:sync": "node scripts/sync-version.mjs"
+    "version:sync": "node scripts/sync-version.mjs",
+    "licenses:generate": "node scripts/generate-licenses.mjs"
   },
   "dependencies": {
     "@invertase/react-native-apple-authentication": "^2.5.1",

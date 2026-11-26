@@ -205,6 +205,13 @@ export function SettingsScreen({ navigation }: Props) {
                 : undefined
             }
           />
+          <SettingsRow
+            title="오픈소스 라이선스"
+            icon="description"
+            iconColor="#8B5CF6"
+            trailing="chevron"
+            onPress={() => navigation.navigate('OpenSourceLicenses')}
+          />
         </SettingsGroup>
 
         {member && (

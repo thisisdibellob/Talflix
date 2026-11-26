@@ -34,6 +34,8 @@ export type RootStackParamList = {
   ProfileEdit: undefined;
   Inquiry: undefined;
   Storage: undefined;
+  OpenSourceLicenses: undefined;
+  OpenSourceLicenseDetail: { index: number };
   Auth: undefined;
   PasswordResetRequest: undefined;
   PasswordReset: { token?: string };
