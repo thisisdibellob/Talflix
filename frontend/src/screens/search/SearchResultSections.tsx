@@ -88,6 +88,11 @@ export function TopResultCard({
 
 export const CREATOR_AVATAR_SIZE = 64;
 
+/** 제작자 목록의 key. 페이지를 이어 붙일 때 중복 제거에도 쓴다. */
+export function creatorKey(creator: SimpleCreatorInfo, index: number) {
+  return creator.creator || creator.thumbnailUrl || `index:${index}`;
+}
+
 /** Round avatar + name, laid out in a horizontal row. */
 export function CreatorAvatar({
   creator,

@@ -70,6 +70,14 @@ export function findOption<T extends string, O extends CatalogOption<T>>(
   return options.find(option => option.value === value);
 }
 
+/** 옵션의 화면 표시 문구. 목록에 없는 값이면 값 자체를 돌려준다. */
+export function optionLabel<T extends string>(
+  options: CatalogOption<T>[],
+  value: T,
+) {
+  return findOption(options, value)?.label ?? value;
+}
+
 export function categoryImageName(
   category: MapCategoryFilter,
 ): string | undefined {

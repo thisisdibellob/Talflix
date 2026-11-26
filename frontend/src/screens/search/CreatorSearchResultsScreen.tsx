@@ -1,116 +1,52 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  FlatList,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import React, { useCallback } from 'react';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { colors } from '../../constants/theme';
+import { useGridLayout } from '../../hooks/useGridLayout';
+import { useNearEndLoader } from '../../hooks/useNearEndLoader';
+import { usePagedList } from '../../hooks/usePagedList';
 import { searchByCreator } from '../../services/search/searchService';
 import type { RootStackScreenProps } from '../../app/navigation/types';
 import type { SimpleCreatorInfo } from '../../types/content';
-import { CreatorAvatar } from './SearchResultSections';
+import { CreatorAvatar, creatorKey } from './SearchResultSections';
 
 type Props = RootStackScreenProps<'CreatorSearchResults'>;
 
 const SIDE_PADDING = 20;
-
-function creatorKey(creator: SimpleCreatorInfo, index: number) {
-  return creator.creator || creator.thumbnailUrl || `index:${index}`;
-}
+const END_REACHED_THRESHOLD = 0.5;
 
 /** Every creator matching a search query, opened from "전체 보기". */
 export function CreatorSearchResultsScreen({ navigation, route }: Props) {
   const { query } = route.params;
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const columns = width >= 700 ? 6 : 4;
-  const cellWidth = (width - SIDE_PADDING * 2) / columns;
+  const { columns, cardWidth: cellWidth } = useGridLayout({
+    columns: 4,
+    wideColumns: 6,
+    horizontalPadding: SIDE_PADDING * 2,
+    gap: 0,
+  });
 
-  const [creators, setCreators] = useState<SimpleCreatorInfo[]>([]);
-  const [page, setPage] = useState(0);
-  const [total, setTotal] = useState(0);
-  const [hasNext, setHasNext] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const loadingMoreRef = useRef(false);
-  const listHeight = useRef(0);
-  const contentHeight = useRef(0);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    searchByCreator(query, 0, controller.signal)
-      .then(response => {
-        setCreators(response.content);
-        setPage(response.number);
-        setTotal(response.totalElements);
-        setHasNext(!response.last);
-      })
-      .catch(error => {
-        if (!controller.signal.aborted) {
-          setErrorMessage(
-            error instanceof Error
-              ? error.message
-              : '제작자 목록을 불러오지 못했습니다.',
-          );
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      });
-    return () => controller.abort();
-  }, [query]);
-
-  const loadMore = useCallback(() => {
-    if (loading || !hasNext || loadingMoreRef.current) {
-      return;
-    }
-    loadingMoreRef.current = true;
-    searchByCreator(query, page + 1)
-      .then(response => {
-        setCreators(previous => {
-          const byKey = new Map(
-            previous.map((creator, index) => [
-              creatorKey(creator, index),
-              creator,
-            ]),
-          );
-          response.content.forEach((creator, index) =>
-            byKey.set(creatorKey(creator, previous.length + index), creator),
-          );
-          return [...byKey.values()];
-        });
-        setPage(response.number);
-        setTotal(response.totalElements);
-        setHasNext(!response.last);
-      })
-      .catch(() => {})
-      .finally(() => {
-        loadingMoreRef.current = false;
-      });
-  }, [hasNext, loading, page, query]);
-
-  // onEndReached only fires on scroll, so a page that doesn't fill the screen
-  // would never load the rest. Re-check whenever loading settles or the
-  // content/list size changes, and keep fetching until the screen is full.
-  const loadMoreIfShort = useCallback(() => {
-    if (
-      listHeight.current > 0 &&
-      contentHeight.current > 0 &&
-      contentHeight.current <= listHeight.current
-    ) {
-      loadMore();
-    }
-  }, [loadMore]);
-
-  useEffect(() => {
-    loadMoreIfShort();
-  }, [loadMoreIfShort]);
+  const fetchPage = useCallback(
+    (page: number, signal?: AbortSignal) =>
+      searchByCreator(query, page, signal),
+    [query],
+  );
+  const {
+    items: creators,
+    total,
+    loading,
+    error: errorMessage,
+    loadNext,
+  } = usePagedList({
+    fetchPage,
+    keyOf: creatorKey,
+    fallbackError: {
+      first: '제작자 목록을 불러오지 못했습니다.',
+      more: '제작자 목록을 더 불러오지 못했습니다.',
+    },
+  });
+  const nearEnd = useNearEndLoader(loadNext, END_REACHED_THRESHOLD);
 
   const openCreator = useCallback(
     (creator: SimpleCreatorInfo) =>
@@ -126,13 +62,7 @@ export function CreatorSearchResultsScreen({ navigation, route }: Props) {
       <ScreenHeader title="제작자" onBack={navigation.goBack} insetAboveBar />
       {/* Measured here, not via FlatList onLayout: VirtualizedList also
           fires that for its header cell, which reports the wrong height. */}
-      <View
-        style={styles.listWrap}
-        onLayout={({ nativeEvent }) => {
-          listHeight.current = nativeEvent.layout.height;
-          loadMoreIfShort();
-        }}
-      >
+      <View style={styles.listWrap} onLayout={nearEnd.onLayout}>
         <FlatList
           key={columns}
           data={creators}
@@ -147,12 +77,13 @@ export function CreatorSearchResultsScreen({ navigation, route }: Props) {
             styles.content,
             { paddingBottom: insets.bottom + 24 },
           ]}
-          onEndReached={loadMore}
-          onEndReachedThreshold={0.5}
-          onContentSizeChange={(_, height) => {
-            contentHeight.current = height;
-            loadMoreIfShort();
-          }}
+          onEndReached={loadNext}
+          onEndReachedThreshold={END_REACHED_THRESHOLD}
+          onScroll={nearEnd.onScroll}
+          onContentSizeChange={nearEnd.onContentSizeChange}
+          onMomentumScrollEnd={nearEnd.onMomentumScrollEnd}
+          onScrollEndDrag={nearEnd.onScrollEndDrag}
+          scrollEventThrottle={100}
           ListHeaderComponent={
             !loading && !errorMessage ? (
               <Text style={styles.summary}>

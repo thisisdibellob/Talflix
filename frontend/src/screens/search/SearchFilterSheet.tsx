@@ -25,22 +25,6 @@ import {
 import type { SearchCategoryFilters } from '../../services/search/searchService';
 import type { Genre } from '../../types/content';
 
-export {
-  difficultyOptions,
-  genreOptions,
-  originOptions,
-  playtimeOptions,
-  qualityOptions,
-};
-export type FilterOption<T extends string> = CatalogOption<T>;
-
-export function optionLabel<T extends string>(
-  options: FilterOption<T>[],
-  value: T,
-) {
-  return options.find(option => option.value === value)?.label ?? value;
-}
-
 export type SingleFilterKey = Exclude<keyof SearchCategoryFilters, 'genres'>;
 
 type Props = {
@@ -271,7 +255,7 @@ function Segmented<T extends string>({
   value,
   onChange,
 }: {
-  options: FilterOption<T>[];
+  options: CatalogOption<T>[];
   value?: T;
   onChange: (value?: T) => void;
 }) {
@@ -320,7 +304,7 @@ function StepSlider<T extends string>({
 }: {
   label: string;
   onDraggingChange?: (dragging: boolean) => void;
-  options: FilterOption<T>[];
+  options: CatalogOption<T>[];
   value?: T;
   onChange: (value?: T) => void;
 }) {
