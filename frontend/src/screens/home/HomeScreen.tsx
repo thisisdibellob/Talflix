@@ -4,16 +4,12 @@ import {
   FlatList,
   Image,
   Modal,
-  Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import { useFloatingTabBarLayout } from '../../app/navigation/floatingTabBar';
 import { useMainTabNavigation } from '../../app/navigation/types';
-import { RemoteImage } from '../../components/RemoteImage';
 import { SimpleMapRow } from '../../components/SimpleMapRow';
 import { colors } from '../../constants/theme';
 import { getImageAsset } from '../../data/images.generated';
@@ -21,6 +17,7 @@ import { useAsyncData } from '../../hooks/useAsyncData';
 import { useAuthGate } from '../../hooks/useAuthGate';
 import { getHome } from '../../services/home/homeService';
 import type { SimpleMapInfo } from '../../types/content';
+import { HomeBannerCarousel } from './HomeBannerCarousel';
 
 const HOME_BANNER_CATEGORY = '홈배너';
 const ORIGINAL_CATEGORY = '탈플릭스 오리지널 작품';
@@ -28,7 +25,6 @@ const ORIGINAL_CATEGORY = '탈플릭스 오리지널 작품';
 export function HomeScreen() {
   const navigation = useMainTabNavigation();
   const { contentPaddingBottom } = useFloatingTabBarLayout();
-  const { width } = useWindowDimensions();
   const runAuthenticated = useAuthGate();
   const home = useAsyncData(getHome, []);
   const [openingMapUuid, setOpeningMapUuid] = useState<string | null>(null);
@@ -81,25 +77,9 @@ export function HomeScreen() {
                 resizeMode="contain"
               />
             </View>
-            <ScrollView
-              horizontal
-              pagingEnabled
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.heroRow}
-            >
-              {heroes.map((map, index) => (
-                <Pressable
-                  key={map.uuid || `hero-map-${index}`}
-                  style={[styles.hero, { width: width - 40 }]}
-                  onPress={() => openMap(map)}
-                >
-                  <RemoteImage
-                    uri={map.thumbnailUrl}
-                    style={styles.heroImage}
-                  />
-                </Pressable>
-              ))}
-            </ScrollView>
+            {heroes.length > 0 && (
+              <HomeBannerCarousel maps={heroes} onPress={openMap} />
+            )}
           </>
         }
         renderItem={({ item }) => (
@@ -154,15 +134,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   brand: { width: 150, height: 90, tintColor: colors.point },
-  heroRow: { paddingHorizontal: 20, gap: 40, marginTop: 20, marginBottom: 50 },
-  hero: {
-    aspectRatio: 16 / 9,
-    borderRadius: 10,
-    overflow: 'hidden',
-    backgroundColor: colors.surface,
-    position: 'relative',
-  },
-  heroImage: { width: '100%', height: '100%', borderRadius: 10 },
   section: { marginBottom: 5 },
   heading: {
     color: colors.text,

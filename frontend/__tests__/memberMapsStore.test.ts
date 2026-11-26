@@ -20,7 +20,7 @@ const second = map('b');
 const serverMaps = (likeMaps = [first], zzimMaps = [second]) => ({
   likeMaps,
   zzimMaps,
-  codeName: {},
+  downloadedMaps: [],
   downloads: [],
 });
 
@@ -54,6 +54,20 @@ describe('MemberMapsStore', () => {
     expect(store.getSnapshot().likes).toEqual([first]);
     expect(store.getSnapshot().favorites).toEqual([second]);
     expect(listener).toHaveBeenCalled();
+  });
+
+  it('keeps the server storage limit only when it is a positive integer', async () => {
+    synchronize.mockResolvedValue({ ...serverMaps(), maxStorageCount: 30 });
+    await store.refresh();
+    expect(store.getSnapshot().downloadLimit).toBe(30);
+
+    synchronize.mockResolvedValue({ ...serverMaps(), maxStorageCount: 0 });
+    await store.refresh();
+    expect(store.getSnapshot().downloadLimit).toBeNull();
+
+    synchronize.mockResolvedValue(serverMaps());
+    await store.refresh();
+    expect(store.getSnapshot().downloadLimit).toBeNull();
   });
 
   it('shares one synchronization between concurrent refreshes', async () => {
@@ -152,6 +166,7 @@ describe('MemberMapsStore', () => {
       favorites: [],
       likes: [],
       downloads: [],
+      downloadLimit: null,
     });
     expect(like).not.toHaveBeenCalled();
   });

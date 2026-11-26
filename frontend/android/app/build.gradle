@@ -57,7 +57,7 @@ react {
 /**
  * Set this to true to Run Proguard on Release builds to minify the Java bytecode.
  */
-def enableProguardInReleaseBuilds = false
+def enableProguardInReleaseBuilds = true
 
 /**
  * The preferred build flavor of JavaScriptCore (JSC)
@@ -84,8 +84,8 @@ android {
         applicationId "com.thisisdebellob.talflix"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode versionInfo.android.versionCode
-        versionName versionInfo.version
+        versionCode 44
+        versionName "1.4.3"
     }
     signingConfigs {
         debug {

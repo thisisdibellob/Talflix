@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- react-native-blob-util이 ACCESS_WIFI_STATE를 요청해 wifi가 필수 기능으로 추론되는 것을 방지 -->
+    <uses-feature android:name="android.hardware.wifi" android:required="false" />
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />

@@ -12,6 +12,8 @@ export type MemberMapsState = {
   favorites: SimpleMapInfo[];
   likes: SimpleMapInfo[];
   downloads: DownloadedMap[];
+  /** 기기에 보관할 수 있는 맵 수. 서버가 알려 주지 않으면(구버전) null. */
+  downloadLimit: number | null;
 };
 
 type PendingReaction = {
@@ -31,7 +33,12 @@ type Options = {
 
 const REACTION_DEBOUNCE_MS = 500;
 const listKeys = { like: 'likes', favorite: 'favorites' } as const;
-const emptyState: MemberMapsState = { favorites: [], likes: [], downloads: [] };
+const emptyState: MemberMapsState = {
+  favorites: [],
+  likes: [],
+  downloads: [],
+  downloadLimit: null,
+};
 
 function withMap(list: SimpleMapInfo[], map: SimpleMapInfo, active: boolean) {
   const withoutMap = list.filter(item => item.uuid !== map.uuid);
@@ -145,6 +152,10 @@ export class MemberMapsStore {
       });
       this.setState({
         downloads: maps.downloads,
+        downloadLimit:
+          Number.isInteger(maps.maxStorageCount) && maps.maxStorageCount! > 0
+            ? maps.maxStorageCount!
+            : null,
         likes: this.mergePending('like', maps.likeMaps),
         favorites: this.mergePending('favorite', maps.zzimMaps),
       });

@@ -28,6 +28,7 @@ export type RootStackParamList = {
   Main: NavigatorScreenParams<MainTabParamList> | undefined;
   Detail: { uuid: string };
   MapList: MapListParams;
+  CreatorSearchResults: { query: string };
   Downloads: undefined;
   Settings: undefined;
   Auth: undefined;

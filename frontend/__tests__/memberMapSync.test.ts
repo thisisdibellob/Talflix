@@ -29,17 +29,24 @@ const file = (code: string, name = `${code}.mcworld`): LocalMapFile => ({
 });
 const first = file('Code001');
 const second = file('Code002');
-const response = (codeName: Record<string, string>) => ({
+const response = (
+  titles: Record<string, string>,
+  thumbnails: Record<string, string> = {},
+) => ({
   likeMaps: [],
   zzimMaps: [],
-  codeName,
+  downloadedMaps: Object.entries(titles).map(([code, title]) => ({
+    code,
+    title,
+    thumbnailUrl: thumbnails[code] ?? null,
+  })),
 });
 
 describe('member map file synchronization', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     list.mockResolvedValue([first, second]);
-    remove.mockResolvedValue(undefined);
+    remove.mockResolvedValue(true);
     api.mockResolvedValue(response({ Code001: '첫 번째 맵' }));
   });
 
@@ -56,6 +63,21 @@ describe('member map file synchronization', () => {
     expect(result?.downloads).toEqual([{ ...first, title: '첫 번째 맵' }]);
     expect(remove).toHaveBeenCalledTimes(1);
     expect(remove).toHaveBeenCalledWith(second);
+  });
+
+  it('attaches server thumbnails to downloaded maps when provided', async () => {
+    api.mockResolvedValue(
+      response(
+        { Code001: '첫 번째 맵', Code002: '두 번째 맵' },
+        { Code001: 'https://cdn/thumb1.jpg' },
+      ),
+    );
+    const result = await synchronizeMemberMaps(() => true);
+    expect(result?.downloads).toEqual([
+      { ...first, title: '첫 번째 맵', thumbnailUrl: 'https://cdn/thumb1.jpg' },
+      { ...second, title: '두 번째 맵' },
+    ]);
+    expect(result?.downloads[1]).not.toHaveProperty('thumbnailUrl');
   });
 
   it('sends each map code once while retaining matching duplicate files', async () => {
@@ -87,10 +109,24 @@ describe('member map file synchronization', () => {
   it.each([
     null,
     { likeMaps: [], zzimMaps: [] },
-    { likeMaps: [], zzimMaps: [], codeName: null },
-    { likeMaps: [], zzimMaps: [], codeName: [] },
-    { likeMaps: [], zzimMaps: [], codeName: { Code001: 123 } },
-    { likeMaps: null, zzimMaps: [], codeName: {} },
+    { likeMaps: [], zzimMaps: [], downloadedMaps: null },
+    { likeMaps: [], zzimMaps: [], downloadedMaps: {} },
+    {
+      likeMaps: [],
+      zzimMaps: [],
+      downloadedMaps: [{ code: 'Code001', title: 123, thumbnailUrl: null }],
+    },
+    {
+      likeMaps: [],
+      zzimMaps: [],
+      downloadedMaps: [{ code: 'Code001', title: ' ', thumbnailUrl: null }],
+    },
+    {
+      likeMaps: [],
+      zzimMaps: [],
+      downloadedMaps: [{ title: '첫 번째 맵', thumbnailUrl: null }],
+    },
+    { likeMaps: null, zzimMaps: [], downloadedMaps: [] },
   ])('does not delete anything on malformed response %j', async value => {
     api.mockResolvedValue(value);
     await expect(synchronizeMemberMaps(() => true)).rejects.toThrow();
@@ -141,6 +177,7 @@ describe('member map file synchronization', () => {
     api.mockResolvedValue(response({}));
     remove.mockImplementation(async () => {
       current = false;
+      return true;
     });
     expect(await synchronizeMemberMaps(() => current)).toBeNull();
     expect(remove).toHaveBeenCalledTimes(1);

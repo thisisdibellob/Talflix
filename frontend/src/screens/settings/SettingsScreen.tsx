@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { CommonActions } from '@react-navigation/native';
 import DeviceInfo from 'react-native-device-info';
 import type { RootStackScreenProps } from '../../app/navigation/types';
 import { useAuth } from '../../app/providers/AuthProvider';
@@ -48,7 +49,7 @@ function Accordion({
 }
 
 export function SettingsScreen({ navigation }: Props) {
-  const { member, withdraw } = useAuth();
+  const { member, withdraw, logout } = useAuth();
   const { profileImage, profileName, updateProfile } = useProfile();
   const [selectedImage, setSelectedImage] = useState(profileImage);
   const [name, setName] = useState(profileName);
@@ -85,6 +86,31 @@ export function SettingsScreen({ navigation }: Props) {
         },
       ],
     );
+  };
+  const confirmLogout = () => {
+    Alert.alert('로그아웃', '현재 계정에서 로그아웃할까요?', [
+      { text: '취소', style: 'cancel' },
+      {
+        text: '로그아웃',
+        onPress: () => {
+          logout()
+            .then(() =>
+              navigation.dispatch(
+                CommonActions.navigate({
+                  name: 'Main',
+                  params: { screen: 'Home' },
+                }),
+              ),
+            )
+            .catch(() =>
+              Alert.alert(
+                '오류',
+                '로그아웃하지 못했습니다. 다시 시도해 주세요.',
+              ),
+            );
+        },
+      },
+    ]);
   };
   const openPrivacy = () => {
     openPrivacyPolicy().catch(() =>
@@ -181,6 +207,11 @@ export function SettingsScreen({ navigation }: Props) {
             <LegacyIcon name="arrow" size={18} color={colors.muted} />
           </Pressable>
         </View>
+        {member && (
+          <Pressable style={styles.logoutButton} onPress={confirmLogout}>
+            <Text style={styles.logoutText}>로그아웃</Text>
+          </Pressable>
+        )}
       </ScrollView>
     </View>
   );
@@ -247,4 +278,14 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
   },
   withdrawText: { color: colors.danger, fontSize: 13 },
+  logoutButton: {
+    alignSelf: 'center',
+    marginTop: 40,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.muted,
+    borderRadius: 5,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+  },
+  logoutText: { color: colors.muted, fontSize: 12 },
 });

@@ -15,10 +15,19 @@ type MapDownloadResponse = {
   resetAt: string;
 };
 
+export type DownloadedMapInfo = {
+  code: string;
+  title: string;
+  // Null when the server could not create the thumbnail.
+  thumbnailUrl: string | null;
+};
+
 export type MemberMapInfo = {
   likeMaps: SimpleMapInfo[];
   zzimMaps: SimpleMapInfo[];
-  codeName: Record<string, string>;
+  downloadedMaps: DownloadedMapInfo[];
+  // Absent on servers that predate the storage limit display.
+  maxStorageCount?: number;
 };
 
 export type MapReactionResponse = {

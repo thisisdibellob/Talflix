@@ -9,10 +9,16 @@ export type LocalMapFile = {
   modifiedAt: number;
 };
 
-export type DownloadedMap = LocalMapFile & { title: string };
+export type DownloadedMap = LocalMapFile & { title: string; thumbnailUrl?: string };
+
+/** The server caps distinct map codes, so duplicates like "Code (1)" use one slot. */
+export function usedStorageSlots(maps: Pick<LocalMapFile, 'code'>[]): number {
+  return new Set(maps.map(map => map.code)).size;
+}
 
 type MapFilesModule = {
-  ensureFolderAccess(): Promise<void>;
+  hasFolderAccess(): Promise<boolean>;
+  requestFolderAccess(): Promise<void>;
   listMapFiles(): Promise<Omit<LocalMapFile, 'code'>[]>;
   deleteMapFile(
     uri: string,
@@ -45,9 +51,14 @@ export function mapCodeFromFileName(fileName: string): string | null {
   return code && code !== '.' && code !== '..' ? code : null;
 }
 
-export async function ensureMapFolderAccess(): Promise<void> {
+export async function hasMapFolderAccess(): Promise<boolean> {
+  return Platform.OS !== 'android' || androidFiles().hasFolderAccess();
+}
+
+/** Opens the Android folder picker. Rejects with code FOLDER_ACCESS_CANCELLED when dismissed. */
+export async function requestMapFolderAccess(): Promise<void> {
   if (Platform.OS === 'android') {
-    await androidFiles().ensureFolderAccess();
+    await androidFiles().requestFolderAccess();
   }
 }
 
@@ -87,17 +98,17 @@ export function sameLocalFile(a: LocalMapFile, b: LocalMapFile): boolean {
   );
 }
 
-export async function deleteLocalMapFile(file: LocalMapFile): Promise<void> {
+/** Resolves true only when this call removed the file (false if it changed or was already gone). */
+export async function deleteLocalMapFile(file: LocalMapFile): Promise<boolean> {
   if (Platform.OS === 'android') {
-    await androidFiles().deleteMapFile(file.uri, file.size, file.modifiedAt);
-    return;
+    return androidFiles().deleteMapFile(file.uri, file.size, file.modifiedAt);
   }
   const expectedPath = `${ReactNativeBlobUtil.fs.dirs.DocumentDir}/${file.fileName}`;
   if (!mapCodeFromFileName(file.fileName) || file.uri !== expectedPath) {
     throw new Error('다운로드 폴더 밖의 파일은 삭제할 수 없습니다.');
   }
   if (!(await ReactNativeBlobUtil.fs.exists(file.uri))) {
-    return;
+    return false;
   }
   const current = await ReactNativeBlobUtil.fs.stat(file.uri);
   if (
@@ -106,7 +117,9 @@ export async function deleteLocalMapFile(file: LocalMapFile): Promise<void> {
     Number(current.lastModified) === file.modifiedAt
   ) {
     await ReactNativeBlobUtil.fs.unlink(file.uri);
+    return true;
   }
+  return false;
 }
 
 export async function openLocalMapFile(file: LocalMapFile): Promise<void> {

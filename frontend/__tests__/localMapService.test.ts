@@ -77,14 +77,14 @@ describe('local map files', () => {
 
   it('deletes only an unchanged file in the managed iOS folder', async () => {
     const [file] = await listLocalMapFiles();
-    await deleteLocalMapFile(file);
+    await expect(deleteLocalMapFile(file)).resolves.toBe(true);
     expect(fs.unlink).toHaveBeenCalledWith('/documents/Code001.mcworld');
   });
 
   it('does not delete a file replaced since it was sent to the server', async () => {
     const [file] = await listLocalMapFiles();
     fs.stat.mockResolvedValue(stat('Code001.mcworld', 2000));
-    await deleteLocalMapFile(file);
+    await expect(deleteLocalMapFile(file)).resolves.toBe(false);
     expect(fs.unlink).not.toHaveBeenCalled();
   });
 

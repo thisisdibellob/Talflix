@@ -1,7 +1,10 @@
 import { useCallback, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { ensureMapFolderAccess } from '../services/download/localMapService';
+import {
+  hasMapFolderAccess,
+  requestMapFolderAccess,
+} from '../services/download/localMapService';
 
 export function useMemberMapRefresh(
   enabled: boolean,
@@ -9,16 +12,28 @@ export function useMemberMapRefresh(
 ) {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+  const [needsFolderAccess, setNeedsFolderAccess] = useState(false);
   const pending = useRef(false);
+  const queued = useRef(false);
   const focused = useRef(false);
   const refresh = useCallback(async () => {
-    if (!enabled || pending.current) return;
+    if (!enabled) return;
+    if (pending.current) {
+      // Re-run once the in-flight refresh ends (e.g. access granted meanwhile).
+      queued.current = true;
+      return;
+    }
     pending.current = true;
     setRefreshing(true);
     setError(null);
     try {
-      await ensureMapFolderAccess();
-      if (focused.current) await load();
+      do {
+        queued.current = false;
+        // Only check access here; the picker opens from the explicit button.
+        const access = await hasMapFolderAccess();
+        if (focused.current) setNeedsFolderAccess(!access);
+        if (focused.current) await load();
+      } while (queued.current && focused.current);
     } catch (cause) {
       if (focused.current) {
         setError(
@@ -29,9 +44,29 @@ export function useMemberMapRefresh(
       }
     } finally {
       pending.current = false;
+      queued.current = false;
       setRefreshing(false);
     }
   }, [enabled, load]);
+
+  const requestFolderAccess = useCallback(async () => {
+    try {
+      await requestMapFolderAccess();
+    } catch (cause) {
+      if (
+        (cause as { code?: string } | null)?.code === 'FOLDER_ACCESS_CANCELLED'
+      ) {
+        return;
+      }
+      setError(
+        cause instanceof Error
+          ? cause
+          : new Error('저장공간을 설정하지 못했습니다.'),
+      );
+      return;
+    }
+    await refresh();
+  }, [refresh]);
 
   useFocusEffect(
     useCallback(() => {
@@ -49,5 +84,5 @@ export function useMemberMapRefresh(
     }, [refresh]),
   );
 
-  return { refreshing, error, refresh };
+  return { refreshing, error, refresh, needsFolderAccess, requestFolderAccess };
 }
