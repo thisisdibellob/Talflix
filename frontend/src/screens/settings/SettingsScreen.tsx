@@ -184,6 +184,13 @@ export function SettingsScreen({ navigation }: Props) {
             trailing="chevron"
             onPress={() => navigation.navigate('Inquiry')}
           />
+          <SettingsRow
+            title="앱 공유하기"
+            icon="share"
+            iconColor="#EC4899"
+            trailing="chevron"
+            onPress={share}
+          />
           {Platform.OS === 'android' && (
             <SettingsRow
               title="앱 평가하기"
@@ -194,13 +201,6 @@ export function SettingsScreen({ navigation }: Props) {
               onPress={rateApp}
             />
           )}
-          <SettingsRow
-            title="앱 공유하기"
-            icon="share"
-            iconColor="#EC4899"
-            trailing="chevron"
-            onPress={share}
-          />
           <SettingsRow
             title="개인정보처리방침"
             icon="lock-outline"
@@ -259,9 +259,16 @@ export function SettingsScreen({ navigation }: Props) {
               trailing="chevron"
               onPress={() => navigation.navigate('LinkedAccounts')}
             />
-            <SettingsRow title="로그아웃" onPress={confirmLogout} />
+            <SettingsRow
+              title="로그아웃"
+              icon="logout"
+              iconColor="#6B7280"
+              onPress={confirmLogout}
+            />
             <SettingsRow
               title="회원 탈퇴"
+              icon="person-remove"
+              iconColor={colors.danger}
               destructive
               onPress={confirmWithdraw}
             />
