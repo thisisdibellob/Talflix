@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { googleOAuthConfig } from '../../config/oauthConfig';
-import { loginWithOAuth } from './memberService';
+import { linkOAuthAccount, loginWithOAuth } from './memberService';
 
 let configured = false;
 
@@ -36,7 +36,7 @@ function configureGoogleSignIn() {
   configured = true;
 }
 
-export async function signInWithGoogle() {
+async function requestGoogleIdToken() {
   configureGoogleSignIn();
   if (Platform.OS === 'android') {
     await GoogleSignin.hasPlayServices({
@@ -51,7 +51,16 @@ export async function signInWithGoogle() {
   if (!response.data.idToken) {
     throw new Error('Google ID 토큰을 받지 못했습니다.');
   }
-  return loginWithOAuth('google', response.data.idToken);
+  return response.data.idToken;
+}
+
+export async function signInWithGoogle() {
+  return loginWithOAuth('google', await requestGoogleIdToken());
+}
+
+/** 로그인한 계정에 Google 계정을 연결한다. */
+export async function linkGoogleAccount() {
+  await linkOAuthAccount('google', await requestGoogleIdToken());
 }
 
 export async function signOutFromGoogle() {

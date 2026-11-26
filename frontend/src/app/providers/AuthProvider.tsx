@@ -8,7 +8,10 @@ import React, {
 } from 'react';
 import { Alert } from 'react-native';
 import { ApiError, refreshAuthentication } from '../../services/api/apiClient';
-import { signInWithApple } from '../../services/member/appleSignInService';
+import {
+  linkAppleAccount,
+  signInWithApple,
+} from '../../services/member/appleSignInService';
 import {
   clearStoredTokens,
   loadStoredTokens,
@@ -16,6 +19,7 @@ import {
   subscribeToAuthCleared,
 } from '../../services/member/authStorage';
 import {
+  linkGoogleAccount,
   signInWithGoogle,
   signOutFromGoogle,
 } from '../../services/member/googleSignInService';
@@ -33,6 +37,8 @@ type AuthValue = {
   login: (email: string, password: string) => Promise<void>;
   googleLogin: () => Promise<void>;
   appleLogin: () => Promise<void>;
+  /** 로그인한 계정에 소셜 계정을 연결하고 회원 정보를 다시 불러온다. */
+  linkAccount: (provider: memberService.OAuthProvider) => Promise<void>;
   /** 토큰이 유효한지 확인하고 필요하면 갱신한다. 로그인이 필요하면 false. */
   ensureAuthentication: () => Promise<boolean>;
   /** 회원 정보와 찜/좋아요/다운로드 목록을 다시 불러온다. */
@@ -178,6 +184,15 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
     setProfileName(loadedMember.name);
   }, [memberMaps, setProfileName]);
 
+  const linkAccount = useCallback(
+    async (provider: memberService.OAuthProvider) => {
+      await (provider === 'google' ? linkGoogleAccount() : linkAppleAccount());
+      const loadedMember = await memberService.getMe();
+      setMember(loadedMember);
+    },
+    [],
+  );
+
   const clearLogoutState = useCallback(async () => {
     await Promise.all([clearAuth(), signOutFromGoogle()]);
   }, [clearAuth]);
@@ -213,6 +228,7 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
       login,
       googleLogin,
       appleLogin,
+      linkAccount,
       ensureAuthentication,
       loadMember,
       logout,
@@ -225,6 +241,7 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
       login,
       googleLogin,
       appleLogin,
+      linkAccount,
       ensureAuthentication,
       loadMember,
       logout,

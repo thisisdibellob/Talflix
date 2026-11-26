@@ -27,6 +27,7 @@ import {
   shareApp,
 } from '../../services/store/playStoreService';
 import { DownloadSettingsGroup } from './components/DownloadSettingsGroup';
+import { LinkedAccountsGroup } from './components/LinkedAccountsGroup';
 import { ProfileAvatar } from './components/ProfileAvatar';
 import { useLatestVersion } from './useLatestVersion';
 import {
@@ -243,6 +244,10 @@ export function SettingsScreen({ navigation }: Props) {
             onPress={() => navigation.navigate('OpenSourceLicenses')}
           />
         </SettingsGroup>
+
+        {member?.loginMethods && (
+          <LinkedAccountsGroup loginMethods={member.loginMethods} />
+        )}
 
         {member ? (
           <SettingsGroup label="계정">
