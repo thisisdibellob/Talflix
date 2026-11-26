@@ -31,6 +31,8 @@ export type RootStackParamList = {
   CreatorSearchResults: { query: string };
   Downloads: undefined;
   Settings: undefined;
+  ProfileEdit: undefined;
+  Inquiry: undefined;
   Auth: undefined;
   PasswordResetRequest: undefined;
   PasswordReset: { token?: string };

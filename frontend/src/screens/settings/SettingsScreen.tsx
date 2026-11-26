@@ -1,69 +1,38 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Alert,
-  Image,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { CommonActions } from '@react-navigation/native';
+import { MaterialIcons } from '@react-native-vector-icons/material-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DeviceInfo from 'react-native-device-info';
 import type { RootStackScreenProps } from '../../app/navigation/types';
 import { useAuth } from '../../app/providers/AuthProvider';
 import { useProfile } from '../../app/providers/ProfileProvider';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { colors } from '../../constants/theme';
-import { getImageAsset } from '../../data/images.generated';
-import { LegacyIcon } from '../../components/LegacyIcon';
 import { openPrivacyPolicy } from '../../services/policy/privacyPolicyService';
+import { ProfileAvatar } from './components/ProfileAvatar';
+import {
+  groupBackground,
+  SettingsGroup,
+  SettingsRow,
+} from './components/SettingsGroup';
 
 type Props = RootStackScreenProps<'Settings'>;
-type Section = 'profile' | 'account' | 'question' | 'version';
 
 const versionName = DeviceInfo.getVersion();
 
-function Accordion({
-  title,
-  open,
-  onPress,
-  children,
-}: React.PropsWithChildren<{
-  title: string;
-  open: boolean;
-  onPress: () => void;
-}>) {
-  return (
-    <View style={styles.section}>
-      <Pressable style={styles.sectionHeader} onPress={onPress}>
-        <Text style={styles.sectionTitle}>{title}</Text>
-        <View style={{ transform: [{ rotate: open ? '90deg' : '0deg' }] }}>
-          <LegacyIcon name="arrow" size={18} color={colors.muted} />
-        </View>
-      </Pressable>
-      {open && <View style={styles.sectionBody}>{children}</View>}
-    </View>
-  );
-}
-
 export function SettingsScreen({ navigation }: Props) {
+  const insets = useSafeAreaInsets();
   const { member, withdraw, logout } = useAuth();
-  const { profileImage, profileName, updateProfile } = useProfile();
-  const [selectedImage, setSelectedImage] = useState(profileImage);
-  const [name, setName] = useState(profileName);
-  const [open, setOpen] = useState<Section | null>(null);
-  const toggle = (section: Section) =>
-    setOpen(current => (current === section ? null : section));
-  const saveName = (value: string) => {
-    setName(value);
-    updateProfile(selectedImage, value);
-  };
-  const chooseImage = (value: number) => {
-    setSelectedImage(value);
-    updateProfile(value, name);
-  };
+  const { profileImage, profileName } = useProfile();
+
   const confirmWithdraw = () => {
     Alert.alert(
       '회원 탈퇴',
@@ -120,97 +89,70 @@ export function SettingsScreen({ navigation }: Props) {
 
   return (
     <View style={styles.screen}>
-      <ScreenHeader title="" onBack={navigation.goBack} />
-      <ScrollView contentContainerStyle={styles.content}>
-        <Accordion
-          title="프로필 설정"
-          open={open === 'profile'}
-          onPress={() => toggle('profile')}
+      <ScreenHeader title="설정" onBack={navigation.goBack} insetAboveBar />
+      <ScrollView
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: insets.bottom + 32 },
+        ]}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="프로필 편집"
+          onPress={() => navigation.navigate('ProfileEdit')}
+          style={({ pressed }) => [
+            styles.profileCard,
+            pressed && styles.profileCardPressed,
+          ]}
         >
-          <Text style={styles.label}>프로필 사진</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.profiles}
-          >
-            {[0, 1, 2, 3, 4].map(index => {
-              const image =
-                index > 0 ? getImageAsset(`profile_${index}`) : undefined;
-              return (
-                <Pressable
-                  key={index}
-                  onPress={() => chooseImage(index)}
-                  style={styles.profileFrame}
-                >
-                  {image ? (
-                    <Image source={image} style={styles.profileImage} />
-                  ) : (
-                    <View style={styles.profileImage} />
-                  )}
-                  {selectedImage === index && (
-                    <View style={styles.check}>
-                      <LegacyIcon name="check" size={20} color={colors.text} />
-                    </View>
-                  )}
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-          <Text style={styles.label}>프로필 이름</Text>
-          <TextInput
-            value={name}
-            onChangeText={saveName}
-            placeholder="프로필 이름을 입력하세요"
-            placeholderTextColor={colors.muted}
-            style={styles.input}
+          <ProfileAvatar index={profileImage} size={56} />
+          <View style={styles.profileText}>
+            <Text style={styles.profileName} numberOfLines={1}>
+              {profileName}
+            </Text>
+            <Text style={styles.profileSub} numberOfLines={1}>
+              {member?.email ?? '프로필 사진 · 이름 변경'}
+            </Text>
+          </View>
+          <MaterialIcons name="chevron-right" size={22} color={colors.muted} />
+        </Pressable>
+
+        <SettingsGroup label="지원">
+          <SettingsRow
+            title="문의하기"
+            icon="mail-outline"
+            iconColor="#3B82F6"
+            trailing="chevron"
+            onPress={() => navigation.navigate('Inquiry')}
           />
-        </Accordion>
-        {member && (
-          <Accordion
-            title="계정 관리"
-            open={open === 'account'}
-            onPress={() => toggle('account')}
-          >
-            <Text style={styles.accountEmail}>{member.email}</Text>
-            <Pressable style={styles.withdrawButton} onPress={confirmWithdraw}>
-              <Text style={styles.withdrawText}>회원 탈퇴</Text>
-            </Pressable>
-          </Accordion>
-        )}
-        <Accordion
-          title="문의 사항"
-          open={open === 'question'}
-          onPress={() => toggle('question')}
-        >
-          <Text style={styles.bodyText}>
-            {
-              '앱 관련 제보나 문의 사항은 이메일 thisisdibellob@gmail.com로 문의주시길 바랍니다.\n\n특정 컨텐츠와 관련하여 문제가 제시될 시 임의로 수정 혹은 삭제 조치가 이루어질 수 있습니다.'
-            }
-          </Text>
-        </Accordion>
-        <Accordion
-          title="앱 버전"
-          open={open === 'version'}
-          onPress={() => toggle('version')}
-        >
-          <Text style={styles.bodyText}>
-            앱 버전 정보 : talflix ver.{versionName}
-          </Text>
-        </Accordion>
-        <View style={styles.section}>
-          <Pressable
+          <SettingsRow
+            title="개인정보처리방침"
+            icon="lock-outline"
+            iconColor="#6B7280"
+            trailing="external"
             accessibilityRole="link"
-            style={styles.sectionHeader}
             onPress={openPrivacy}
-          >
-            <Text style={styles.sectionTitle}>개인정보처리방침</Text>
-            <LegacyIcon name="arrow" size={18} color={colors.muted} />
-          </Pressable>
-        </View>
+          />
+        </SettingsGroup>
+
+        <SettingsGroup label="정보">
+          <SettingsRow
+            title="앱 버전"
+            icon="info-outline"
+            iconColor={colors.point}
+            value={versionName}
+          />
+        </SettingsGroup>
+
         {member && (
-          <Pressable style={styles.logoutButton} onPress={confirmLogout}>
-            <Text style={styles.logoutText}>로그아웃</Text>
-          </Pressable>
+          <SettingsGroup label="계정">
+            <SettingsRow title="로그아웃" onPress={confirmLogout} />
+            <SettingsRow
+              title="회원 탈퇴"
+              destructive
+              onPress={confirmWithdraw}
+            />
+          </SettingsGroup>
         )}
       </ScrollView>
     </View>
@@ -219,73 +161,18 @@ export function SettingsScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { paddingTop: 100 },
-  section: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.surface,
-    marginHorizontal: 20,
-  },
-  sectionHeader: { height: 50, flexDirection: 'row', alignItems: 'center' },
-  sectionTitle: { flex: 1, color: colors.text, fontSize: 15 },
-  sectionBody: { paddingBottom: 20 },
-  label: {
-    color: colors.muted,
-    fontSize: 12,
-    marginLeft: 5,
-    marginVertical: 10,
-  },
-  profiles: { gap: 20, paddingVertical: 8 },
-  profileFrame: {
-    width: 100,
-    height: 130,
+  content: { paddingTop: 8 },
+  profileCard: {
+    marginHorizontal: 16,
+    padding: 16,
+    borderRadius: 14,
+    backgroundColor: groupBackground,
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: 14,
   },
-  profileImage: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: colors.surface,
-  },
-  check: {
-    position: 'absolute',
-    bottom: 0,
-    width: 22,
-    height: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  input: {
-    height: 40,
-    backgroundColor: colors.surface,
-    borderRadius: 5,
-    paddingHorizontal: 15,
-    color: colors.text,
-  },
-  bodyText: {
-    color: colors.muted,
-    fontSize: 12,
-    lineHeight: 18,
-    marginHorizontal: 10,
-    marginTop: 10,
-  },
-  accountEmail: { color: colors.muted, fontSize: 13, marginVertical: 12 },
-  withdrawButton: {
-    alignSelf: 'flex-start',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.danger,
-    borderRadius: 5,
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-  },
-  withdrawText: { color: colors.danger, fontSize: 13 },
-  logoutButton: {
-    alignSelf: 'center',
-    marginTop: 40,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.muted,
-    borderRadius: 5,
-    paddingHorizontal: 18,
-    paddingVertical: 8,
-  },
-  logoutText: { color: colors.muted, fontSize: 12 },
+  profileCardPressed: { backgroundColor: colors.surface },
+  profileText: { flex: 1 },
+  profileName: { color: colors.text, fontSize: 17, fontWeight: '700' },
+  profileSub: { color: colors.muted, fontSize: 13, marginTop: 4 },
 });
