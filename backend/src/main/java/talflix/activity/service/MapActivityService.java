@@ -4,10 +4,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import talflix.activity.domain.MapDismiss;
 import talflix.activity.domain.MapDownload;
 import talflix.activity.domain.MapLike;
 import talflix.activity.domain.MapView;
 import talflix.activity.domain.MapZzim;
+import talflix.activity.repository.MapDismissRepository;
 import talflix.activity.repository.MapDownloadRepository;
 import talflix.activity.repository.MapLikeRepository;
 import talflix.activity.repository.MapViewRepository;
@@ -15,6 +17,8 @@ import talflix.activity.repository.MapZzimRepository;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -34,6 +38,7 @@ public class MapActivityService {
     private final MapZzimRepository mapZzimRepository;
     private final MapDownloadRepository mapDownloadRepository;
     private final MapViewRepository mapViewRepository;
+    private final MapDismissRepository mapDismissRepository;
 
     public void recordLike(UUID memberUuid, Long mapId) {
         if (!mapLikeRepository.existsByMemberUuidAndMapId(memberUuid, mapId)) {
@@ -70,6 +75,30 @@ public class MapActivityService {
         if (!viewedRecently) {
             mapViewRepository.save(MapView.create(memberUuid, mapId, now));
         }
+    }
+
+    /**
+     * 맵을 "관심없음"으로 표시한다. 이미 표시된 맵이면 아무것도 하지 않는다.
+     * 아직 호출하는 기능은 없으며, 추천 줄의 "관심없음" 버튼에서 사용할 예정이다.
+     */
+    public void recordDismiss(UUID memberUuid, Long mapId) {
+        if (!mapDismissRepository.existsByMemberUuidAndMapId(memberUuid, mapId)) {
+            mapDismissRepository.save(MapDismiss.create(memberUuid, mapId, now()));
+        }
+    }
+
+    /** "관심없음" 표시를 취소한다. 표시된 적이 없으면 아무것도 하지 않는다. */
+    public void removeDismiss(UUID memberUuid, Long mapId) {
+        mapDismissRepository.deleteByMemberUuidAndMapId(memberUuid, mapId);
+    }
+
+    /**
+     * 회원이 "관심없음"으로 표시한 맵 id 목록. 추천 후보에서 제외할 때 사용한다.
+     * 조회 전용이라 호출한 쪽에 트랜잭션이 없어도 동작한다.
+     */
+    @Transactional(readOnly = true)
+    public Set<Long> findDismissedMapIds(UUID memberUuid) {
+        return new HashSet<>(mapDismissRepository.findMapIdsByMemberUuid(memberUuid));
     }
 
     private Instant now() {

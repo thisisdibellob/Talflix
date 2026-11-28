@@ -6,7 +6,9 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import talflix.activity.domain.MapDismiss;
 import talflix.activity.domain.MapView;
+import talflix.activity.repository.MapDismissRepository;
 import talflix.activity.repository.MapDownloadRepository;
 import talflix.activity.repository.MapLikeRepository;
 import talflix.activity.repository.MapViewRepository;
@@ -14,6 +16,8 @@ import talflix.activity.repository.MapZzimRepository;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -38,6 +42,9 @@ class MapActivityServiceTest {
 
     @Mock
     MapViewRepository mapViewRepository;
+
+    @Mock
+    MapDismissRepository mapDismissRepository;
 
     @InjectMocks
     MapActivityService mapActivityService;
@@ -76,5 +83,38 @@ class MapActivityServiceTest {
         mapActivityService.recordView(memberUuid, 1L);
 
         verify(mapViewRepository, never()).save(any());
+    }
+
+    @Test
+    void recordsDismissOnlyOnce() {
+        UUID memberUuid = UUID.randomUUID();
+        when(mapDismissRepository.existsByMemberUuidAndMapId(memberUuid, 1L))
+                .thenReturn(false, true);
+
+        mapActivityService.recordDismiss(memberUuid, 1L);
+        mapActivityService.recordDismiss(memberUuid, 1L);
+
+        ArgumentCaptor<MapDismiss> captor = ArgumentCaptor.forClass(MapDismiss.class);
+        verify(mapDismissRepository).save(captor.capture());
+        assertEquals(memberUuid, captor.getValue().getMemberUuid());
+        assertEquals(1L, captor.getValue().getMapId());
+    }
+
+    @Test
+    void removesDismiss() {
+        UUID memberUuid = UUID.randomUUID();
+
+        mapActivityService.removeDismiss(memberUuid, 1L);
+
+        verify(mapDismissRepository).deleteByMemberUuidAndMapId(memberUuid, 1L);
+    }
+
+    @Test
+    void returnsDismissedMapIds() {
+        UUID memberUuid = UUID.randomUUID();
+        when(mapDismissRepository.findMapIdsByMemberUuid(memberUuid))
+                .thenReturn(List.of(1L, 3L));
+
+        assertEquals(Set.of(1L, 3L), mapActivityService.findDismissedMapIds(memberUuid));
     }
 }
