@@ -37,6 +37,7 @@ public class EscapeMapService {
     private final MemberRepository memberRepository;
     private final MapActivityService mapActivityService;
 
+    @Transactional
     public DetailMapInfoResponse getMapInfo(UUID memberUuid, UUID mapUuid) {
         EscapeMap findMap = escapeMapRepository.findByUuid(mapUuid)
                 .orElseThrow(() ->
@@ -46,6 +47,8 @@ public class EscapeMapService {
         Member member = getMember(memberUuid);
         boolean isLike = member.getLikeMaps().contains(findMap.getCode());
         boolean isFavorite = member.getZzimMaps().contains(findMap.getCode());
+
+        mapActivityService.recordView(member.getUuid(), findMap.getId());
 
         List<SimpleMapInfo> recommendMaps = recommendService.getRecommendMaps(findMap);
         List<String> imageUrls = mapImageService.createImageUrls(findMap.getCode());

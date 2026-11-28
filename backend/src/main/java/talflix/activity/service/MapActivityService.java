@@ -6,11 +6,14 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import talflix.activity.domain.MapDownload;
 import talflix.activity.domain.MapLike;
+import talflix.activity.domain.MapView;
 import talflix.activity.domain.MapZzim;
 import talflix.activity.repository.MapDownloadRepository;
 import talflix.activity.repository.MapLikeRepository;
+import talflix.activity.repository.MapViewRepository;
 import talflix.activity.repository.MapZzimRepository;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -24,9 +27,13 @@ import java.util.UUID;
 @Transactional(propagation = Propagation.MANDATORY)
 public class MapActivityService {
 
+    /** Repeated views of the same map within this window are recorded once. */
+    static final Duration VIEW_DEDUP_WINDOW = Duration.ofMinutes(30);
+
     private final MapLikeRepository mapLikeRepository;
     private final MapZzimRepository mapZzimRepository;
     private final MapDownloadRepository mapDownloadRepository;
+    private final MapViewRepository mapViewRepository;
 
     public void recordLike(UUID memberUuid, Long mapId) {
         if (!mapLikeRepository.existsByMemberUuidAndMapId(memberUuid, mapId)) {
@@ -50,6 +57,19 @@ public class MapActivityService {
 
     public void recordDownload(UUID memberUuid, Long mapId) {
         mapDownloadRepository.save(MapDownload.create(memberUuid, mapId, now()));
+    }
+
+    public void recordView(UUID memberUuid, Long mapId) {
+        Instant now = now();
+        boolean viewedRecently = mapViewRepository.existsByMemberUuidAndMapIdAndCreatedAtAfter(
+                memberUuid,
+                mapId,
+                now.minus(VIEW_DEDUP_WINDOW)
+        );
+
+        if (!viewedRecently) {
+            mapViewRepository.save(MapView.create(memberUuid, mapId, now));
+        }
     }
 
     private Instant now() {
