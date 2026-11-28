@@ -9,6 +9,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
+import talflix.activity.service.MapActivityService;
 import talflix.escapemap.domain.EscapeMap;
 import talflix.escapemap.domain.type.Difficulty;
 import talflix.escapemap.domain.type.Genre;
@@ -47,6 +48,9 @@ class MapDownloadServiceTest {
     S3Presigner s3Presigner;
 
     @Mock
+    MapActivityService mapActivityService;
+
+    @Mock
     PresignedGetObjectRequest presignedGetObjectRequest;
 
     MapDownloadService mapDownloadService;
@@ -56,7 +60,8 @@ class MapDownloadServiceTest {
         mapDownloadService = new MapDownloadService(
                 escapeMapRepository,
                 memberRepository,
-                s3Presigner
+                s3Presigner,
+                mapActivityService
         );
         ReflectionTestUtils.setField(mapDownloadService, "bucket", "test-bucket");
 
@@ -89,6 +94,7 @@ class MapDownloadServiceTest {
         assertEquals("001001.mcworld", response.fileName());
         verify(memberRepository).findByUuidForUpdate(member.getUuid());
         verify(escapeMapRepository).findByUuidForUpdate(mapUuid);
+        verify(mapActivityService).recordDownload(member.getUuid(), escapeMap.getId());
     }
 
     @Test
@@ -113,6 +119,8 @@ class MapDownloadServiceTest {
         assertEquals(5, escapeMap.getDownloadCount());
         verify(s3Presigner, times(5))
                 .presignGetObject(any(GetObjectPresignRequest.class));
+        verify(mapActivityService, times(5))
+                .recordDownload(member.getUuid(), escapeMap.getId());
     }
 
     private Member createMember() {

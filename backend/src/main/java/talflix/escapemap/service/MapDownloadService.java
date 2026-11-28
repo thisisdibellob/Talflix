@@ -10,6 +10,7 @@ import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
+import talflix.activity.service.MapActivityService;
 import talflix.escapemap.domain.EscapeMap;
 import talflix.escapemap.dto.MapDownloadResponse;
 import talflix.escapemap.exception.DailyDownloadLimitExceededException;
@@ -34,6 +35,7 @@ public class MapDownloadService {
     private final EscapeMapRepository escapeMapRepository;
     private final MemberRepository memberRepository;
     private final S3Presigner s3Presigner;
+    private final MapActivityService mapActivityService;
 
     @Value("${talflix.storage.bucket}")
     private String bucket;
@@ -82,6 +84,7 @@ public class MapDownloadService {
 
         member.addDownloadMap(escapeMap.getCode());
         escapeMap.increaseDownloadCount();
+        mapActivityService.recordDownload(member.getUuid(), escapeMap.getId());
 
         Instant expiresAt = Instant.now().plus(URL_DURATION);
         Instant resetAt = today.plusDays(1)

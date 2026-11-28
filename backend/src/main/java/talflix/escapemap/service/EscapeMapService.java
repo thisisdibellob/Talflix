@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import talflix.activity.service.MapActivityService;
 import talflix.escapemap.domain.EscapeMap;
 import talflix.escapemap.domain.type.Difficulty;
 import talflix.escapemap.domain.type.Playtime;
@@ -34,6 +35,7 @@ public class EscapeMapService {
     private final MapImageService mapImageService;
     private final SimpleMapInfoMapper simpleMapInfoMapper;
     private final MemberRepository memberRepository;
+    private final MapActivityService mapActivityService;
 
     public DetailMapInfoResponse getMapInfo(UUID memberUuid, UUID mapUuid) {
         EscapeMap findMap = escapeMapRepository.findByUuid(mapUuid)
@@ -123,6 +125,7 @@ public class EscapeMapService {
         if (member.addLike(escapeMap.getCode())) {
             escapeMap.increaseLikeCount();
         }
+        mapActivityService.recordLike(member.getUuid(), escapeMap.getId());
 
         return new MapReactionResponse(true, escapeMap.getLikeCount());
     }
@@ -135,6 +138,7 @@ public class EscapeMapService {
         if (member.removeLike(escapeMap.getCode())) {
             escapeMap.decreaseLikeCount();
         }
+        mapActivityService.removeLike(member.getUuid(), escapeMap.getId());
 
         return new MapReactionResponse(false, escapeMap.getLikeCount());
     }
@@ -147,6 +151,7 @@ public class EscapeMapService {
         if (member.addZzim(escapeMap.getCode())) {
             escapeMap.increaseFavoriteCount();
         }
+        mapActivityService.recordZzim(member.getUuid(), escapeMap.getId());
 
         return new MapReactionResponse(true, escapeMap.getFavoriteCount());
     }
@@ -159,6 +164,7 @@ public class EscapeMapService {
         if (member.removeZzim(escapeMap.getCode())) {
             escapeMap.decreaseFavoriteCount();
         }
+        mapActivityService.removeZzim(member.getUuid(), escapeMap.getId());
 
         return new MapReactionResponse(false, escapeMap.getFavoriteCount());
     }
