@@ -172,6 +172,25 @@ public class EscapeMapService {
         return new MapReactionResponse(false, escapeMap.getFavoriteCount());
     }
 
+    /** 맵을 "관심없음"으로 표시한다. 추천에서 제외된다. */
+    @Transactional
+    public void dismiss(UUID memberUuid, UUID mapUuid) {
+        Member member = getMemberForUpdate(memberUuid);
+        mapActivityService.recordDismiss(member.getUuid(), getEscapeMapId(mapUuid));
+    }
+
+    @Transactional
+    public void removeDismiss(UUID memberUuid, UUID mapUuid) {
+        Member member = getMemberForUpdate(memberUuid);
+        mapActivityService.removeDismiss(member.getUuid(), getEscapeMapId(mapUuid));
+    }
+
+    private Long getEscapeMapId(UUID mapUuid) {
+        return escapeMapRepository.findByUuid(mapUuid)
+                .map(EscapeMap::getId)
+                .orElseThrow(() -> new EscapeMapNotFoundException(mapUuid.toString()));
+    }
+
     private EscapeMap getEscapeMapForUpdate(UUID mapUuid) {
         EscapeMap escapeMap = escapeMapRepository.findByUuidForUpdate(mapUuid)
                 .orElseThrow(() ->

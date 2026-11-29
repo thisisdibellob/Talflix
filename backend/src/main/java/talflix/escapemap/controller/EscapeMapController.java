@@ -2,6 +2,7 @@ package talflix.escapemap.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -97,6 +98,20 @@ public class EscapeMapController {
     public MapReactionResponse removeZzim(@AuthenticationPrincipal MemberPrincipal principal,
                                          @PathVariable UUID mapUuid) {
         return escapeMapService.removeZzim(principal.memberId(), mapUuid);
+    }
+
+    @PutMapping("/{mapUuid}/dismiss")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void dismiss(@AuthenticationPrincipal MemberPrincipal principal,
+                        @PathVariable UUID mapUuid) {
+        escapeMapService.dismiss(principal.memberId(), mapUuid);
+    }
+
+    @DeleteMapping("/{mapUuid}/dismiss")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void removeDismiss(@AuthenticationPrincipal MemberPrincipal principal,
+                              @PathVariable UUID mapUuid) {
+        escapeMapService.removeDismiss(principal.memberId(), mapUuid);
     }
 
 
