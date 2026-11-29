@@ -19,4 +19,11 @@ public interface MapDismissRepository extends JpaRepository<MapDismiss, Long> {
 
     @Query("select d.mapId from MapDismiss d where d.memberUuid = :memberUuid")
     List<Long> findMapIdsByMemberUuid(@Param("memberUuid") UUID memberUuid);
+
+    @Query("""
+            select new talflix.activity.repository.MapActivityTime(d.mapId, d.createdAt)
+            from MapDismiss d
+            where d.memberUuid = :memberUuid
+            """)
+    List<MapActivityTime> findActivityTimes(@Param("memberUuid") UUID memberUuid);
 }
