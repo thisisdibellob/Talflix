@@ -4,6 +4,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.context.ApplicationEventPublisher;
+import talflix.activity.domain.MapActivityChangedEvent;
 import talflix.activity.domain.MapDismiss;
 import talflix.activity.domain.MapDownload;
 import talflix.activity.domain.MapLike;
@@ -39,29 +41,37 @@ public class MapActivityService {
     private final MapDownloadRepository mapDownloadRepository;
     private final MapViewRepository mapViewRepository;
     private final MapDismissRepository mapDismissRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public void recordLike(UUID memberUuid, Long mapId) {
         if (!mapLikeRepository.existsByMemberUuidAndMapId(memberUuid, mapId)) {
             mapLikeRepository.save(MapLike.create(memberUuid, mapId, now()));
+            publishChanged(memberUuid);
         }
     }
 
     public void removeLike(UUID memberUuid, Long mapId) {
-        mapLikeRepository.deleteByMemberUuidAndMapId(memberUuid, mapId);
+        if (mapLikeRepository.deleteByMemberUuidAndMapId(memberUuid, mapId) > 0) {
+            publishChanged(memberUuid);
+        }
     }
 
     public void recordZzim(UUID memberUuid, Long mapId) {
         if (!mapZzimRepository.existsByMemberUuidAndMapId(memberUuid, mapId)) {
             mapZzimRepository.save(MapZzim.create(memberUuid, mapId, now()));
+            publishChanged(memberUuid);
         }
     }
 
     public void removeZzim(UUID memberUuid, Long mapId) {
-        mapZzimRepository.deleteByMemberUuidAndMapId(memberUuid, mapId);
+        if (mapZzimRepository.deleteByMemberUuidAndMapId(memberUuid, mapId) > 0) {
+            publishChanged(memberUuid);
+        }
     }
 
     public void recordDownload(UUID memberUuid, Long mapId) {
         mapDownloadRepository.save(MapDownload.create(memberUuid, mapId, now()));
+        publishChanged(memberUuid);
     }
 
     public void recordView(UUID memberUuid, Long mapId) {
@@ -79,17 +89,19 @@ public class MapActivityService {
 
     /**
      * 맵을 "관심없음"으로 표시한다. 이미 표시된 맵이면 아무것도 하지 않는다.
-     * 아직 호출하는 기능은 없으며, 추천 줄의 "관심없음" 버튼에서 사용할 예정이다.
      */
     public void recordDismiss(UUID memberUuid, Long mapId) {
         if (!mapDismissRepository.existsByMemberUuidAndMapId(memberUuid, mapId)) {
             mapDismissRepository.save(MapDismiss.create(memberUuid, mapId, now()));
+            publishChanged(memberUuid);
         }
     }
 
     /** "관심없음" 표시를 취소한다. 표시된 적이 없으면 아무것도 하지 않는다. */
     public void removeDismiss(UUID memberUuid, Long mapId) {
-        mapDismissRepository.deleteByMemberUuidAndMapId(memberUuid, mapId);
+        if (mapDismissRepository.deleteByMemberUuidAndMapId(memberUuid, mapId) > 0) {
+            publishChanged(memberUuid);
+        }
     }
 
     /**
@@ -99,6 +111,10 @@ public class MapActivityService {
     @Transactional(readOnly = true)
     public Set<Long> findDismissedMapIds(UUID memberUuid) {
         return new HashSet<>(mapDismissRepository.findMapIdsByMemberUuid(memberUuid));
+    }
+
+    private void publishChanged(UUID memberUuid) {
+        eventPublisher.publishEvent(new MapActivityChangedEvent(memberUuid));
     }
 
     private Instant now() {

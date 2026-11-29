@@ -6,6 +6,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
+import talflix.activity.domain.MapActivityChangedEvent;
 import talflix.activity.domain.MapDismiss;
 import talflix.activity.domain.MapView;
 import talflix.activity.repository.MapDismissRepository;
@@ -45,6 +47,9 @@ class MapActivityServiceTest {
 
     @Mock
     MapDismissRepository mapDismissRepository;
+
+    @Mock
+    ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     MapActivityService mapActivityService;
@@ -116,5 +121,18 @@ class MapActivityServiceTest {
                 .thenReturn(List.of(1L, 3L));
 
         assertEquals(Set.of(1L, 3L), mapActivityService.findDismissedMapIds(memberUuid));
+    }
+
+    @Test
+    void publishesChangeOnlyWhenLikeActuallyChanges() {
+        UUID memberUuid = UUID.randomUUID();
+        when(mapLikeRepository.existsByMemberUuidAndMapId(memberUuid, 1L)).thenReturn(false, true);
+        when(mapLikeRepository.deleteByMemberUuidAndMapId(memberUuid, 1L)).thenReturn(0);
+
+        mapActivityService.recordLike(memberUuid, 1L);
+        mapActivityService.recordLike(memberUuid, 1L);
+        mapActivityService.removeLike(memberUuid, 1L);
+
+        verify(eventPublisher).publishEvent(new MapActivityChangedEvent(memberUuid));
     }
 }
