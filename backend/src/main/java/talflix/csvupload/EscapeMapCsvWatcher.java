@@ -9,6 +9,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import talflix.csvupload.service.EscapeMapCsvSyncService;
+import talflix.recommend.service.MapCatalogProvider;
 
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -32,6 +33,7 @@ import java.util.concurrent.Executors;
 public class EscapeMapCsvWatcher implements ApplicationRunner {
 
     private final EscapeMapCsvSyncService syncService;
+    private final MapCatalogProvider mapCatalogProvider;
 
     @Value("${talflix.escape-map.data-directory}")
     private String dataDirectory;
@@ -119,6 +121,7 @@ public class EscapeMapCsvWatcher implements ApplicationRunner {
         }
 
         syncService.synchronizeDirectory(directory);
+        mapCatalogProvider.invalidate();
         lastImportedHash = currentHash;
     }
 
