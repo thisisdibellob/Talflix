@@ -261,7 +261,7 @@ public class HomeService {
                 .map(this::toCachedInfo)
                 .toList();
 
-        return new CachedCategoryInfo("세기의 명작 탈출맵", shuffled(cachedSimpleMapInfos));
+        return new CachedCategoryInfo("해외 명작 점프맵", shuffled(cachedSimpleMapInfos));
     }
 
     private List<CachedSimpleMapInfo> getCategoryFromGenre(Genre genre) {
