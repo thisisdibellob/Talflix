@@ -89,6 +89,15 @@ export async function listLocalMapFiles(): Promise<LocalMapFile[]> {
     );
 }
 
+/** 기기에 있는 해당 맵의 가장 최근 파일. 폴더 접근 권한이 없거나 파일이 없으면 null. */
+export async function findLocalMapFile(
+  uuid: string,
+): Promise<LocalMapFile | null> {
+  if (!(await hasMapFolderAccess())) return null;
+  const files = await listLocalMapFiles();
+  return files.find(file => file.uuid === uuid) ?? null;
+}
+
 export function sameLocalFile(a: LocalMapFile, b: LocalMapFile): boolean {
   return (
     a.uri === b.uri &&

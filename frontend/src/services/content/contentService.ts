@@ -61,7 +61,14 @@ export function setZzim(
   );
 }
 
-export async function downloadEscapeMap(uuid: string): Promise<DownloadResult> {
+const activeDownloads = new Map<string, Promise<DownloadResult | null>>();
+
+/** 진행 중인 맵 다운로드. 없으면 undefined. */
+export function activeMapDownload(uuid: string) {
+  return activeDownloads.get(uuid);
+}
+
+async function requestMapDownload(uuid: string) {
   const data = await apiRequest<MapDownloadResponse>(
     `/api/escape-map/${encodeURIComponent(uuid)}/download`,
     { method: 'POST' },
@@ -69,4 +76,18 @@ export async function downloadEscapeMap(uuid: string): Promise<DownloadResult> {
   );
 
   return downloadFile(data.downloadUrl, data.fileName);
+}
+
+/** 같은 맵을 받는 중이면 새로 요청하지 않아 다운로드 횟수를 중복으로 쓰지 않는다. */
+export function downloadEscapeMap(
+  uuid: string,
+): Promise<DownloadResult | null> {
+  const active = activeDownloads.get(uuid);
+  if (active) return active;
+
+  const download = requestMapDownload(uuid).finally(() =>
+    activeDownloads.delete(uuid),
+  );
+  activeDownloads.set(uuid, download);
+  return download;
 }

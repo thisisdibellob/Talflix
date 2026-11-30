@@ -2,6 +2,7 @@ import { NativeModules, Platform, Share } from 'react-native';
 import ReactNativeBlobUtil from 'react-native-blob-util';
 import {
   deleteLocalMapFile,
+  findLocalMapFile,
   listLocalMapFiles,
   mapUuidFromFileName,
   openLocalMapFile,
@@ -10,6 +11,7 @@ import {
 jest.mock('react-native', () => ({
   NativeModules: {
     TalflixMapFiles: {
+      hasFolderAccess: jest.fn(),
       listMapFiles: jest.fn(),
       deleteMapFile: jest.fn(),
       openMapFile: jest.fn(),
@@ -73,6 +75,25 @@ describe('local map files', () => {
     const files = await listLocalMapFiles();
     expect(files.map(file => file.uuid)).toEqual(['Uuid002', 'Uuid001']);
     expect(files[0].uri).toBe('/documents/Uuid002 (1).mcworld');
+  });
+
+  it('finds the newest file of a map', async () => {
+    fs.lstat.mockResolvedValue([
+      stat('Uuid001.mcworld'),
+      stat('Uuid001 (1).mcworld', 2000),
+      stat('Uuid002.mcworld', 3000),
+    ]);
+    expect((await findLocalMapFile('Uuid001'))?.fileName).toBe(
+      'Uuid001 (1).mcworld',
+    );
+    expect(await findLocalMapFile('Uuid003')).toBeNull();
+  });
+
+  it('finds nothing without Android folder access', async () => {
+    Platform.OS = 'android';
+    NativeModules.TalflixMapFiles.hasFolderAccess.mockResolvedValue(false);
+    expect(await findLocalMapFile('Uuid001')).toBeNull();
+    expect(NativeModules.TalflixMapFiles.listMapFiles).not.toHaveBeenCalled();
   });
 
   it('deletes only an unchanged file in the managed iOS folder', async () => {

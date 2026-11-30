@@ -17,6 +17,7 @@ export type LegacyIconName =
   | 'up'
   | 'back'
   | 'download'
+  | 'play'
   | 'star'
   | 'bolt'
   | 'time';
@@ -36,6 +37,7 @@ const names = {
   up: 'arrow-upward',
   back: 'arrow-back',
   download: 'file-download',
+  play: 'play-arrow',
   star: 'star',
   bolt: 'bolt',
   time: 'access-time',

@@ -5,6 +5,7 @@ export const colors = {
   secondaryText: '#AFAFAF',
   muted: '#A0A0A0',
   point: '#1BC258',
+  play: '#4DFFB0',
   splash: '#1BC258',
   black: '#000000',
   white: '#FFFFFF',

@@ -3,7 +3,7 @@ import ReactNativeBlobUtil from 'react-native-blob-util';
 import { downloadFile } from '../src/services/download/downloadService';
 
 jest.mock('react-native', () => ({
-  NativeModules: { TalflixDownload: { downloadFile: jest.fn() } },
+  NativeModules: { TalflixDownload: { downloadFile: jest.fn(), getDownloadStatus: jest.fn() } },
   PermissionsAndroid: {},
   Platform: { OS: 'ios', Version: 35 },
   Share: { share: jest.fn() },
@@ -105,6 +105,10 @@ describe('downloadFile', () => {
 
   it('continues to use the native download manager on Android', async () => {
     Platform.OS = 'android';
+    NativeModules.TalflixDownload.downloadFile.mockResolvedValue(7);
+    NativeModules.TalflixDownload.getDownloadStatus.mockResolvedValue(
+      'success',
+    );
 
     const result = await downloadFile(url, 'map.mcworld');
 
@@ -114,5 +118,41 @@ describe('downloadFile', () => {
       'map.mcworld',
     );
     expect(config).not.toHaveBeenCalled();
+  });
+
+  it('waits until the Android download finishes', async () => {
+    jest.useFakeTimers();
+    try {
+      Platform.OS = 'android';
+      const native = NativeModules.TalflixDownload;
+      native.downloadFile.mockResolvedValue(7);
+      native.getDownloadStatus
+        .mockResolvedValueOnce('running')
+        .mockResolvedValueOnce('success');
+      const finished = jest.fn();
+      const download = downloadFile(url, 'map.mcworld').then(finished);
+
+      await jest.advanceTimersByTimeAsync(0);
+      expect(native.getDownloadStatus).toHaveBeenCalledWith(7);
+      expect(finished).not.toHaveBeenCalled();
+
+      await jest.advanceTimersByTimeAsync(1000);
+      await download;
+      expect(finished).toHaveBeenCalledWith({ savedTo: 'android-downloads' });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('reports failed and cancelled Android downloads separately', async () => {
+    Platform.OS = 'android';
+    const native = NativeModules.TalflixDownload;
+    native.downloadFile.mockResolvedValue(7);
+
+    native.getDownloadStatus.mockResolvedValue('failed');
+    await expect(downloadFile(url, 'map.mcworld')).rejects.toThrow();
+
+    native.getDownloadStatus.mockResolvedValue('cancelled');
+    await expect(downloadFile(url, 'map.mcworld')).resolves.toBeNull();
   });
 });

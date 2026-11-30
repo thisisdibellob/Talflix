@@ -55,6 +55,31 @@ class TalflixDownloadModule(
     }
   }
 
+  /** 목록에 없으면 사용자가 알림에서 취소한 다운로드로 본다. */
+  @ReactMethod
+  fun getDownloadStatus(downloadId: Double, promise: Promise) {
+    try {
+      val downloadManager =
+        reactApplicationContext.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+      val query = DownloadManager.Query().setFilterById(downloadId.toLong())
+      val status = downloadManager.query(query)?.use { cursor ->
+        if (!cursor.moveToFirst()) return@use "cancelled"
+        val reason =
+          cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
+        when (cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))) {
+          DownloadManager.STATUS_SUCCESSFUL -> "success"
+          DownloadManager.STATUS_FAILED ->
+            // 같은 파일이 이미 있으면 받은 것으로 처리한다.
+            if (reason == DownloadManager.ERROR_FILE_ALREADY_EXISTS) "success" else "failed"
+          else -> "running"
+        }
+      } ?: throw IllegalStateException("다운로드 상태를 읽을 수 없습니다.")
+      promise.resolve(status)
+    } catch (error: Exception) {
+      promise.reject("DOWNLOAD_STATUS_UNAVAILABLE", "다운로드 상태를 확인하지 못했습니다.", error)
+    }
+  }
+
   private fun sanitizeFileName(fileName: String): String =
     File(fileName).name
       .replace(Regex("[\\\\/:*?\"<>|]"), "_")
