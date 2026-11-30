@@ -3,7 +3,7 @@ import ReactNativeBlobUtil from 'react-native-blob-util';
 import {
   deleteLocalMapFile,
   listLocalMapFiles,
-  mapCodeFromFileName,
+  mapUuidFromFileName,
   openLocalMapFile,
 } from '../src/services/download/localMapService';
 
@@ -43,47 +43,47 @@ describe('local map files', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     Platform.OS = 'ios';
-    fs.lstat.mockResolvedValue([stat('Code001.mcworld')]);
+    fs.lstat.mockResolvedValue([stat('Uuid001.mcworld')]);
     fs.exists.mockResolvedValue(true);
-    fs.stat.mockResolvedValue(stat('Code001.mcworld'));
+    fs.stat.mockResolvedValue(stat('Uuid001.mcworld'));
     fs.unlink.mockResolvedValue(undefined);
   });
 
   it.each([
-    ['Code001.mcworld', 'Code001'],
-    ['Code001 (2).mcworld', 'Code001'],
-    ['Code001.MCWORLD', 'Code001'],
+    ['Uuid001.mcworld', 'Uuid001'],
+    ['Uuid001 (2).mcworld', 'Uuid001'],
+    ['Uuid001.MCWORLD', 'Uuid001'],
     ['map.zip', null],
     ['map.mcworld.tmp', null],
-    ['../Code001.mcworld', null],
+    ['../Uuid001.mcworld', null],
     ['.mcworld', null],
-  ])('extracts a code only from a map file: %s', (name, expected) => {
-    expect(mapCodeFromFileName(name)).toBe(expected);
+  ])('extracts a uuid only from a map file: %s', (name, expected) => {
+    expect(mapUuidFromFileName(name)).toBe(expected);
   });
 
   it('lists complete map files in newest-first order', async () => {
     fs.lstat.mockResolvedValue([
-      stat('Code001.mcworld'),
-      stat('Code002 (1).mcworld', 2000),
+      stat('Uuid001.mcworld'),
+      stat('Uuid002 (1).mcworld', 2000),
       stat('other.txt'),
       stat('partial.tmp'),
       { ...stat('folder.mcworld'), type: 'directory' },
       { ...stat('empty.mcworld'), size: 0 },
     ]);
     const files = await listLocalMapFiles();
-    expect(files.map(file => file.code)).toEqual(['Code002', 'Code001']);
-    expect(files[0].uri).toBe('/documents/Code002 (1).mcworld');
+    expect(files.map(file => file.uuid)).toEqual(['Uuid002', 'Uuid001']);
+    expect(files[0].uri).toBe('/documents/Uuid002 (1).mcworld');
   });
 
   it('deletes only an unchanged file in the managed iOS folder', async () => {
     const [file] = await listLocalMapFiles();
     await expect(deleteLocalMapFile(file)).resolves.toBe(true);
-    expect(fs.unlink).toHaveBeenCalledWith('/documents/Code001.mcworld');
+    expect(fs.unlink).toHaveBeenCalledWith('/documents/Uuid001.mcworld');
   });
 
   it('does not delete a file replaced since it was sent to the server', async () => {
     const [file] = await listLocalMapFiles();
-    fs.stat.mockResolvedValue(stat('Code001.mcworld', 2000));
+    fs.stat.mockResolvedValue(stat('Uuid001.mcworld', 2000));
     await expect(deleteLocalMapFile(file)).resolves.toBe(false);
     expect(fs.unlink).not.toHaveBeenCalled();
   });
@@ -91,7 +91,7 @@ describe('local map files', () => {
   it('refuses deletion outside the managed folder', async () => {
     const [file] = await listLocalMapFiles();
     await expect(
-      deleteLocalMapFile({ ...file, uri: '/elsewhere/Code001.mcworld' }),
+      deleteLocalMapFile({ ...file, uri: '/elsewhere/Uuid001.mcworld' }),
     ).rejects.toThrow();
     expect(fs.unlink).not.toHaveBeenCalled();
   });
@@ -100,7 +100,7 @@ describe('local map files', () => {
     const [file] = await listLocalMapFiles();
     await openLocalMapFile(file);
     expect(Share.share).toHaveBeenCalledWith({
-      url: 'file:///documents/Code001.mcworld',
+      url: 'file:///documents/Uuid001.mcworld',
     });
     expect(fs.unlink).not.toHaveBeenCalled();
   });
@@ -117,7 +117,7 @@ describe('local map files', () => {
     NativeModules.TalflixMapFiles.listMapFiles.mockResolvedValue([
       {
         uri: 'content://map/1',
-        fileName: 'Code001.mcworld',
+        fileName: 'Uuid001.mcworld',
         size: 100,
         modifiedAt: 1000,
       },
