@@ -1,10 +1,6 @@
 import { apiRequest } from '../api/apiClient';
 import { downloadFile, type DownloadResult } from '../download/downloadService';
-import type {
-  EscapeMapDetail,
-  MapCategoryFilter,
-  SimpleMapInfo,
-} from '../../types/content';
+import type { EscapeMapDetail, SimpleMapInfo } from '../../types/content';
 
 type MapDownloadResponse = {
   fileName: string;
@@ -38,16 +34,6 @@ export async function getEscapeMapDetail(
 export function getCreatorMaps(creator: string): Promise<SimpleMapInfo[]> {
   return apiRequest<SimpleMapInfo[]>(
     `/api/escape-map/creator/${encodeURIComponent(creator)}`,
-    {},
-    { authenticated: true },
-  );
-}
-
-export function getCategoryMaps(
-  category: MapCategoryFilter,
-): Promise<SimpleMapInfo[]> {
-  return apiRequest<SimpleMapInfo[]>(
-    `/api/escape-map/${category.type}/${encodeURIComponent(category.value)}`,
     {},
     { authenticated: true },
   );

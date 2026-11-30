@@ -17,12 +17,16 @@ import { useAsyncData } from '../../hooks/useAsyncData';
 import { useGridLayout } from '../../hooks/useGridLayout';
 import { useNearEndLoader } from '../../hooks/useNearEndLoader';
 import { usePagedList } from '../../hooks/usePagedList';
+import { getCreatorMaps } from '../../services/content/contentService';
 import {
-  getCategoryMaps,
-  getCreatorMaps,
-} from '../../services/content/contentService';
-import { searchByCategory } from '../../services/search/searchService';
-import type { SimpleMapInfo } from '../../types/content';
+  searchByCategory,
+  type SearchCategoryFilters,
+} from '../../services/search/searchService';
+import type {
+  Genre,
+  MapCategoryFilter,
+  SimpleMapInfo,
+} from '../../types/content';
 
 type Props = RootStackScreenProps<'MapList'>;
 
@@ -33,11 +37,21 @@ function mapKey(map: SimpleMapInfo) {
   return map.uuid;
 }
 
+function searchFilters(
+  category: MapCategoryFilter | undefined,
+  genre: Genre | undefined,
+): SearchCategoryFilters | null {
+  if (genre) {
+    return { genres: [genre] };
+  }
+  return category ? { [category.type]: category.value, genres: [] } : null;
+}
+
 /**
  * 맵 그리드 목록. 대상에 따라 네 가지로 동작한다.
  * - 찜/좋아요: 이미 가진 목록을 최근 추가 순으로 보여 준다.
- * - 제작자/카테고리: 서버에서 목록을 받아 온다.
- * - 장르: 카테고리 검색 결과를 페이지 단위로 이어 받는다.
+ * - 제작자: 서버에서 전체 목록을 받아 온다.
+ * - 카테고리/장르: 카테고리 검색 결과를 페이지 단위로 이어 받는다.
  */
 export function MapListScreen({ navigation, route }: Props) {
   const params = route.params;
@@ -48,35 +62,30 @@ export function MapListScreen({ navigation, route }: Props) {
 
   const { favorites, likes } = useMemberMaps();
   const { columns, cardWidth } = useGridLayout();
-  const remote = useAsyncData(
-    creator
-      ? () => getCreatorMaps(creator)
-      : category
-      ? () => getCategoryMaps(category)
-      : null,
-    [creator, category?.type, category?.value],
+  const creatorMaps = useAsyncData(
+    creator ? () => getCreatorMaps(creator) : null,
+    [creator],
   );
 
-  const fetchGenrePage = useMemo(
-    () =>
-      genre
-        ? (page: number, signal?: AbortSignal) =>
-            searchByCategory({ genres: [genre] }, page, signal)
-        : null,
-    [genre],
-  );
-  const genreMaps = usePagedList({ fetchPage: fetchGenrePage, keyOf: mapKey });
-  const nearEnd = useNearEndLoader(genreMaps.loadNext, END_REACHED_THRESHOLD);
+  const fetchPage = useMemo(() => {
+    const filters = searchFilters(category, genre);
+    return filters
+      ? (page: number, signal?: AbortSignal) =>
+          searchByCategory(filters, page, signal)
+      : null;
+  }, [category, genre]);
+  const pagedMaps = usePagedList({ fetchPage, keyOf: mapKey });
+  const nearEnd = useNearEndLoader(pagedMaps.loadNext, END_REACHED_THRESHOLD);
 
-  const loading = genre ? genreMaps.loading : remote.loading;
-  const failed = genre ? genreMaps.error !== null : remote.failed;
+  const loading = creator ? creatorMaps.loading : pagedMaps.loading;
+  const failed = creator ? creatorMaps.failed : pagedMaps.error !== null;
   const savedMaps = params.kind === 'like' ? likes : favorites;
   const items = loading
     ? []
-    : genre
-    ? genreMaps.items
+    : creator
+    ? creatorMaps.data ?? []
     : isRemote
-    ? remote.data ?? []
+    ? pagedMaps.items
     : [...savedMaps].reverse();
   const title = genre
     ? optionLabel(genreOptions, genre)
@@ -132,7 +141,7 @@ export function MapListScreen({ navigation, route }: Props) {
           onContentSizeChange={nearEnd.onContentSizeChange}
           onMomentumScrollEnd={nearEnd.onMomentumScrollEnd}
           onScrollEndDrag={nearEnd.onScrollEndDrag}
-          onEndReached={genreMaps.loadNext}
+          onEndReached={pagedMaps.loadNext}
           onEndReachedThreshold={END_REACHED_THRESHOLD}
           scrollEventThrottle={16}
           bounces={false}
@@ -161,9 +170,9 @@ export function MapListScreen({ navigation, route }: Props) {
             )
           }
           ListFooterComponent={
-            genreMaps.loadMoreError ? (
-              <Text style={styles.footer}>{genreMaps.loadMoreError}</Text>
-            ) : genreMaps.loadingMore ? (
+            pagedMaps.loadMoreError ? (
+              <Text style={styles.footer}>{pagedMaps.loadMoreError}</Text>
+            ) : pagedMaps.loadingMore ? (
               <ActivityIndicator style={styles.footer} color={colors.point} />
             ) : null
           }
