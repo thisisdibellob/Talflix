@@ -81,7 +81,7 @@ public class MapCatalog {
         return score;
     }
 
-    /** 장르만 아는 대상(장르 검색)과 맵의 유사도. 나머지 항목은 0점이다. */
+    /** 장르만 아는 대상(장르 검색어)과 맵의 유사도. 나머지 항목은 0점이다. */
     public double genreSimilarity(double[] a, double[] b) {
         double dot = 0;
         double normA = 0;

@@ -10,7 +10,6 @@ import talflix.activity.repository.MapViewRepository;
 import talflix.activity.repository.MapZzimRepository;
 import talflix.recommend.RecommendProperties;
 import talflix.recommend.domain.MemberActivity;
-import talflix.search.repository.SearchGenreLogRepository;
 import talflix.search.repository.SearchLogRepository;
 
 import java.time.Duration;
@@ -28,7 +27,6 @@ public class MemberActivityReader {
     private final MapDismissRepository mapDismissRepository;
     private final MapViewRepository mapViewRepository;
     private final SearchLogRepository searchLogRepository;
-    private final SearchGenreLogRepository searchGenreLogRepository;
     private final RecommendProperties properties;
 
     @Transactional(readOnly = true)
@@ -48,11 +46,6 @@ public class MemberActivityReader {
                         .stream()
                         .map(log -> new MemberActivity.KeywordSearch(
                                 log.getNormalizedKeyword(), log.getSearchedAt()))
-                        .toList(),
-                searchGenreLogRepository
-                        .findTop50ByMemberUuidAndSearchedAtAfterOrderBySearchedAtDesc(memberUuid, searchSince)
-                        .stream()
-                        .map(log -> new MemberActivity.GenreSearch(log.getGenre(), log.getSearchedAt()))
                         .toList()
         );
     }

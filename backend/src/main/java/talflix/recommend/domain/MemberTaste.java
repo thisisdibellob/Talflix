@@ -18,7 +18,7 @@ import java.util.Set;
  * 회원의 활동 기록을 점수로 바꾼 결과.
  *
  * @param liked      맵별 좋아한 정도. 한 맵에 행동이 여러 개면 가장 큰 값 하나다.
- * @param likedGenres 장르 검색으로 알게 된 장르별 좋아한 정도
+ * @param likedGenres 장르 검색어로 알게 된 장르별 좋아한 정도
  * @param disliked   관심없음으로 표시한 맵별 싫어한 정도(양수)
  * @param excluded   추천하지 않을 맵 id (이미 좋아요, 찜, 다운로드, 관심없음)
  * @param ignored    최근에 여러 번 봤지만 반응하지 않은 맵 id
@@ -51,10 +51,6 @@ record MemberTaste(
             double weight = view.count() >= 2 ? signal.repeatedViewWeight() : signal.viewWeight();
             liked.merge(view.mapId(),
                     decay(weight, signal.viewHalfLifeDays(), view.lastViewedAt(), now), Math::max);
-        }
-        for (MemberActivity.GenreSearch search : activity.genreSearches()) {
-            likedGenres.merge(search.genre(),
-                    decay(signal.searchWeight(), signal.searchHalfLifeDays(), search.at(), now), Math::max);
         }
         for (MemberActivity.KeywordSearch search : activity.keywordSearches()) {
             addKeyword(liked, likedGenres, search, catalog, signal, now);

@@ -1,10 +1,5 @@
 package talflix.search.service;
 
-import talflix.escapemap.domain.type.Genre;
-import talflix.search.domain.SearchGenreLog;
-import talflix.search.repository.SearchGenreLogRepository;
-import java.util.List;
-import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,12 +25,9 @@ import java.util.UUID;
 public class SearchLogService {
 
     static final Duration MERGE_WINDOW = Duration.ofSeconds(10);
-    /** 이 시간 안에 같은 장르를 다시 고르면 한 번만 기록한다. */
-    static final Duration GENRE_DEDUP_WINDOW = Duration.ofMinutes(30);
     private static final int MAX_KEYWORD_LENGTH = 100;
 
     private final SearchLogRepository searchLogRepository;
-    private final SearchGenreLogRepository searchGenreLogRepository;
 
     public void recordSearch(UUID memberUuid, String keyword, long resultCount) {
         String trimmed = keyword == null ? "" : keyword.strip();
@@ -57,22 +49,6 @@ public class SearchLogService {
         }
 
         searchLogRepository.save(SearchLog.create(memberUuid, storedKeyword, storedNormalized, resultCount, now));
-    }
-
-    /** 카테고리 검색에서 고른 장르를 기록한다. */
-    public void recordGenres(UUID memberUuid, List<Genre> genres) {
-        if (memberUuid == null) {
-            return;
-        }
-
-        Instant now = Instant.now();
-        Instant windowStart = now.minus(GENRE_DEDUP_WINDOW);
-        genres.stream()
-                .filter(Objects::nonNull)
-                .filter(genre -> !searchGenreLogRepository.existsByMemberUuidAndGenreAndSearchedAtAfter(
-                        memberUuid, genre, windowStart))
-                .forEach(genre -> searchGenreLogRepository.save(
-                        SearchGenreLog.create(memberUuid, genre, now)));
     }
 
     private Optional<SearchLog> findRecent(UUID memberUuid, Instant now) {

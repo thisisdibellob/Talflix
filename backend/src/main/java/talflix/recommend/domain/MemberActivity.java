@@ -2,7 +2,6 @@ package talflix.recommend.domain;
 
 import talflix.activity.repository.MapActivityTime;
 import talflix.activity.repository.MapViewSummary;
-import talflix.escapemap.domain.type.Genre;
 
 import java.time.Instant;
 import java.util.List;
@@ -14,13 +13,9 @@ public record MemberActivity(
         List<MapActivityTime> downloads,
         List<MapActivityTime> dismisses,
         List<MapViewSummary> views,
-        List<KeywordSearch> keywordSearches,
-        List<GenreSearch> genreSearches
+        List<KeywordSearch> keywordSearches
 ) {
 
     public record KeywordSearch(String normalizedKeyword, Instant at) {
-    }
-
-    public record GenreSearch(Genre genre, Instant at) {
     }
 }

@@ -76,7 +76,6 @@ public class SearchController {
 
     @GetMapping("/category")
     public Page<SimpleMapInfo> searchCategory(
-            @AuthenticationPrincipal MemberPrincipal principal,
             @RequestParam(required = false) Quality quality,
             @RequestParam(required = false) Difficulty difficulty,
             @RequestParam(required = false) Playtime playtime,
@@ -97,17 +96,12 @@ public class SearchController {
                 origin,
                 genres
         );
-        Page<SimpleMapInfo> result = searchService.searchCategory(request, PageRequest.of(page, size));
-        // 이름 검색과 마찬가지로 첫 페이지만 새 검색으로 본다.
-        if (page == 0 && !request.genres().isEmpty()) {
-            recordSafely(principal, memberUuid ->
-                    searchLogService.recordGenres(memberUuid, request.genres()));
-        }
-        return result;
+        return searchService.searchCategory(request, PageRequest.of(page, size));
     }
 
     // 제작자 검색은 기록하지 않는다. 앱이 맵 이름 검색과 항상 함께 보내므로
     // 둘 다 기록하면 텍스트 검색 한 번이 두 번으로 집계된다.
+    // 카테고리 검색도 기록하지 않는다. 가볍게 고르는 조건이라 취향으로 보기 어렵다.
 
     /** 검색 기록은 부가 기능이라, 기록에 실패해도 검색 응답은 실패시키지 않는다. */
     private void recordSafely(MemberPrincipal principal, Consumer<UUID> recorder) {

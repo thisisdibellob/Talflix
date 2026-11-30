@@ -87,8 +87,6 @@ class HomeRecommendIntegrationTest {
         mapActivityService.recordDismiss(member.getUuid(), third.getId());
         mapActivityService.recordView(member.getUuid(), second.getId());
         searchLogService.recordSearch(member.getUuid(), "공포", 1);
-        searchLogService.recordGenres(member.getUuid(), List.of(Genre.HORROR));
-        searchLogService.recordGenres(member.getUuid(), List.of(Genre.HORROR, Genre.JUMP));
 
         MemberActivity activity = memberActivityReader.read(member.getUuid(), Instant.now());
 
@@ -101,7 +99,6 @@ class HomeRecommendIntegrationTest {
             assertThat(view.recentCount()).isEqualTo(1);
         });
         assertThat(activity.keywordSearches()).hasSize(1);
-        assertThat(activity.genreSearches()).hasSize(2);
     }
 
     @Test

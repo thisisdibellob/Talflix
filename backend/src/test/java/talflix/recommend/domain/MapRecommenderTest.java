@@ -125,14 +125,11 @@ class MapRecommenderTest {
     }
 
     @Test
-    void genreSearchesAreUsedAsTaste() {
-        Activity genre = new Activity();
-        genre.genreSearches.add(new MemberActivity.GenreSearch(Genre.HORROR, NOW));
+    void genreKeywordSearchesAreUsedAsTaste() {
         Activity keyword = new Activity();
         keyword.keywordSearches.add(new MemberActivity.KeywordSearch("공포탈출맵", NOW));
 
-        assertThat(recommend(manyMaps(), genre.build()).get(0)).isBetween(101L, 199L);
-        assertThat(recommend(manyMaps(), keyword.build())).isEqualTo(recommend(manyMaps(), genre.build()));
+        assertThat(recommend(manyMaps(), keyword.build()).get(0)).isBetween(101L, 199L);
     }
 
     @Test
@@ -252,11 +249,10 @@ class MapRecommenderTest {
         private final List<MapActivityTime> dismisses = new ArrayList<>();
         private final List<MapViewSummary> views = new ArrayList<>();
         private final List<MemberActivity.KeywordSearch> keywordSearches = new ArrayList<>();
-        private final List<MemberActivity.GenreSearch> genreSearches = new ArrayList<>();
 
         private MemberActivity build() {
             return new MemberActivity(
-                    likes, zzims, downloads, dismisses, views, keywordSearches, genreSearches);
+                    likes, zzims, downloads, dismisses, views, keywordSearches);
         }
     }
 }
