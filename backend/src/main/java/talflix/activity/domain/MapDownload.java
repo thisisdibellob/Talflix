@@ -24,7 +24,8 @@ public class MapDownload {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "member_uuid", nullable = false, updatable = false)
+    /** 탈퇴한 회원의 기록은 null이다. */
+    @Column(name = "member_uuid", updatable = false)
     private UUID memberUuid;
 
     @Column(name = "map_id", nullable = false, updatable = false)

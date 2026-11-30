@@ -88,9 +88,6 @@ public class EscapeMap {
     @Column(name = "favorite_count", nullable = false)
     private Integer favoriteCount = 0;
 
-    @Column(name = "download_count", nullable = false)
-    private Integer downloadCount = 0;
-
 //    @Column(name = "map_file_key", unique = true)
 //    private String mapFileKey;
 
@@ -131,7 +128,6 @@ public class EscapeMap {
         escapeMap.sourceUrl = sourceUrl;
         escapeMap.likeCount = 0;
         escapeMap.favoriteCount = 0;
-        escapeMap.downloadCount = 0;
         return escapeMap;
     }
 
@@ -221,10 +217,6 @@ public class EscapeMap {
         if (this.favoriteCount > 0) {
             this.favoriteCount--;
         }
-    }
-
-    public void increaseDownloadCount() {
-        this.downloadCount++;
     }
 
 }

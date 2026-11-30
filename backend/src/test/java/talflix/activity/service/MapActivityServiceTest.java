@@ -9,6 +9,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import talflix.activity.domain.MapActivityChangedEvent;
 import talflix.activity.domain.MapDismiss;
+import talflix.activity.domain.MapDownload;
 import talflix.activity.domain.MapView;
 import talflix.activity.repository.MapDismissRepository;
 import talflix.activity.repository.MapDownloadRepository;
@@ -18,6 +19,8 @@ import talflix.activity.repository.MapZzimRepository;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -27,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -133,6 +137,25 @@ class MapActivityServiceTest {
         mapActivityService.recordLike(memberUuid, 1L);
         mapActivityService.removeLike(memberUuid, 1L);
 
+        verify(eventPublisher).publishEvent(new MapActivityChangedEvent(memberUuid));
+    }
+
+    @Test
+    void recordsDownloadOfSameMapOncePerDay() {
+        UUID memberUuid = UUID.randomUUID();
+        when(mapDownloadRepository.existsByMemberUuidAndMapIdAndCreatedAtGreaterThanEqual(
+                eq(memberUuid), eq(1L), any(Instant.class)
+        )).thenReturn(false, true);
+
+        mapActivityService.recordDownload(memberUuid, 1L);
+        mapActivityService.recordDownload(memberUuid, 1L);
+
+        ArgumentCaptor<MapDownload> captor = ArgumentCaptor.forClass(MapDownload.class);
+        verify(mapDownloadRepository).save(captor.capture());
+        Instant startOfDay = captor.getValue().getCreatedAt()
+                .atZone(ZoneId.of("Asia/Seoul")).truncatedTo(ChronoUnit.DAYS).toInstant();
+        verify(mapDownloadRepository, times(2)).existsByMemberUuidAndMapIdAndCreatedAtGreaterThanEqual(
+                memberUuid, 1L, startOfDay);
         verify(eventPublisher).publishEvent(new MapActivityChangedEvent(memberUuid));
     }
 }

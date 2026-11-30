@@ -53,7 +53,7 @@ public class MapDownloadService {
             throw new DailyDownloadLimitExceededException(member.getMaxDownloadCount());
         }
 
-        EscapeMap escapeMap = escapeMapRepository.findByUuidForUpdate(mapUuid)
+        EscapeMap escapeMap = escapeMapRepository.findByUuid(mapUuid)
                 .orElseThrow(() ->
                         new EscapeMapNotFoundException(mapUuid.toString())
                 );
@@ -83,7 +83,6 @@ public class MapDownloadService {
                 s3Presigner.presignGetObject(presignRequest);
 
         member.addDownloadMap(escapeMap.getCode());
-        escapeMap.increaseDownloadCount();
         mapActivityService.recordDownload(member.getUuid(), escapeMap.getId());
 
         Instant expiresAt = Instant.now().plus(URL_DURATION);

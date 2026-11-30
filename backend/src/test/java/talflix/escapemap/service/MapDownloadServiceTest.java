@@ -72,13 +72,13 @@ class MapDownloadServiceTest {
     }
 
     @Test
-    void incrementsDownloadCountAfterCreatingDownloadUrl() {
+    void recordsDownloadAfterCreatingDownloadUrl() {
         UUID mapUuid = UUID.randomUUID();
         Member member = createMember();
         EscapeMap escapeMap = createEscapeMap();
         when(memberRepository.findByUuidForUpdate(member.getUuid()))
                 .thenReturn(Optional.of(member));
-        when(escapeMapRepository.findByUuidForUpdate(mapUuid))
+        when(escapeMapRepository.findByUuid(mapUuid))
                 .thenReturn(Optional.of(escapeMap));
 
         MapDownloadResponse response = mapDownloadService.createDownloadUrl(
@@ -86,14 +86,13 @@ class MapDownloadServiceTest {
                 mapUuid
         );
 
-        assertEquals(1, escapeMap.getDownloadCount());
         assertEquals(1, member.getCurrentDownloadCount());
         assertEquals(4, response.remainingDownloads());
         assertEquals(5, response.dailyLimit());
         assertEquals(List.of("001001"), member.getDownloadMaps());
         assertEquals("001001.mcworld", response.fileName());
         verify(memberRepository).findByUuidForUpdate(member.getUuid());
-        verify(escapeMapRepository).findByUuidForUpdate(mapUuid);
+        verify(escapeMapRepository).findByUuid(mapUuid);
         verify(mapActivityService).recordDownload(member.getUuid(), escapeMap.getId());
     }
 
@@ -104,7 +103,7 @@ class MapDownloadServiceTest {
         EscapeMap escapeMap = createEscapeMap();
         when(memberRepository.findByUuidForUpdate(member.getUuid()))
                 .thenReturn(Optional.of(member));
-        when(escapeMapRepository.findByUuidForUpdate(mapUuid))
+        when(escapeMapRepository.findByUuid(mapUuid))
                 .thenReturn(Optional.of(escapeMap));
 
         for (int count = 0; count < 5; count++) {
@@ -116,7 +115,6 @@ class MapDownloadServiceTest {
                 () -> mapDownloadService.createDownloadUrl(member.getUuid(), mapUuid)
         );
         assertEquals(5, member.getCurrentDownloadCount());
-        assertEquals(5, escapeMap.getDownloadCount());
         verify(s3Presigner, times(5))
                 .presignGetObject(any(GetObjectPresignRequest.class));
         verify(mapActivityService, times(5))

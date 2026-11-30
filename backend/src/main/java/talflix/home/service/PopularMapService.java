@@ -59,10 +59,10 @@ public class PopularMapService {
         return maps.size() < count ? List.of() : maps;
     }
 
-    private static List<Long> rankByTotal(Collection<EscapeMap> maps) {
+    private List<Long> rankByTotal(Collection<EscapeMap> maps) {
         return rank(
-                toTotalByMapId(maps, EscapeMap::getLikeCount),
-                toTotalByMapId(maps, EscapeMap::getDownloadCount));
+                toLikeTotalByMapId(maps),
+                toCountByMapId(mapDownloadRepository.countTotalsByMap()));
     }
 
     /** 활동이 있는 맵만 점수순으로 정렬한다. 점수가 같으면 다운로드가 많은 맵, 그다음 id가 작은 맵을 앞에 둔다. */
@@ -83,18 +83,15 @@ public class PopularMapService {
                 .toList();
     }
 
-    private static Map<Long, Long> toTotalByMapId(
-            Collection<EscapeMap> maps,
-            Function<EscapeMap, Integer> total
-    ) {
+    private static Map<Long, Long> toLikeTotalByMapId(Collection<EscapeMap> maps) {
         return maps.stream()
-                .filter(map -> total.apply(map) > 0)
-                .collect(Collectors.toMap(EscapeMap::getId, map -> total.apply(map).longValue()));
+                .filter(map -> map.getLikeCount() > 0)
+                .collect(Collectors.toMap(EscapeMap::getId, map -> map.getLikeCount().longValue()));
     }
 
     private static Map<Long, Long> toCountByMapId(List<MapActivityCount> counts) {
         return counts.stream()
-                .collect(Collectors.toMap(MapActivityCount::mapId, MapActivityCount::memberCount));
+                .collect(Collectors.toMap(MapActivityCount::mapId, MapActivityCount::count));
     }
 
     private static long max(Map<Long, Long> counts) {

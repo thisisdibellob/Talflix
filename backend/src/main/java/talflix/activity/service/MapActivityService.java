@@ -19,6 +19,7 @@ import talflix.activity.repository.MapZzimRepository;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -35,6 +36,8 @@ public class MapActivityService {
 
     /** Repeated views of the same map within this window are recorded once. */
     static final Duration VIEW_DEDUP_WINDOW = Duration.ofMinutes(30);
+
+    private static final ZoneId DOWNLOAD_ZONE = ZoneId.of("Asia/Seoul");
 
     private final MapLikeRepository mapLikeRepository;
     private final MapZzimRepository mapZzimRepository;
@@ -69,9 +72,29 @@ public class MapActivityService {
         }
     }
 
+    /**
+     * 같은 회원의 같은 맵 다운로드는 하루에 한 번만 기록한다.
+     * 동시 요청이 중복 기록되지 않도록 호출한 쪽에서 회원 행을 잠가야 한다.
+     */
     public void recordDownload(UUID memberUuid, Long mapId) {
-        mapDownloadRepository.save(MapDownload.create(memberUuid, mapId, now()));
-        publishChanged(memberUuid);
+        Instant now = now();
+        Instant startOfDay = now.atZone(DOWNLOAD_ZONE).toLocalDate().atStartOfDay(DOWNLOAD_ZONE).toInstant();
+        boolean downloadedToday = mapDownloadRepository.existsByMemberUuidAndMapIdAndCreatedAtGreaterThanEqual(
+                memberUuid,
+                mapId,
+                startOfDay
+        );
+
+        if (!downloadedToday) {
+            mapDownloadRepository.save(MapDownload.create(memberUuid, mapId, now));
+            publishChanged(memberUuid);
+        }
+    }
+
+    /** 맵의 누적 다운로드 수. 같은 회원이 같은 맵을 하루에 여러 번 받아도 한 번으로 센다. */
+    @Transactional(readOnly = true)
+    public long countDownloads(Long mapId) {
+        return mapDownloadRepository.countByMapId(mapId);
     }
 
     public void recordView(UUID memberUuid, Long mapId) {

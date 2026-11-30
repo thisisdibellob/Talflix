@@ -23,7 +23,7 @@ public record DetailMapInfoResponse(
         boolean isFavorite,
         Integer likeCount,
         Integer favoriteCount,
-        Integer downloadCount,
+        long downloadCount,
         List<SimpleMapInfo> recommendMaps,
         List<String> imageUrls
 ) {
@@ -33,7 +33,8 @@ public record DetailMapInfoResponse(
             List<SimpleMapInfo> recommendMaps,
             List<String> imageUrls,
             boolean isLike,
-            boolean isFavorite
+            boolean isFavorite,
+            long downloadCount
     ) {
         return new DetailMapInfoResponse(
                 escapeMap.getUuid(),
@@ -51,7 +52,7 @@ public record DetailMapInfoResponse(
                 isFavorite,
                 escapeMap.getLikeCount(),
                 escapeMap.getFavoriteCount(),
-                escapeMap.getDownloadCount(),
+                downloadCount,
                 List.copyOf(recommendMaps),
                 List.copyOf(imageUrls)
         );

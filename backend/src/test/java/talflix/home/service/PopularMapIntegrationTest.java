@@ -1,5 +1,6 @@
 package talflix.home.service;
 
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -45,6 +46,9 @@ class PopularMapIntegrationTest {
     MapLikeRepository mapLikeRepository;
     @Autowired
     MapDownloadRepository mapDownloadRepository;
+
+    @Autowired
+    EntityManager entityManager;
 
     @MockitoBean
     MapImageService mapImageService;
@@ -99,13 +103,40 @@ class PopularMapIntegrationTest {
     }
 
     @Test
+    void withdrawnMemberDownloadsCountOnlyInTotals() {
+        // 0번은 탈퇴한 회원만 최근에 받아서 최근 인기작이 아니고, 누적으로만 뒤를 채운다.
+        download(second, 0, now);
+        total(1, 0, 3);
+        download(first, 2, now);
+        withdraw(second);
+
+        assertThat(popularMapService.findPopularMaps(1)).containsExactly(maps.get(2));
+        assertThat(popularMapService.findPopularMaps(3))
+                .containsExactly(maps.get(2), maps.get(1), maps.get(0));
+    }
+
+    @Test
+    void keepsDownloadsAfterWithdrawal() {
+        download(second, 0, now);
+        withdraw(second);
+
+        assertThat(mapDownloadRepository.countByMapId(maps.get(0).getId())).isEqualTo(1);
+        assertThat(mapDownloadRepository.findAll()).singleElement()
+                .satisfies(download -> assertThat(download.getMemberUuid()).isNull());
+        assertThat(mapDownloadRepository.countLikeRates()).singleElement()
+                .satisfies(rate -> assertThat(rate.downloaders()).isZero());
+    }
+
+    @Test
     void ignoresActivityOutsidePeriod() {
         download(first, 0, now.minus(Duration.ofDays(8)));
         like(first, 0, now.minus(Duration.ofDays(8)));
         download(first, 1, now.minus(Duration.ofDays(6)));
 
         assertThat(popularMapService.findPopularMaps(1)).containsExactly(maps.get(1));
-        assertThat(popularMapService.findPopularMaps(2)).isEmpty();
+        // 기간 밖의 다운로드는 최근 인기작 뒤를 채우는 누적 점수에만 쓰인다.
+        assertThat(popularMapService.findPopularMaps(2)).containsExactly(maps.get(1), maps.get(0));
+        assertThat(popularMapService.findPopularMaps(3)).isEmpty();
     }
 
     @Test
@@ -212,13 +243,21 @@ class PopularMapIntegrationTest {
         mapDownloadRepository.saveAndFlush(MapDownload.create(member.getUuid(), maps.get(index).getId(), at));
     }
 
+    private void withdraw(Member member) {
+        memberRepository.delete(member);
+        memberRepository.flush();
+        entityManager.clear();
+        maps.replaceAll(map -> escapeMapRepository.findById(map.getId()).orElseThrow());
+    }
+
     private void total(int index, int likes, int downloads) {
         EscapeMap map = maps.get(index);
         for (int i = 0; i < likes; i++) {
             map.increaseLikeCount();
         }
+        // 최근 기간 밖의 다운로드라 누적 점수에만 반영된다.
         for (int i = 0; i < downloads; i++) {
-            map.increaseDownloadCount();
+            download(first, index, now.minus(Duration.ofDays(30 + i)));
         }
         escapeMapRepository.saveAndFlush(map);
     }

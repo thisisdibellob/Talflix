@@ -52,14 +52,15 @@ public class EscapeMapService {
 
         List<SimpleMapInfo> recommendMaps = recommendService.getRecommendMaps(findMap);
         List<String> imageUrls = mapImageService.createImageUrls(findMap.getCode());
-
+        long downloadCount = mapActivityService.countDownloads(findMap.getId());
 
         return DetailMapInfoResponse.create(
                 findMap,
                 recommendMaps,
                 imageUrls,
                 isLike,
-                isFavorite
+                isFavorite,
+                downloadCount
         );
     }
 
