@@ -11,19 +11,21 @@ import {
 import { useFloatingTabBarLayout } from '../../app/navigation/floatingTabBar';
 import { useMainTabNavigation } from '../../app/navigation/types';
 import { useAuth } from '../../app/providers/AuthProvider';
+import { RankedMapRow } from '../../components/RankedMapRow';
 import { SimpleMapRow } from '../../components/SimpleMapRow';
 import { colors } from '../../constants/theme';
 import { getImageAsset } from '../../data/images.generated';
 import { useAsyncData } from '../../hooks/useAsyncData';
 import { useAuthGate } from '../../hooks/useAuthGate';
+import { useRecommendedMaps } from '../../hooks/useRecommendedMaps';
 import { getHome, type HomeCategory } from '../../services/home/homeService';
 import type { SimpleMapInfo } from '../../types/content';
 import { HomeBannerCarousel } from './HomeBannerCarousel';
-import { useRecommendedMaps } from './useRecommendedMaps';
 
 const HOME_BANNER_CATEGORY = '홈배너';
 const RECENT_CATEGORY = '최신작';
 const ORIGINAL_CATEGORY = '탈플릭스 오리지널 작품';
+const POPULAR_CATEGORY = '인기작';
 
 type HomeRow = HomeCategory & { key: string };
 
@@ -113,11 +115,15 @@ export function HomeScreen() {
         renderItem={({ item }) => (
           <View style={styles.section}>
             <Text style={styles.heading}>{item.category}</Text>
-            <SimpleMapRow
-              maps={item.maps}
-              onPress={openMap}
-              cardWidth={item.category === ORIGINAL_CATEGORY ? 250 : 150}
-            />
+            {item.category === POPULAR_CATEGORY ? (
+              <RankedMapRow maps={item.maps} onPress={openMap} />
+            ) : (
+              <SimpleMapRow
+                maps={item.maps}
+                onPress={openMap}
+                cardWidth={item.category === ORIGINAL_CATEGORY ? 250 : 150}
+              />
+            )}
           </View>
         )}
         ListEmptyComponent={

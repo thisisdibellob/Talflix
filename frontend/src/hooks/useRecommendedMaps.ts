@@ -3,14 +3,14 @@ import { useFocusEffect } from '@react-navigation/native';
 import {
   getRecommendedMaps,
   type HomeCategory,
-} from '../../services/home/homeService';
+} from '../services/home/homeService';
 
-/** 홈 탭에 다시 들어왔을 때 추천을 새로 불러오는 최소 간격. */
+/** 화면에 다시 들어왔을 때 추천을 새로 불러오는 최소 간격. */
 const RELOAD_INTERVAL_MS = 60 * 1000;
 
 /**
  * 로그인한 회원의 추천작. 로그인 상태가 아니거나 불러오지 못하면 null이다.
- * 홈 탭에 돌아오면 새로 불러오고, 그동안은 이전 추천을 그대로 보여준다.
+ * 화면에 돌아오면 새로 불러오고, 그동안은 이전 추천을 그대로 보여준다.
  */
 export function useRecommendedMaps(
   isAuthenticated: boolean,
@@ -44,7 +44,7 @@ export function useRecommendedMaps(
           }
         })
         .catch(() => {
-          // 추천은 부가 콘텐츠라, 실패하면 나머지 홈 화면만 보여준다.
+          // 추천은 부가 콘텐츠라, 실패하면 나머지 화면만 보여준다.
         });
 
       return () => {
