@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { mapDownloads } from '../services/download/mapDownloadStore';
 import {
   hasMapFolderAccess,
   requestMapFolderAccess,
@@ -9,6 +10,8 @@ import {
 export function useMemberMapRefresh(
   enabled: boolean,
   load: () => Promise<void>,
+  /** 화면이 열려 있는 동안 맵 다운로드가 끝나면 다시 불러온다. */
+  { refreshOnDownload = false }: { refreshOnDownload?: boolean } = {},
 ) {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -77,11 +80,17 @@ export function useMemberMapRefresh(
         if (next === 'active' && previous !== 'active') refresh();
         previous = next;
       });
+      const unsubscribe = refreshOnDownload
+        ? mapDownloads.onEvent(event => {
+            if (event.type === 'completed') refresh();
+          })
+        : undefined;
       return () => {
         focused.current = false;
         subscription.remove();
+        unsubscribe?.();
       };
-    }, [refresh]),
+    }, [refresh, refreshOnDownload]),
   );
 
   return { refreshing, error, refresh, needsFolderAccess, requestFolderAccess };

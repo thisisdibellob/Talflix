@@ -20,7 +20,9 @@ export type LegacyIconName =
   | 'play'
   | 'star'
   | 'bolt'
-  | 'time';
+  | 'time'
+  | 'retry'
+  | 'folder';
 
 const names = {
   home: 'home',
@@ -41,6 +43,8 @@ const names = {
   star: 'star',
   bolt: 'bolt',
   time: 'access-time',
+  retry: 'refresh',
+  folder: 'folder-open',
 } as const;
 
 export function LegacyIcon({

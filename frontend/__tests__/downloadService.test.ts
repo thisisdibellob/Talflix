@@ -25,6 +25,11 @@ jest.mock('react-native-blob-util', () => ({
 const fetchFile = jest.fn();
 const fs = jest.mocked(ReactNativeBlobUtil.fs);
 const config = jest.mocked(ReactNativeBlobUtil.config);
+const state = (status: string, received = 0, total = -1) => ({
+  status,
+  received,
+  total,
+});
 const url = 'https://example.com/map.mcworld';
 const temporaryPath = () => config.mock.calls[0][0].path!;
 
@@ -75,6 +80,26 @@ describe('downloadFile', () => {
     expect(fs.unlink).toHaveBeenCalledWith(temporaryPath());
   });
 
+  it('reports iOS progress with an unknown total as null', async () => {
+    const progress = jest.fn();
+    fetchFile.mockReturnValue(
+      Object.assign(Promise.resolve({ info: () => ({ status: 200 }) }), {
+        progress,
+      }),
+    );
+    const onProgress = jest.fn();
+
+    await downloadFile(url, 'map.mcworld', { onProgress });
+    const report = progress.mock.calls[0][1];
+    report(5, 20);
+    report(0, -1);
+
+    expect(onProgress.mock.calls).toEqual([
+      [{ status: 'running', received: 5, total: 20 }],
+      [{ status: 'running', received: 0, total: null }],
+    ]);
+  });
+
   it('cleans up partial downloads after a network failure', async () => {
     fetchFile.mockRejectedValue(new Error('Network failure'));
 
@@ -107,7 +132,7 @@ describe('downloadFile', () => {
     Platform.OS = 'android';
     NativeModules.TalflixDownload.downloadFile.mockResolvedValue(7);
     NativeModules.TalflixDownload.getDownloadStatus.mockResolvedValue(
-      'success',
+      state('success'),
     );
 
     const result = await downloadFile(url, 'map.mcworld');
@@ -127,10 +152,16 @@ describe('downloadFile', () => {
       const native = NativeModules.TalflixDownload;
       native.downloadFile.mockResolvedValue(7);
       native.getDownloadStatus
-        .mockResolvedValueOnce('running')
-        .mockResolvedValueOnce('success');
+        .mockResolvedValueOnce(state('paused', 5, -1))
+        .mockResolvedValueOnce(state('running', 10, 20))
+        .mockResolvedValueOnce(state('success', 20, 20));
       const finished = jest.fn();
-      const download = downloadFile(url, 'map.mcworld').then(finished);
+      const onProgress = jest.fn();
+      const onEnqueued = jest.fn();
+      const download = downloadFile(url, 'map.mcworld', {
+        onProgress,
+        onEnqueued,
+      }).then(finished);
 
       await jest.advanceTimersByTimeAsync(0);
       expect(native.getDownloadStatus).toHaveBeenCalledWith(7);
@@ -139,6 +170,11 @@ describe('downloadFile', () => {
       await jest.advanceTimersByTimeAsync(1000);
       await download;
       expect(finished).toHaveBeenCalledWith({ savedTo: 'android-downloads' });
+      expect(onEnqueued).toHaveBeenCalledWith(7);
+      expect(onProgress.mock.calls).toEqual([
+        [{ status: 'paused', received: 5, total: null }],
+        [{ status: 'running', received: 10, total: 20 }],
+      ]);
     } finally {
       jest.useRealTimers();
     }
@@ -149,10 +185,10 @@ describe('downloadFile', () => {
     const native = NativeModules.TalflixDownload;
     native.downloadFile.mockResolvedValue(7);
 
-    native.getDownloadStatus.mockResolvedValue('failed');
+    native.getDownloadStatus.mockResolvedValue(state('failed'));
     await expect(downloadFile(url, 'map.mcworld')).rejects.toThrow();
 
-    native.getDownloadStatus.mockResolvedValue('cancelled');
+    native.getDownloadStatus.mockResolvedValue(state('cancelled'));
     await expect(downloadFile(url, 'map.mcworld')).resolves.toBeNull();
   });
 });

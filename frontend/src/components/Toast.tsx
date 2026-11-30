@@ -4,7 +4,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../constants/theme';
 
 /** Bottom notice that fades out on its own; pass a new message object to show it again. */
-export function Toast({ message, onHide }: { message: { text: string } | null; onHide: () => void }) {
+export function Toast({
+  message,
+  onHide,
+  bottomOffset = 24,
+}: {
+  message: { text: string } | null;
+  onHide: () => void;
+  /** 화면 아래 안전 영역에서 띄울 거리. */
+  bottomOffset?: number;
+}) {
   const opacity = useRef(new Animated.Value(0)).current;
   const insets = useSafeAreaInsets();
   useEffect(() => {
@@ -22,7 +31,7 @@ export function Toast({ message, onHide }: { message: { text: string } | null; o
   return (
     <Animated.View
       pointerEvents="none"
-      style={[styles.toast, { bottom: insets.bottom + 24, opacity }]}
+      style={[styles.toast, { bottom: insets.bottom + bottomOffset, opacity }]}
       accessibilityLiveRegion="polite"
     >
       <Text style={styles.text}>{message.text}</Text>

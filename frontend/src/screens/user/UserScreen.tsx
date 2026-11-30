@@ -61,7 +61,9 @@ export function UserScreen() {
   const { favorites, likes, downloads, downloadLimit } = useMemberMaps();
   const { profileImage, profileName } = useProfile();
   const { refreshing, error, refresh, needsFolderAccess, requestFolderAccess } =
-    useMemberMapRefresh(isAuthenticated, loadMember);
+    useMemberMapRefresh(isAuthenticated, loadMember, {
+      refreshOnDownload: true,
+    });
   const usedSlots = useMemo(() => usedStorageSlots(downloads), [downloads]);
   const storageLimit = !needsFolderAccess && !error ? downloadLimit : null;
   const [storageInfoVisible, setStorageInfoVisible] = useState(false);

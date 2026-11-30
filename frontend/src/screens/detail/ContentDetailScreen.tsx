@@ -130,7 +130,7 @@ function DetailContent({
         }
       />
 
-      <MapActionButton uuid={detail.uuid} />
+      <MapActionButton uuid={detail.uuid} title={detail.title} />
 
       <ReactionBar
         favorite={favorite}

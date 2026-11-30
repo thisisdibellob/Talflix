@@ -33,7 +33,9 @@ export function DownloadsScreen({ navigation }: Props) {
   const { isAuthenticated } = useAuth();
   const { downloads, downloadLimit, refreshMemberMaps } = useMemberMaps();
   const { refreshing, error, refresh, needsFolderAccess, requestFolderAccess } =
-    useMemberMapRefresh(isAuthenticated, refreshMemberMaps);
+    useMemberMapRefresh(isAuthenticated, refreshMemberMaps, {
+      refreshOnDownload: true,
+    });
   const usedSlots = useMemo(() => usedStorageSlots(downloads), [downloads]);
   const [storageInfoVisible, setStorageInfoVisible] = useState(false);
 

@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   findLocalMapFile,
+  hasMapFolderAccess,
   type LocalMapFile,
 } from '../services/download/localMapService';
 
@@ -12,6 +13,7 @@ import {
  */
 export function useLocalMapFile(uuid: string) {
   const [file, setFile] = useState<LocalMapFile | null>(null);
+  const [folderAccess, setFolderAccess] = useState(true);
   const [checked, setChecked] = useState(false);
   const latestCheck = useRef(0);
 
@@ -19,10 +21,16 @@ export function useLocalMapFile(uuid: string) {
     latestCheck.current += 1;
     const current = latestCheck.current;
     // 폴더를 읽지 못하면 다운로드 버튼을 그대로 쓸 수 있게 둔다.
-    const found = await findLocalMapFile(uuid).catch(() => null);
-    if (current !== latestCheck.current) return;
-    setFile(found);
-    setChecked(true);
+    const [found, access] = await Promise.all([
+      findLocalMapFile(uuid).catch(() => null),
+      hasMapFolderAccess().catch(() => true),
+    ]);
+    if (current === latestCheck.current) {
+      setFile(found);
+      setFolderAccess(access);
+      setChecked(true);
+    }
+    return found;
   }, [uuid]);
 
   useFocusEffect(
@@ -35,5 +43,5 @@ export function useLocalMapFile(uuid: string) {
     }, [check]),
   );
 
-  return { file, checked, check };
+  return { file, folderAccess, checked, check };
 }
