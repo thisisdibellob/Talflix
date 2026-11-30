@@ -90,7 +90,7 @@ class MapDownloadServiceTest {
         assertEquals(4, response.remainingDownloads());
         assertEquals(5, response.dailyLimit());
         assertEquals(List.of("001001"), member.getDownloadMaps());
-        assertEquals("001001.mcworld", response.fileName());
+        assertEquals(escapeMap.getUuid() + ".mcworld", response.fileName());
         verify(memberRepository).findByUuidForUpdate(member.getUuid());
         verify(escapeMapRepository).findByUuid(mapUuid);
         verify(mapActivityService).recordDownload(member.getUuid(), escapeMap.getId());

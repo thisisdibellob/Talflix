@@ -61,8 +61,9 @@ public class MapDownloadService {
         String objectKey =
                 "escape-maps/" + escapeMap.getCode() + ".mcworld";
 
+        // 앱이 기기 파일명으로 맵을 식별하므로 code 대신 uuid를 사용한다.
         String fileName =
-                escapeMap.getCode() + ".mcworld";
+                escapeMap.getUuid() + ".mcworld";
 
         GetObjectRequest getObjectRequest =
                 GetObjectRequest.builder()

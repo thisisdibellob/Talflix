@@ -79,18 +79,20 @@ public class EscapeMapService {
         List<SimpleMapInfo> zzimMaps = getMapsInOrder(member.getZzimMaps());
 
         int maxStorageCount = member.getMaxStorageCount() == null ? 10 : member.getMaxStorageCount();
-        List<String> codes = request == null || request.codes() == null
+        List<UUID> uuids = request == null || request.uuids() == null
                 ? List.of()
-                : request.codes().stream()
+                : request.uuids().stream()
                         .filter(Objects::nonNull)
+                        .map(this::parseUuid)
+                        .flatMap(Optional::stream)
                         .distinct()
                         .limit(maxStorageCount)
                         .toList();
 
-        List<DownloadedMapInfo> downloadedMaps = escapeMapRepository.findAllByCodeIn(codes)
+        List<DownloadedMapInfo> downloadedMaps = escapeMapRepository.findAllByUuidIn(uuids)
                 .stream()
                 .map(map -> new DownloadedMapInfo(
-                        map.getCode(),
+                        map.getUuid(),
                         map.getTitle(),
                         simpleMapInfoMapper.from(map)
                                 .map(SimpleMapInfo::thumbnailUrl)
@@ -99,6 +101,15 @@ public class EscapeMapService {
                 .toList();
 
         return new MemberMapInfo(likeMaps, zzimMaps, downloadedMaps, maxStorageCount);
+    }
+
+    // 기기 파일명에서 온 값이라 UUID가 아닐 수 있다. 하나 때문에 요청 전체가 실패하지 않게 제외한다.
+    private Optional<UUID> parseUuid(String value) {
+        try {
+            return Optional.of(UUID.fromString(value));
+        } catch (IllegalArgumentException exception) {
+            return Optional.empty();
+        }
     }
 
     private List<SimpleMapInfo> getMapsInOrder(List<String> mapCodes) {
