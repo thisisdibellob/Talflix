@@ -1,5 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, Text } from 'react-native';
+import {
+  Alert,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { LegacyIcon } from '../../../components/LegacyIcon';
 import { colors } from '../../../constants/theme';
 import { useLocalMapFile } from '../../../hooks/useLocalMapFile';
@@ -11,6 +18,8 @@ import {
 import { needsCellularConfirm } from '../../../services/download/downloadPreferences';
 import { openLocalMapFile } from '../../../services/download/localMapService';
 import { errorMessage } from '../../../utils/errorMessage';
+
+const PRESS_COLOR = 'rgba(0, 0, 0, 0.18)';
 
 /** 기기에 맵 파일이 있으면 플레이하기, 없으면 다운로드 버튼. */
 export function MapActionButton({ uuid }: { uuid: string }) {
@@ -107,39 +116,55 @@ export function MapActionButton({ uuid }: { uuid: string }) {
   const downloadLabel = isDownloading ? '다운로드 중...' : '다운로드';
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityHint={
-        playable && Platform.OS === 'ios'
-          ? '공유 메뉴에서 Minecraft를 선택하세요.'
-          : undefined
-      }
-      style={[styles.button, playable && styles.play, busy && styles.disabled]}
-      onPress={playable ? play : download}
-      disabled={busy || !checked}
+    <View
+      style={[styles.clip, playable && styles.play, busy && styles.disabled]}
     >
-      <LegacyIcon
-        name={playable ? 'play' : 'download'}
-        size={22}
-        color={colors.black}
-      />
-      <Text style={styles.text}>{playable ? '플레이하기' : downloadLabel}</Text>
-    </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint={
+          playable && Platform.OS === 'ios'
+            ? '공유 메뉴에서 Minecraft를 선택하세요.'
+            : undefined
+        }
+        android_ripple={{ color: PRESS_COLOR, borderless: false }}
+        style={({ pressed }) => [
+          styles.button,
+          pressed && Platform.OS === 'ios' && styles.pressed,
+        ]}
+        onPress={playable ? play : download}
+        disabled={busy || !checked}
+      >
+        <LegacyIcon
+          name={playable ? 'play' : 'download'}
+          size={22}
+          color={colors.black}
+        />
+        <Text style={styles.text}>
+          {playable ? '플레이하기' : downloadLabel}
+        </Text>
+      </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  button: {
-    height: 56,
+  // Android ripple은 자기 뷰의 borderRadius로 잘리지 않으므로 부모에서 둥글게 클리핑
+  clip: {
     marginHorizontal: 20,
     marginTop: 28,
     borderRadius: 10,
+    overflow: 'hidden',
     backgroundColor: colors.point,
+  },
+  button: {
+    height: 56,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
+  // iOS에는 ripple이 없어 누르는 동안 같은 색을 덮는다.
+  pressed: { backgroundColor: PRESS_COLOR },
   play: { backgroundColor: colors.play },
   disabled: { opacity: 0.6 },
   text: { color: colors.black, fontSize: 16, fontWeight: '700' },
