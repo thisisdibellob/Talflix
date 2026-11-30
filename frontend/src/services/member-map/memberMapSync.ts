@@ -22,7 +22,7 @@ function validateResponse(response: MemberMapInfo): void {
     value.every(
       map =>
         map &&
-        typeof map.code === 'string' &&
+        typeof map.uuid === 'string' &&
         typeof map.title === 'string' &&
         map.title.trim() &&
         (map.thumbnailUrl === null || typeof map.thumbnailUrl === 'string'),
@@ -51,21 +51,21 @@ export async function synchronizeMemberMaps(
   }
   const snapshot = await listLocalMapFiles();
   if (!isCurrent()) return null;
-  const codes = [...new Set(snapshot.map(file => file.code))];
-  const response = await getMemberMaps(codes);
+  const uuids = [...new Set(snapshot.map(file => file.uuid))];
+  const response = await getMemberMaps(uuids);
   if (!isCurrent()) return null;
   validateResponse(response);
 
   // Only reconcile the files sent with this request, never new downloads.
   const currentFiles = await listLocalMapFiles();
-  const serverMapByCode = new Map(
-    response.downloadedMaps.map(map => [map.code, map]),
+  const serverMapByUuid = new Map(
+    response.downloadedMaps.map(map => [map.uuid, map]),
   );
   const downloads: DownloadedMap[] = [];
   for (const file of snapshot) {
     if (!isCurrent()) return null;
     if (!currentFiles.some(current => sameLocalFile(file, current))) continue;
-    const serverMap = serverMapByCode.get(file.code);
+    const serverMap = serverMapByUuid.get(file.uuid);
     if (serverMap) {
       downloads.push({
         ...file,

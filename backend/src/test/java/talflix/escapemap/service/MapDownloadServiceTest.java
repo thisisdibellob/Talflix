@@ -9,6 +9,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
+import talflix.activity.service.MapActivityService;
 import talflix.escapemap.domain.EscapeMap;
 import talflix.escapemap.domain.type.Difficulty;
 import talflix.escapemap.domain.type.Genre;
@@ -47,6 +48,9 @@ class MapDownloadServiceTest {
     S3Presigner s3Presigner;
 
     @Mock
+    MapActivityService mapActivityService;
+
+    @Mock
     PresignedGetObjectRequest presignedGetObjectRequest;
 
     MapDownloadService mapDownloadService;
@@ -56,7 +60,8 @@ class MapDownloadServiceTest {
         mapDownloadService = new MapDownloadService(
                 escapeMapRepository,
                 memberRepository,
-                s3Presigner
+                s3Presigner,
+                mapActivityService
         );
         ReflectionTestUtils.setField(mapDownloadService, "bucket", "test-bucket");
 
@@ -67,52 +72,53 @@ class MapDownloadServiceTest {
     }
 
     @Test
-    void incrementsDownloadCountAfterCreatingDownloadUrl() {
-        UUID mapUuid = UUID.randomUUID();
+    void recordsDownloadAfterCreatingDownloadUrl() {
+        UUID mapId = UUID.randomUUID();
         Member member = createMember();
         EscapeMap escapeMap = createEscapeMap();
-        when(memberRepository.findByUuidForUpdate(member.getUuid()))
+        when(memberRepository.findByIdForUpdate(member.getId()))
                 .thenReturn(Optional.of(member));
-        when(escapeMapRepository.findByUuidForUpdate(mapUuid))
+        when(escapeMapRepository.findByUuid(mapId))
                 .thenReturn(Optional.of(escapeMap));
 
         MapDownloadResponse response = mapDownloadService.createDownloadUrl(
-                member.getUuid(),
-                mapUuid
+                member.getId(),
+                mapId
         );
 
-        assertEquals(1, escapeMap.getDownloadCount());
         assertEquals(1, member.getCurrentDownloadCount());
         assertEquals(4, response.remainingDownloads());
         assertEquals(5, response.dailyLimit());
         assertEquals(List.of("001001"), member.getDownloadMaps());
-        assertEquals("001001.mcworld", response.fileName());
-        verify(memberRepository).findByUuidForUpdate(member.getUuid());
-        verify(escapeMapRepository).findByUuidForUpdate(mapUuid);
+        assertEquals(escapeMap.getUuid() + ".mcworld", response.fileName());
+        verify(memberRepository).findByIdForUpdate(member.getId());
+        verify(escapeMapRepository).findByUuid(mapId);
+        verify(mapActivityService).recordDownload(member.getId(), escapeMap.getId());
     }
 
     @Test
     void rejectsDownloadAfterMemberUsesDailyLimit() {
-        UUID mapUuid = UUID.randomUUID();
+        UUID mapId = UUID.randomUUID();
         Member member = createMember();
         EscapeMap escapeMap = createEscapeMap();
-        when(memberRepository.findByUuidForUpdate(member.getUuid()))
+        when(memberRepository.findByIdForUpdate(member.getId()))
                 .thenReturn(Optional.of(member));
-        when(escapeMapRepository.findByUuidForUpdate(mapUuid))
+        when(escapeMapRepository.findByUuid(mapId))
                 .thenReturn(Optional.of(escapeMap));
 
         for (int count = 0; count < 5; count++) {
-            mapDownloadService.createDownloadUrl(member.getUuid(), mapUuid);
+            mapDownloadService.createDownloadUrl(member.getId(), mapId);
         }
 
         assertThrows(
                 DailyDownloadLimitExceededException.class,
-                () -> mapDownloadService.createDownloadUrl(member.getUuid(), mapUuid)
+                () -> mapDownloadService.createDownloadUrl(member.getId(), mapId)
         );
         assertEquals(5, member.getCurrentDownloadCount());
-        assertEquals(5, escapeMap.getDownloadCount());
         verify(s3Presigner, times(5))
                 .presignGetObject(any(GetObjectPresignRequest.class));
+        verify(mapActivityService, times(5))
+                .recordDownload(member.getId(), escapeMap.getId());
     }
 
     private Member createMember() {

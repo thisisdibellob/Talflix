@@ -9,12 +9,14 @@ import {
 } from 'react-native';
 import { useFloatingTabBarLayout } from '../../app/navigation/floatingTabBar';
 import { useMainTabNavigation } from '../../app/navigation/types';
+import { useAuth } from '../../app/providers/AuthProvider';
 import { colors } from '../../constants/theme';
 import { LegacyIcon } from '../../components/LegacyIcon';
 import { SimpleMapCard } from '../../components/SimpleMapCard';
 import { useGridLayout } from '../../hooks/useGridLayout';
 import { useNearEndLoader } from '../../hooks/useNearEndLoader';
 import { usePagedList, type FetchPage } from '../../hooks/usePagedList';
+import { useRecommendedMaps } from '../../hooks/useRecommendedMaps';
 import {
   searchByCategory,
   searchByCreator,
@@ -48,6 +50,8 @@ function mapMergeKey(map: SimpleMapInfo, index: number) {
 export function SearchScreen() {
   const { contentPaddingBottom } = useFloatingTabBarLayout();
   const navigation = useMainTabNavigation();
+  const { isAuthenticated } = useAuth();
+  const recommended = useRecommendedMaps(isAuthenticated);
   const listRef = useRef<FlatList<SimpleMapInfo[]>>(null);
   const { columns, cardWidth } = useGridLayout();
 
@@ -148,7 +152,11 @@ export function SearchScreen() {
   // row and then jump once the next page fills it in. The held-back maps
   // aren't dropped — they lead the grid once the next page arrives. On the
   // last page, or if loading the next one failed, everything is shown.
+  // Before any search, the grid shows the member's recommendations instead.
   const gridMaps = useMemo(() => {
+    if (!searchEnabled) {
+      return recommended?.maps ?? [];
+    }
     const gridCandidates = topResult ? results.slice(1) : results;
     if (!maps.hasNext || errorMessage) {
       return gridCandidates;
@@ -157,7 +165,15 @@ export function SearchScreen() {
       0,
       Math.floor(gridCandidates.length / columns) * columns,
     );
-  }, [columns, errorMessage, maps.hasNext, results, topResult]);
+  }, [
+    columns,
+    errorMessage,
+    maps.hasNext,
+    recommended,
+    results,
+    searchEnabled,
+    topResult,
+  ]);
 
   const rows = useMemo(() => {
     const chunks: SimpleMapInfo[][] = [];
@@ -258,7 +274,10 @@ export function SearchScreen() {
                 />
               </>
             )}
-            {gridMaps.length > 0 && (
+            {!searchEnabled && recommended && (
+              <SectionTitle title={recommended.category} />
+            )}
+            {searchEnabled && gridMaps.length > 0 && (
               // Count is all matching maps, including the one shown on top.
               <SectionTitle title="맵" count={maps.total} />
             )}

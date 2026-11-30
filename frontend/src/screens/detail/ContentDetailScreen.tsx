@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   Share,
@@ -10,6 +9,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { RootStackScreenProps } from '../../app/navigation/types';
 import {
   useMemberMaps,
@@ -19,14 +19,12 @@ import { LegacyIcon } from '../../components/LegacyIcon';
 import { SimpleMapCard } from '../../components/SimpleMapCard';
 import { colors } from '../../constants/theme';
 import { useAsyncData } from '../../hooks/useAsyncData';
-import { ApiError } from '../../services/api/apiClient';
-import {
-  downloadEscapeMap,
-  getEscapeMapDetail,
-} from '../../services/content/contentService';
+import { getEscapeMapDetail } from '../../services/content/contentService';
 import type { EscapeMapDetail, SimpleMapInfo } from '../../types/content';
 import { CategorySummary } from './components/CategorySummary';
 import { ImageCarousel } from './components/ImageCarousel';
+import { MapActionButton } from './components/MapActionButton';
+import { MapHeading } from './components/MapHeading';
 import { MapInfoCard } from './components/MapInfoCard';
 import { ReactionBar } from './components/ReactionBar';
 
@@ -87,9 +85,9 @@ function DetailContent({
   navigation: Props['navigation'];
 }) {
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const { favorites, likes, setFavorite, setLike } = useMemberMaps();
   const [likeCount, setLikeCount] = useState(detail.likeCount);
-  const [isDownloading, setIsDownloading] = useState(false);
 
   const mapInfo = toSimpleMap(detail);
   const favorite = favorites.some(item => item.uuid === detail.uuid);
@@ -99,40 +97,6 @@ function DetailContent({
     const nextLiked = !liked;
     setLike(mapInfo, nextLiked);
     setLikeCount(previous => Math.max(0, previous + (nextLiked ? 1 : -1)));
-  };
-
-  const download = async () => {
-    if (isDownloading) {
-      return;
-    }
-
-    setIsDownloading(true);
-    try {
-      const result = await downloadEscapeMap(detail.uuid);
-      if (result.savedTo === 'ios-files') {
-        Alert.alert(
-          '다운로드 완료',
-          '파일 앱의 "나의 iPhone → Talflix"에서 맵 파일을 확인할 수 있습니다.',
-        );
-      }
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 429) {
-        Alert.alert(
-          '오늘 다운로드 횟수 소진',
-          '오늘 다운로드 가능 횟수를 모두 사용했습니다.',
-        );
-        return;
-      }
-
-      Alert.alert(
-        '다운로드 실패',
-        error instanceof ApiError
-          ? error.message
-          : '맵 파일을 다운로드할 수 없습니다.',
-      );
-    } finally {
-      setIsDownloading(false);
-    }
   };
 
   const share = () =>
@@ -150,6 +114,15 @@ function DetailContent({
     >
       <ImageCarousel imageUrls={detail.imageUrls} />
 
+      <MapHeading
+        title={detail.title}
+        downloadCount={detail.downloadCount}
+        genres={detail.genres}
+        onPressGenre={genre =>
+          navigation.navigate('MapList', { kind: 'genre', genre })
+        }
+      />
+
       <CategorySummary
         detail={detail}
         onPressCategory={category =>
@@ -157,7 +130,7 @@ function DetailContent({
         }
       />
 
-      <MapInfoCard detail={detail} />
+      <MapActionButton uuid={detail.uuid} title={detail.title} />
 
       <ReactionBar
         favorite={favorite}
@@ -168,28 +141,15 @@ function DetailContent({
         onShare={share}
       />
 
-      <Pressable
-        style={[styles.download, isDownloading && styles.downloadDisabled]}
-        onPress={download}
-        disabled={isDownloading}
-      >
-        <Text style={styles.downloadText}>
-          {isDownloading ? '다운로드 중...' : '다운로드'}
-        </Text>
-      </Pressable>
-
-      <Pressable
-        style={styles.maker}
-        onPress={() =>
+      <MapInfoCard
+        detail={detail}
+        onPressCreator={() =>
           navigation.navigate('MapList', {
             kind: 'creator',
             creator: detail.creator,
           })
         }
-      >
-        <View style={styles.makerImage} />
-        <Text style={styles.makerName}>{detail.creator}</Text>
-      </Pressable>
+      />
 
       <Text style={styles.recommendTitle}>추천작</Text>
       <View style={styles.recommendGrid}>
@@ -203,9 +163,14 @@ function DetailContent({
         ))}
       </View>
 
-      <Pressable style={styles.back} onPress={navigation.goBack}>
-        <LegacyIcon name="back" size={26} color={colors.muted} />
-        <Text style={styles.backText}>돌아가기</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="뒤로 가기"
+        hitSlop={8}
+        style={[styles.back, { top: insets.top + 4 }]}
+        onPress={navigation.goBack}
+      >
+        <LegacyIcon name="back" size={22} color={colors.text} />
       </Pressable>
     </ScrollView>
   );
@@ -216,44 +181,15 @@ const styles = StyleSheet.create({
   centered: { alignItems: 'center', justifyContent: 'center' },
   content: { paddingBottom: 80 },
   missing: { color: colors.text, textAlign: 'center' },
-  download: {
-    height: 60,
-    marginHorizontal: 20,
-    marginTop: 25,
-    borderRadius: 10,
-    backgroundColor: colors.point,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  downloadDisabled: { opacity: 0.6 },
-  downloadText: { color: colors.black, fontSize: 14, fontWeight: '700' },
-  maker: {
-    height: 130,
-    marginTop: 50,
-    alignSelf: 'center',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-  },
-  makerImage: {
-    width: 90,
-    height: 90,
-    borderRadius: 45,
-    backgroundColor: colors.surface,
-  },
-  makerName: {
-    color: colors.text,
-    marginTop: 10,
-    fontSize: 16,
-  },
   recommendTitle: {
     color: colors.text,
     fontSize: 18,
     fontWeight: '700',
-    marginTop: 20,
+    marginTop: 32,
     marginLeft: 20,
   },
   recommendGrid: {
-    marginTop: 20,
+    marginTop: 14,
     marginLeft: 20,
     marginRight: 10,
     flexDirection: 'row',
@@ -261,17 +197,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   back: {
-    height: 40,
-    marginTop: 35,
-    marginBottom: 16,
-    paddingHorizontal: 18,
-    borderRadius: 20,
-    backgroundColor: colors.surface,
+    position: 'absolute',
+    left: 14,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(23, 23, 27, 0.7)',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
-    flexDirection: 'row',
-    alignSelf: 'center',
   },
-  backText: { color: colors.text, fontSize: 14 },
 });

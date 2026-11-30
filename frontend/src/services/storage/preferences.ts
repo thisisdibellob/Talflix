@@ -7,6 +7,8 @@ export const storageKeys = {
   accessTokenExpiresAt: 'access_token_expires_at',
   refreshToken: 'refresh_token',
   refreshTokenExpiresAt: 'refresh_token_expires_at',
+  wifiOnlyDownload: 'wifi_only_download',
+  androidDownloads: 'android_downloads',
 } as const;
 
 // 서버 동기화 이전 버전이 기기에 남겨 둔 데이터.

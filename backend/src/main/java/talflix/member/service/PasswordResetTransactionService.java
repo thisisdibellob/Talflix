@@ -41,7 +41,7 @@ public class PasswordResetTransactionService {
             return Optional.empty();
         }
 
-        passwordResetTokenRepository.deleteAllByMemberUuid(member.getUuid());
+        passwordResetTokenRepository.deleteAllByMemberId(member.getId());
 
         String resetToken = AuthTokenSupport.createToken();
         passwordResetTokenRepository.save(PasswordResetToken.create(
@@ -66,17 +66,17 @@ public class PasswordResetTransactionService {
 
         Member member = resetToken.getMember();
         List<String> accessTokenHashes =
-                authSessionRepository.findTokenHashesByMemberUuid(member.getUuid());
+                authSessionRepository.findTokenHashesByMemberId(member.getId());
 
         authSessionCache.evictAllRequired(accessTokenHashes);
-        refreshSessionRepository.deleteAllByMemberUuid(member.getUuid());
-        authSessionRepository.deleteAllByMemberUuid(member.getUuid());
-        familyRepository.deleteAllByMemberUuid(member.getUuid());
+        refreshSessionRepository.deleteAllByMemberId(member.getId());
+        authSessionRepository.deleteAllByMemberId(member.getId());
+        familyRepository.deleteAllByMemberId(member.getId());
 
         member.changePassword(passwordEncoder.encode(request.newPassword()));
         resetToken.markUsed(now);
-        passwordResetTokenRepository.deleteAllByMemberUuidAndIdNot(
-                member.getUuid(),
+        passwordResetTokenRepository.deleteAllByMemberIdAndIdNot(
+                member.getId(),
                 resetToken.getId()
         );
     }

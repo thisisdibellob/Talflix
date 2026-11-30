@@ -18,7 +18,7 @@ public interface RefreshSessionFamilyRepository extends JpaRepository<RefreshSes
     @Query("select family from RefreshSessionFamily family where family.id = :familyId")
     Optional<RefreshSessionFamily> findByIdForUpdate(@Param("familyId") String familyId);
 
-    void deleteAllByMemberUuid(UUID memberUuid);
+    void deleteAllByMemberId(UUID memberId);
 
     @Modifying
     @Query("delete from RefreshSessionFamily family where family.expiresAt <= :now")

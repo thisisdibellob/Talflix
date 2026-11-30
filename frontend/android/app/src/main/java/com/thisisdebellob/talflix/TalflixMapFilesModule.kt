@@ -101,9 +101,13 @@ class TalflixMapFilesModule(private val context: ReactApplicationContext) :
   private fun pendingNames(): Set<String> {
     val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
     val names = mutableSetOf<String>()
+    val failedIds = mutableMapOf<String, Long>()
+    val successIds = mutableMapOf<String, Long>()
     manager.query(DownloadManager.Query().setFilterByStatus(
-      DownloadManager.STATUS_PENDING or DownloadManager.STATUS_RUNNING or DownloadManager.STATUS_PAUSED or DownloadManager.STATUS_FAILED
+      DownloadManager.STATUS_PENDING or DownloadManager.STATUS_RUNNING or DownloadManager.STATUS_PAUSED or DownloadManager.STATUS_FAILED or
+        DownloadManager.STATUS_SUCCESSFUL
     ))?.use { cursor ->
+      val id = cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_ID)
       val title = cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TITLE)
       val status = cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)
       val reason = cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON)
@@ -114,8 +118,22 @@ class TalflixMapFilesModule(private val context: ReactApplicationContext) :
         if (cursor.getInt(status) == DownloadManager.STATUS_FAILED &&
           cursor.getInt(reason) == DownloadManager.ERROR_FILE_ALREADY_EXISTS) continue
         val path = cursor.getString(location)?.let(Uri::parse)?.path
-        if (path == null || File(path).parentFile == directory) names.add(cursor.getString(title))
+        if (path != null && File(path).parentFile != directory) continue
+        val name = cursor.getString(title)
+        val downloadId = cursor.getLong(id)
+        when (cursor.getInt(status)) {
+          DownloadManager.STATUS_FAILED ->
+            failedIds[name] = maxOf(failedIds[name] ?: downloadId, downloadId)
+          DownloadManager.STATUS_SUCCESSFUL ->
+            successIds[name] = maxOf(successIds[name] ?: downloadId, downloadId)
+          else -> names.add(name)
+        }
       }
+    }
+    // 실패한 뒤 다시 받아 성공했다면 예전 실패 기록 때문에 파일을 숨기지 않는다.
+    failedIds.forEach { (name, failedId) ->
+      val successId = successIds[name]
+      if (successId == null || successId < failedId) names.add(name)
     }
     return names
   }

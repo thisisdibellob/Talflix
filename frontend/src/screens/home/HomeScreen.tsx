@@ -10,31 +10,61 @@ import {
 } from 'react-native';
 import { useFloatingTabBarLayout } from '../../app/navigation/floatingTabBar';
 import { useMainTabNavigation } from '../../app/navigation/types';
+import { useAuth } from '../../app/providers/AuthProvider';
+import { RankedMapRow } from '../../components/RankedMapRow';
 import { SimpleMapRow } from '../../components/SimpleMapRow';
 import { colors } from '../../constants/theme';
 import { getImageAsset } from '../../data/images.generated';
 import { useAsyncData } from '../../hooks/useAsyncData';
 import { useAuthGate } from '../../hooks/useAuthGate';
-import { getHome } from '../../services/home/homeService';
+import { useRecommendedMaps } from '../../hooks/useRecommendedMaps';
+import { getHome, type HomeCategory } from '../../services/home/homeService';
 import type { SimpleMapInfo } from '../../types/content';
 import { HomeBannerCarousel } from './HomeBannerCarousel';
 
 const HOME_BANNER_CATEGORY = '홈배너';
+const RECENT_CATEGORY = '최신작';
 const ORIGINAL_CATEGORY = '탈플릭스 오리지널 작품';
+const POPULAR_CATEGORY = '이번주 인기작 TOP 10';
+
+type HomeRow = HomeCategory & { key: string };
+
+/**
+ * 추천작을 최신작 바로 아래에 넣는다. 최신작이 없으면 맨 위에 넣는다.
+ * 추천작이 늦게 도착해도 아래 줄들이 다시 그려지지 않도록, key는 넣기 전 순서로 만든다.
+ */
+function toHomeRows(
+  categories: HomeCategory[],
+  recommended: HomeCategory | null,
+): HomeRow[] {
+  const rows = categories.map((category, index) => ({
+    ...category,
+    key: `${category.category}-${index}`,
+  }));
+  if (recommended) {
+    const position =
+      rows.findIndex(({ category }) => category === RECENT_CATEGORY) + 1;
+    rows.splice(position, 0, { ...recommended, key: 'recommended' });
+  }
+  return rows;
+}
 
 export function HomeScreen() {
   const navigation = useMainTabNavigation();
   const { contentPaddingBottom } = useFloatingTabBarLayout();
   const runAuthenticated = useAuthGate();
+  const { isAuthenticated } = useAuth();
   const home = useAsyncData(getHome, []);
+  const recommended = useRecommendedMaps(isAuthenticated);
   const [openingMapUuid, setOpeningMapUuid] = useState<string | null>(null);
 
   const categories = home.data?.categoryInfos ?? [];
   const heroes =
     categories.find(category => category.category === HOME_BANNER_CATEGORY)
       ?.maps ?? [];
-  const contentCategories = categories.filter(
-    category => category.category !== HOME_BANNER_CATEGORY,
+  const contentRows = toHomeRows(
+    categories.filter(category => category.category !== HOME_BANNER_CATEGORY),
+    home.data ? recommended : null,
   );
 
   const openMap = async (map: SimpleMapInfo) => {
@@ -62,8 +92,8 @@ export function HomeScreen() {
           { paddingBottom: contentPaddingBottom },
         ]}
         showsVerticalScrollIndicator={false}
-        data={contentCategories}
-        keyExtractor={(item, index) => `${item.category}-${index}`}
+        data={contentRows}
+        keyExtractor={item => item.key}
         initialNumToRender={1}
         maxToRenderPerBatch={1}
         windowSize={3}
@@ -85,11 +115,15 @@ export function HomeScreen() {
         renderItem={({ item }) => (
           <View style={styles.section}>
             <Text style={styles.heading}>{item.category}</Text>
-            <SimpleMapRow
-              maps={item.maps}
-              onPress={openMap}
-              cardWidth={item.category === ORIGINAL_CATEGORY ? 250 : 150}
-            />
+            {item.category === POPULAR_CATEGORY ? (
+              <RankedMapRow maps={item.maps} onPress={openMap} />
+            ) : (
+              <SimpleMapRow
+                maps={item.maps}
+                onPress={openMap}
+                cardWidth={item.category === ORIGINAL_CATEGORY ? 250 : 150}
+              />
+            )}
           </View>
         )}
         ListEmptyComponent={

@@ -8,6 +8,12 @@ import { ContentDetailScreen } from '../../screens/detail/ContentDetailScreen';
 import { DownloadsScreen } from '../../screens/downloads/DownloadsScreen';
 import { MapListScreen } from '../../screens/map-list/MapListScreen';
 import { SettingsScreen } from '../../screens/settings/SettingsScreen';
+import { ProfileEditScreen } from '../../screens/settings/ProfileEditScreen';
+import { InquiryScreen } from '../../screens/settings/InquiryScreen';
+import { LinkedAccountsScreen } from '../../screens/settings/LinkedAccountsScreen';
+import { StorageScreen } from '../../screens/settings/StorageScreen';
+import { OpenSourceLicensesScreen } from '../../screens/settings/OpenSourceLicensesScreen';
+import { OpenSourceLicenseDetailScreen } from '../../screens/settings/OpenSourceLicenseDetailScreen';
 import { SplashScreen } from '../../screens/splash/SplashScreen';
 import { AuthScreen } from '../../screens/auth/AuthScreen';
 import { PasswordResetRequestScreen } from '../../screens/auth/PasswordResetRequestScreen';
@@ -46,6 +52,18 @@ export function RootNavigator() {
         />
         <Stack.Screen name="Downloads" component={DownloadsScreen} />
         <Stack.Screen name="Settings" component={SettingsScreen} />
+        <Stack.Screen name="ProfileEdit" component={ProfileEditScreen} />
+        <Stack.Screen name="Inquiry" component={InquiryScreen} />
+        <Stack.Screen name="LinkedAccounts" component={LinkedAccountsScreen} />
+        <Stack.Screen name="Storage" component={StorageScreen} />
+        <Stack.Screen
+          name="OpenSourceLicenses"
+          component={OpenSourceLicensesScreen}
+        />
+        <Stack.Screen
+          name="OpenSourceLicenseDetail"
+          component={OpenSourceLicenseDetailScreen}
+        />
         <Stack.Screen name="Auth" component={AuthScreen} />
         <Stack.Screen
           name="PasswordResetRequest"

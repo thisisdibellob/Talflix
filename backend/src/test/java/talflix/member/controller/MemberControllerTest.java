@@ -20,6 +20,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
 
+import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -64,7 +65,8 @@ class MemberControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("member@example.com"))
                 .andExpect(jsonPath("$.name").value("테스트회원"))
-                .andExpect(jsonPath("$.grade").value("BASIC"));
+                .andExpect(jsonPath("$.grade").value("BASIC"))
+                .andExpect(jsonPath("$.loginMethods").value(contains("PASSWORD")));
 
         mockMvc.perform(post("/api/members/logout")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -82,7 +84,8 @@ class MemberControllerTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
-                .andExpect(jsonPath("$.member.email").value("member@example.com"));
+                .andExpect(jsonPath("$.member.email").value("member@example.com"))
+                .andExpect(jsonPath("$.member.loginMethods").value(contains("PASSWORD")));
     }
 
     @Test

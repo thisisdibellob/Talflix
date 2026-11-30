@@ -11,12 +11,10 @@ export function formatReleaseDate(date: string | null) {
   )}일`;
 }
 
-export function formatGenres(genres: Genre[]) {
+/** 맵의 장르를 카탈로그 순서대로 돌려준다. */
+export function sortedGenreOptions(genres: Genre[]) {
   const selected = new Set(genres);
-  return genreOptions
-    .filter(option => selected.has(option.value))
-    .map(option => option.label)
-    .join(', ');
+  return genreOptions.filter(option => selected.has(option.value));
 }
 
 /** 초를 `mm:ss` 형태로 표시한다. */

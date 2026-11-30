@@ -47,6 +47,8 @@ public class SecurityConfig {
                                 "/api/members/password/reset/request",
                                 "/api/members/password/reset/confirm"
                         ).permitAll()  // 인증 필요 없음
+                        // 회원별 추천은 로그인이 필요하다. 아래 "/api/home/**" 공개 규칙보다 먼저 와야 한다.
+                        .requestMatchers(HttpMethod.GET, "/api/home/recommend").authenticated()
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/.well-known/assetlinks.json",

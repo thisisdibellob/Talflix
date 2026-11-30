@@ -14,3 +14,12 @@ export type HomeResponse = {
 export function getHome(): Promise<HomeResponse> {
   return apiRequest<HomeResponse>('/api/home');
 }
+
+/** 로그인한 회원의 추천작. */
+export function getRecommendedMaps(): Promise<HomeCategory> {
+  return apiRequest<HomeCategory>(
+    '/api/home/recommend',
+    {},
+    { authenticated: true },
+  );
+}

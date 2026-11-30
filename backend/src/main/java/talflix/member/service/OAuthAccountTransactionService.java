@@ -37,10 +37,17 @@ public class OAuthAccountTransactionService {
     @Transactional
     public void link(UUID memberId, OAuthIdentity identity) {
         if (identityRepository.existsByProviderAndProviderSubject(identity.provider(), identity.subject())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 다른 계정에 연결된 소셜 계정입니다.");
+            String name = identity.provider().displayName();
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "이 " + name + " 계정은 이미 다른 Talflix 계정에서 사용 중입니다. 다른 " + name + " 계정을 선택해 주세요."
+            );
         }
-        if (identityRepository.existsByMemberUuidAndProvider(memberId, identity.provider())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 해당 로그인 제공자가 연결되어 있습니다.");
+        if (identityRepository.existsByMemberIdAndProvider(memberId, identity.provider())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "이 Talflix 계정에는 이미 " + identity.provider().displayName() + " 계정이 연결되어 있습니다."
+            );
         }
 
         Member member = memberRepository.findById(memberId)

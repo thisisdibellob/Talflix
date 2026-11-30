@@ -4,22 +4,22 @@ import ReactNativeBlobUtil from 'react-native-blob-util';
 export type LocalMapFile = {
   uri: string;
   fileName: string;
-  code: string;
+  uuid: string;
   size: number;
   modifiedAt: number;
 };
 
 export type DownloadedMap = LocalMapFile & { title: string; thumbnailUrl?: string };
 
-/** The server caps distinct map codes, so duplicates like "Code (1)" use one slot. */
-export function usedStorageSlots(maps: Pick<LocalMapFile, 'code'>[]): number {
-  return new Set(maps.map(map => map.code)).size;
+/** The server caps distinct map uuids, so duplicates like "uuid (1)" use one slot. */
+export function usedStorageSlots(maps: Pick<LocalMapFile, 'uuid'>[]): number {
+  return new Set(maps.map(map => map.uuid)).size;
 }
 
 type MapFilesModule = {
   hasFolderAccess(): Promise<boolean>;
   requestFolderAccess(): Promise<void>;
-  listMapFiles(): Promise<Omit<LocalMapFile, 'code'>[]>;
+  listMapFiles(): Promise<Omit<LocalMapFile, 'uuid'>[]>;
   deleteMapFile(
     uri: string,
     size: number,
@@ -38,7 +38,7 @@ function androidFiles(): MapFilesModule {
   return module;
 }
 
-export function mapCodeFromFileName(fileName: string): string | null {
+export function mapUuidFromFileName(fileName: string): string | null {
   if (
     !/\.mcworld$/i.test(fileName) ||
     /[/\\]/.test(fileName) ||
@@ -46,9 +46,9 @@ export function mapCodeFromFileName(fileName: string): string | null {
   ) {
     return null;
   }
-  // iOS preserves repeated downloads as "Code001 (1).mcworld".
-  const code = fileName.slice(0, -8).replace(/ \(\d+\)$/, '');
-  return code && code !== '.' && code !== '..' ? code : null;
+  // iOS preserves repeated downloads as "uuid (1).mcworld".
+  const uuid = fileName.slice(0, -8).replace(/ \(\d+\)$/, '');
+  return uuid && uuid !== '.' && uuid !== '..' ? uuid : null;
 }
 
 export async function hasMapFolderAccess(): Promise<boolean> {
@@ -63,7 +63,7 @@ export async function requestMapFolderAccess(): Promise<void> {
 }
 
 export async function listLocalMapFiles(): Promise<LocalMapFile[]> {
-  let entries: Omit<LocalMapFile, 'code'>[];
+  let entries: Omit<LocalMapFile, 'uuid'>[];
   if (Platform.OS === 'android') {
     entries = await androidFiles().listMapFiles();
   } else {
@@ -80,13 +80,22 @@ export async function listLocalMapFiles(): Promise<LocalMapFile[]> {
   }
   return entries
     .flatMap(file => {
-      const code = mapCodeFromFileName(file.fileName);
-      return code && file.size > 0 ? [{ ...file, code }] : [];
+      const uuid = mapUuidFromFileName(file.fileName);
+      return uuid && file.size > 0 ? [{ ...file, uuid }] : [];
     })
     .sort(
       (a, b) =>
         b.modifiedAt - a.modifiedAt || a.fileName.localeCompare(b.fileName),
     );
+}
+
+/** 기기에 있는 해당 맵의 가장 최근 파일. 폴더 접근 권한이 없거나 파일이 없으면 null. */
+export async function findLocalMapFile(
+  uuid: string,
+): Promise<LocalMapFile | null> {
+  if (!(await hasMapFolderAccess())) return null;
+  const files = await listLocalMapFiles();
+  return files.find(file => file.uuid === uuid) ?? null;
 }
 
 export function sameLocalFile(a: LocalMapFile, b: LocalMapFile): boolean {
@@ -104,7 +113,7 @@ export async function deleteLocalMapFile(file: LocalMapFile): Promise<boolean> {
     return androidFiles().deleteMapFile(file.uri, file.size, file.modifiedAt);
   }
   const expectedPath = `${ReactNativeBlobUtil.fs.dirs.DocumentDir}/${file.fileName}`;
-  if (!mapCodeFromFileName(file.fileName) || file.uri !== expectedPath) {
+  if (!mapUuidFromFileName(file.fileName) || file.uri !== expectedPath) {
     throw new Error('다운로드 폴더 밖의 파일은 삭제할 수 없습니다.');
   }
   if (!(await ReactNativeBlobUtil.fs.exists(file.uri))) {

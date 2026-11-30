@@ -29,6 +29,7 @@ public class RefreshSessionTransactionService {
     private final RefreshSessionFamilyRepository familyRepository;
     private final AuthSessionRepository authSessionRepository;
     private final AuthSessionCache authSessionCache;
+    private final LoginMethodResolver loginMethodResolver;
 
     @Transactional
     public RefreshOutcome rotate(String refreshTokenHash) {
@@ -56,7 +57,7 @@ public class RefreshSessionTransactionService {
             revokeFamily(family, now, REUSE_REASON);
             log.warn(
                     "[AUTH SECURITY] Refresh token reuse detected: memberId={}, familyId={}",
-                    family.getMember().getUuid(),
+                    family.getMember().getId(),
                     familyId
             );
             return new RefreshOutcome.ReuseDetected();
@@ -96,7 +97,7 @@ public class RefreshSessionTransactionService {
                 accessTokenExpiresAt,
                 refreshToken,
                 refreshTokenExpiresAt,
-                MemberResponse.from(member)
+                MemberResponse.from(member, loginMethodResolver.resolve(member))
         ));
     }
 

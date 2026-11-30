@@ -23,16 +23,16 @@ public interface PasswordResetTokenRepository extends JpaRepository<PasswordRese
             """)
     Optional<PasswordResetToken> findByTokenHashForUpdate(@Param("tokenHash") String tokenHash);
 
-    void deleteAllByMemberUuid(UUID memberUuid);
+    void deleteAllByMemberId(UUID memberId);
 
     @Modifying
     @Query("""
             delete from PasswordResetToken token
-            where token.member.uuid = :memberUuid
+            where token.member.id = :memberId
               and token.id <> :id
             """)
-    void deleteAllByMemberUuidAndIdNot(
-            @Param("memberUuid") UUID memberUuid,
+    void deleteAllByMemberIdAndIdNot(
+            @Param("memberId") UUID memberId,
             @Param("id") Long id
     );
 

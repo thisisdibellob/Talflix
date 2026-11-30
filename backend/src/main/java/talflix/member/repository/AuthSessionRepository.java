@@ -15,14 +15,14 @@ public interface AuthSessionRepository extends JpaRepository<AuthSession, Long> 
 
     Optional<AuthSession> findByTokenHash(String tokenHash);
 
-    void deleteAllByMemberUuid(UUID memberUuid);
+    void deleteAllByMemberId(UUID memberId);
 
     int deleteByTokenHash(String tokenHash);
 
     void deleteAllByFamilyId(String familyId);
 
-    @Query("select session.tokenHash from AuthSession session where session.member.uuid = :memberUuid")
-    List<String> findTokenHashesByMemberUuid(@Param("memberUuid") UUID memberUuid);
+    @Query("select session.tokenHash from AuthSession session where session.member.id = :memberId")
+    List<String> findTokenHashesByMemberId(@Param("memberId") UUID memberId);
 
     @Query("select session.tokenHash from AuthSession session where session.family.id = :familyId")
     List<String> findTokenHashesByFamilyId(@Param("familyId") String familyId);

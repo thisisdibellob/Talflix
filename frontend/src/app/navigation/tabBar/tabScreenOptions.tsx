@@ -5,12 +5,13 @@ import {
   LegacyIcon,
   type LegacyIconName,
 } from '../../../components/LegacyIcon';
+import { NewWorkIcon } from '../../../components/NewWorkIcon';
 import { colors } from '../../../constants/theme';
 import { FLOATING_TAB_BAR_HEIGHT } from '../floatingTabBar';
 import type { MainTabParamList } from '../types';
 import { FloatingTabButton } from './FloatingTabButton';
 import { TabHighlight } from './TabHighlight';
-import { TAB_BAR_PADDING, TAB_RADIUS } from './tabBarStyle';
+import { TAB_BAR_PADDING, TAB_ICON_SIZE, TAB_RADIUS } from './tabBarStyle';
 
 const labels: Record<keyof MainTabParamList, string> = {
   Home: '홈',
@@ -18,10 +19,12 @@ const labels: Record<keyof MainTabParamList, string> = {
   NewWork: '새로운 작품',
   User: '마이페이지',
 };
-const icons: Record<keyof MainTabParamList, LegacyIconName> = {
+const icons: Record<
+  Exclude<keyof MainTabParamList, 'NewWork'>,
+  LegacyIconName
+> = {
   Home: 'home',
   Search: 'search',
-  NewWork: 'newWork',
   User: 'user',
 };
 
@@ -32,13 +35,11 @@ function TabIcon({
   name: keyof MainTabParamList;
   focused: boolean;
 }) {
-  return (
-    <LegacyIcon
-      name={icons[name]}
-      size={23}
-      color={focused ? colors.point : colors.muted}
-    />
-  );
+  const color = focused ? colors.point : colors.muted;
+  if (name === 'NewWork') {
+    return <NewWorkIcon size={TAB_ICON_SIZE} color={color} />;
+  }
+  return <LegacyIcon name={icons[name]} size={TAB_ICON_SIZE} color={color} />;
 }
 
 /** 떠 있는 탭바의 탭별 화면 옵션. 위치(tabBarStyle의 bottom·좌우 여백)는 호출부에서 더한다. */
@@ -57,6 +58,7 @@ export const tabScreenOptions = ({
   tabBarActiveBackgroundColor: 'transparent',
   tabBarInactiveBackgroundColor: 'transparent',
   tabBarItemStyle: styles.tabItem,
+  tabBarIconStyle: styles.tabIcon,
   tabBarLabelStyle: styles.tabLabel,
   tabBarHideOnKeyboard: true,
   tabBarButton: (props: BottomTabBarButtonProps) => (
@@ -89,9 +91,18 @@ const styles = StyleSheet.create({
     borderRadius: TAB_RADIUS,
     overflow: 'hidden',
   },
+  // 기본 아이콘 칸(31x28)이 글리프보다 커서 위아래 여백이 어긋나므로 크기를 맞춘다
+  tabIcon: {
+    width: TAB_ICON_SIZE,
+    height: TAB_ICON_SIZE,
+  },
   tabLabel: {
-    fontSize: 9,
+    fontSize: 10,
+    lineHeight: 13,
     fontWeight: '600',
-    marginBottom: 1,
+    includeFontPadding: false,
+    marginTop: 1,
+    // 아이콘 글리프 위쪽의 빈 여백만큼 올려 눈에 보이는 중심을 맞춘다
+    marginBottom: 2,
   },
 });

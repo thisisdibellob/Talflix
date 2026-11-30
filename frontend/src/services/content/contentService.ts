@@ -1,10 +1,5 @@
 import { apiRequest } from '../api/apiClient';
-import { downloadFile, type DownloadResult } from '../download/downloadService';
-import type {
-  EscapeMapDetail,
-  MapCategoryFilter,
-  SimpleMapInfo,
-} from '../../types/content';
+import type { EscapeMapDetail, SimpleMapInfo } from '../../types/content';
 
 type MapDownloadResponse = {
   fileName: string;
@@ -43,16 +38,6 @@ export function getCreatorMaps(creator: string): Promise<SimpleMapInfo[]> {
   );
 }
 
-export function getCategoryMaps(
-  category: MapCategoryFilter,
-): Promise<SimpleMapInfo[]> {
-  return apiRequest<SimpleMapInfo[]>(
-    `/api/escape-map/${category.type}/${encodeURIComponent(category.value)}`,
-    {},
-    { authenticated: true },
-  );
-}
-
 export function setLike(
   mapUuid: string,
   active: boolean,
@@ -75,12 +60,11 @@ export function setZzim(
   );
 }
 
-export async function downloadEscapeMap(uuid: string): Promise<DownloadResult> {
-  const data = await apiRequest<MapDownloadResponse>(
+/** 다운로드 URL을 발급받는다. 호출할 때마다 하루 다운로드 횟수를 쓴다. */
+export function requestMapDownload(uuid: string): Promise<MapDownloadResponse> {
+  return apiRequest<MapDownloadResponse>(
     `/api/escape-map/${encodeURIComponent(uuid)}/download`,
     { method: 'POST' },
     { authenticated: true },
   );
-
-  return downloadFile(data.downloadUrl, data.fileName);
 }

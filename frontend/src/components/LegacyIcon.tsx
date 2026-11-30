@@ -5,7 +5,6 @@ import { colors } from '../constants/theme';
 export type LegacyIconName =
   | 'home'
   | 'search'
-  | 'newWork'
   | 'user'
   | 'settings'
   | 'arrow'
@@ -16,13 +15,19 @@ export type LegacyIconName =
   | 'share'
   | 'close'
   | 'up'
-  | 'back';
+  | 'back'
+  | 'download'
+  | 'play'
+  | 'star'
+  | 'bolt'
+  | 'time'
+  | 'retry'
+  | 'folder';
 
 const names = {
   home: 'home',
   search: 'search',
-  newWork: 'new-releases',
-  user: 'radio-button-unchecked',
+  user: 'person',
   settings: 'settings',
   arrow: 'chevron-right',
   plus: 'add',
@@ -33,6 +38,13 @@ const names = {
   close: 'close',
   up: 'arrow-upward',
   back: 'arrow-back',
+  download: 'file-download',
+  play: 'play-arrow',
+  star: 'star',
+  bolt: 'bolt',
+  time: 'access-time',
+  retry: 'refresh',
+  folder: 'folder-open',
 } as const;
 
 export function LegacyIcon({

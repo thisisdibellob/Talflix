@@ -1,10 +1,15 @@
 import { apiRequest } from '../api/apiClient';
 
+/** 서버가 정해진 순서(비밀번호 → Google → Apple)로 내려준다. */
+export type LoginMethod = 'PASSWORD' | 'GOOGLE' | 'APPLE';
+
 export type Member = {
   id: string;
   email: string;
   name: string;
   grade: 'BASIC' | 'PREMIUM' | 'ULTRA';
+  /** 이전 서버 응답에는 없을 수 있다. */
+  loginMethods?: LoginMethod[];
 };
 
 export type AuthResult = {

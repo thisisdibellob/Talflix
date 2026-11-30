@@ -21,6 +21,7 @@ public class AuthTokenIssuer {
     private final AuthSessionRepository authSessionRepository;
     private final RefreshSessionRepository refreshSessionRepository;
     private final RefreshSessionFamilyRepository familyRepository;
+    private final LoginMethodResolver loginMethodResolver;
 
     public AuthResponse issue(Member member) {
         String accessToken = AuthTokenSupport.createToken();
@@ -53,7 +54,7 @@ public class AuthTokenIssuer {
                 accessTokenExpiresAt,
                 refreshToken,
                 refreshTokenExpiresAt,
-                MemberResponse.from(member)
+                MemberResponse.from(member, loginMethodResolver.resolve(member))
         );
     }
 }

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 앱 아이콘 배경 (원본 아이콘의 검정) -->
+    <color name="ic_launcher_background">#000000</color>
+    <!-- 홈 화면 배경과 동일 (src/constants/theme.ts colors.background) -->
+    <color name="app_background">#17171B</color>
+</resources>

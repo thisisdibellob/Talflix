@@ -17,25 +17,25 @@ jest.mock('react-native-blob-util', () => ({ default: {} }));
 const api = jest.mocked(apiRequest);
 const list = jest.mocked(listLocalMapFiles);
 const remove = jest.mocked(deleteLocalMapFile);
-const file = (code: string, name = `${code}.mcworld`): LocalMapFile => ({
-  code,
+const file = (uuid: string, name = `${uuid}.mcworld`): LocalMapFile => ({
+  uuid,
   fileName: name,
   uri: `/documents/${name}`,
   size: 100,
   modifiedAt: 1000,
 });
-const first = file('Code001');
-const second = file('Code002');
+const first = file('Uuid001');
+const second = file('Uuid002');
 const response = (
   titles: Record<string, string>,
   thumbnails: Record<string, string> = {},
 ) => ({
   likeMaps: [],
   zzimMaps: [],
-  downloadedMaps: Object.entries(titles).map(([code, title]) => ({
-    code,
+  downloadedMaps: Object.entries(titles).map(([uuid, title]) => ({
+    uuid,
     title,
-    thumbnailUrl: thumbnails[code] ?? null,
+    thumbnailUrl: thumbnails[uuid] ?? null,
   })),
 });
 
@@ -44,16 +44,16 @@ describe('member map file synchronization', () => {
     jest.resetAllMocks();
     list.mockResolvedValue([first, second]);
     remove.mockResolvedValue(true);
-    api.mockResolvedValue(response({ Code001: '첫 번째 맵' }));
+    api.mockResolvedValue(response({ Uuid001: '첫 번째 맵' }));
   });
 
-  it('posts all local codes and maps retained files to server titles', async () => {
+  it('posts all local uuids and maps retained files to server titles', async () => {
     const result = await synchronizeMemberMaps(() => true);
     expect(api).toHaveBeenCalledWith(
       '/api/escape-map/my',
       {
         method: 'POST',
-        body: JSON.stringify({ codes: ['Code001', 'Code002'] }),
+        body: JSON.stringify({ uuids: ['Uuid001', 'Uuid002'] }),
       },
       { authenticated: true },
     );
@@ -65,8 +65,8 @@ describe('member map file synchronization', () => {
   it('attaches server thumbnails to downloaded maps when provided', async () => {
     api.mockResolvedValue(
       response(
-        { Code001: '첫 번째 맵', Code002: '두 번째 맵' },
-        { Code001: 'https://cdn/thumb1.jpg' },
+        { Uuid001: '첫 번째 맵', Uuid002: '두 번째 맵' },
+        { Uuid001: 'https://cdn/thumb1.jpg' },
       ),
     );
     const result = await synchronizeMemberMaps(() => true);
@@ -77,12 +77,12 @@ describe('member map file synchronization', () => {
     expect(result?.downloads[1]).not.toHaveProperty('thumbnailUrl');
   });
 
-  it('sends each map code once while retaining matching duplicate files', async () => {
-    const duplicate = file('Code001', 'Code001 (1).mcworld');
+  it('sends each map uuid once while retaining matching duplicate files', async () => {
+    const duplicate = file('Uuid001', 'Uuid001 (1).mcworld');
     list.mockResolvedValue([first, duplicate]);
     const result = await synchronizeMemberMaps(() => true);
     expect(JSON.parse(api.mock.calls[0][1]!.body as string)).toEqual({
-      codes: ['Code001'],
+      uuids: ['Uuid001'],
     });
     expect(result?.downloads).toHaveLength(2);
     expect(remove).not.toHaveBeenCalled();
@@ -92,7 +92,7 @@ describe('member map file synchronization', () => {
     list.mockResolvedValue([]);
     await synchronizeMemberMaps(() => true);
     expect(JSON.parse(api.mock.calls[0][1]!.body as string)).toEqual({
-      codes: [],
+      uuids: [],
     });
     expect(remove).not.toHaveBeenCalled();
   });
@@ -111,12 +111,12 @@ describe('member map file synchronization', () => {
     {
       likeMaps: [],
       zzimMaps: [],
-      downloadedMaps: [{ code: 'Code001', title: 123, thumbnailUrl: null }],
+      downloadedMaps: [{ uuid: 'Uuid001', title: 123, thumbnailUrl: null }],
     },
     {
       likeMaps: [],
       zzimMaps: [],
-      downloadedMaps: [{ code: 'Code001', title: ' ', thumbnailUrl: null }],
+      downloadedMaps: [{ uuid: 'Uuid001', title: ' ', thumbnailUrl: null }],
     },
     {
       likeMaps: [],
@@ -153,7 +153,7 @@ describe('member map file synchronization', () => {
       .mockResolvedValueOnce([
         first,
         { ...second, modifiedAt: 2000 },
-        file('Code003'),
+        file('Uuid003'),
       ]);
     await synchronizeMemberMaps(() => true);
     expect(remove).not.toHaveBeenCalled();

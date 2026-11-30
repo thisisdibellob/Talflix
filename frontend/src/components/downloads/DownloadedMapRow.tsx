@@ -23,6 +23,7 @@ export function DownloadedMapRow({
   selecting = false,
   selected = false,
   onSelect,
+  onPressMap,
 }: {
   map: DownloadedMap;
   /** Selection mode: taps toggle selection instead of opening the map. */
@@ -30,6 +31,8 @@ export function DownloadedMapRow({
   selected?: boolean;
   /** Long press enters selection mode; in selection mode any press toggles. Omit to disable. */
   onSelect?: () => void;
+  /** 열기 버튼 밖을 눌렀을 때의 동작. 생략하면 행 전체가 맵을 연다. */
+  onPressMap?: () => void;
 }) {
   const [opening, setOpening] = useState(false);
   const [thumbnailFailed, setThumbnailFailed] = useState(false);
@@ -48,31 +51,38 @@ export function DownloadedMapRow({
       setOpening(false);
     }
   };
+  const openHint =
+    Platform.OS === 'ios' ? '공유 메뉴에서 Minecraft를 선택하세요.' : undefined;
+  // iOS VoiceOver는 행 안의 열기 버튼에 따로 초점을 줄 수 없어 행의 동작으로도 제공한다.
+  const accessibilityActions = selecting
+    ? []
+    : [
+        ...(onPressMap ? [{ name: 'open', label: 'Minecraft로 열기' }] : []),
+        ...(onSelect ? [{ name: 'longpress', label: '선택' }] : []),
+      ];
+  const openContent = opening ? (
+    <ActivityIndicator size="small" color={colors.point} />
+  ) : (
+    <Text style={styles.open}>열기</Text>
+  );
   return (
     <Pressable
       style={[styles.row, selected && styles.selected]}
-      onPress={selecting ? onSelect : open}
+      onPress={selecting ? onSelect : onPressMap ?? open}
       onLongPress={onSelect}
       disabled={opening}
       accessibilityRole={selecting ? 'checkbox' : 'button'}
       accessibilityState={selecting ? { checked: selected } : undefined}
       accessibilityLabel={
-        selecting ? map.title : `${map.title}, Minecraft로 열기`
-      }
-      accessibilityHint={
         selecting
-          ? undefined
-          : Platform.OS === 'ios'
-          ? '공유 메뉴에서 Minecraft를 선택하세요.'
-          : undefined
+          ? map.title
+          : `${map.title}, ${onPressMap ? '상세 보기' : 'Minecraft로 열기'}`
       }
-      accessibilityActions={
-        !selecting && onSelect
-          ? [{ name: 'longpress', label: '선택' }]
-          : undefined
-      }
+      accessibilityHint={selecting || onPressMap ? undefined : openHint}
+      accessibilityActions={accessibilityActions}
       onAccessibilityAction={event => {
         if (event.nativeEvent.actionName === 'longpress') onSelect?.();
+        if (event.nativeEvent.actionName === 'open') open();
       }}
     >
       <View style={styles.thumbnail}>
@@ -93,14 +103,21 @@ export function DownloadedMapRow({
       </View>
       {selecting ? (
         <SelectToggle selected={selected} />
+      ) : onPressMap ? (
+        <Pressable
+          style={styles.openButton}
+          hitSlop={10}
+          onPress={open}
+          onLongPress={onSelect}
+          disabled={opening}
+          accessibilityRole="button"
+          accessibilityLabel={`${map.title}, Minecraft로 열기`}
+          accessibilityHint={openHint}
+        >
+          {openContent}
+        </Pressable>
       ) : (
-        <View style={styles.openButton}>
-          {opening ? (
-            <ActivityIndicator size="small" color={colors.point} />
-          ) : (
-            <Text style={styles.open}>열기</Text>
-          )}
-        </View>
+        <View style={styles.openButton}>{openContent}</View>
       )}
     </Pressable>
   );
