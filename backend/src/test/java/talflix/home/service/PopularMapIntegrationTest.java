@@ -179,7 +179,7 @@ class PopularMapIntegrationTest {
         }
 
         assertThat(homeCategories().stream()
-                .filter(category -> category.category().equals("인기작"))
+                .filter(category -> category.category().equals("이번주 인기작 TOP 10"))
                 .flatMap(category -> category.maps().stream()))
                 .hasSize(10);
     }
@@ -193,13 +193,13 @@ class PopularMapIntegrationTest {
             total(i, 1, 1);
         }
 
-        assertThat(homeCategoryNames()).doesNotContain("인기작");
+        assertThat(homeCategoryNames()).doesNotContain("이번주 인기작 TOP 10");
     }
 
     @Test
     void homeOmitsPopularWithoutActivity() {
         assertThat(popularMapService.findPopularMaps(10)).isEmpty();
-        assertThat(homeCategoryNames()).doesNotContain("인기작");
+        assertThat(homeCategoryNames()).doesNotContain("이번주 인기작 TOP 10");
     }
 
     @Test
@@ -209,7 +209,7 @@ class PopularMapIntegrationTest {
         }
 
         assertThat(popularMapService.findPopularMaps(10)).isEmpty();
-        assertThat(homeCategoryNames()).doesNotContain("인기작");
+        assertThat(homeCategoryNames()).doesNotContain("이번주 인기작 TOP 10");
     }
 
     @Test
@@ -218,10 +218,10 @@ class PopularMapIntegrationTest {
             download(first, i, now);
         }
 
-        assertThat(homeCategoryNames()).containsSequence("최신작", "스토리 탈출맵", "인기작");
+        assertThat(homeCategoryNames()).containsSequence("최신작", "스토리 탈출맵", "이번주 인기작 TOP 10");
         // 동점이면 id 순이라 마지막 맵이 빠진다.
         assertThat(homeCategories().stream()
-                .filter(category -> category.category().equals("인기작"))
+                .filter(category -> category.category().equals("이번주 인기작 TOP 10"))
                 .flatMap(category -> category.maps().stream())
                 .map(CachedSimpleMapInfo::uuid))
                 .containsExactlyElementsOf(maps.subList(0, 10).stream().map(EscapeMap::getUuid).toList());
