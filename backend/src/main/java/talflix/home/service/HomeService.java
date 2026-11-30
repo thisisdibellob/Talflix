@@ -28,8 +28,10 @@ public class HomeService {
     private final HomeMapCacheService homeMapCacheService;
     private final SimpleMapInfoMapper simpleMapInfoMapper;
     private final MapImageService mapImageService;
+    private final PopularMapService popularMapService;
 
     private static final int COUNT_PER_CATEGORY = 20;
+    private static final int POPULAR_COUNT = 10;
 
 
     public HomeResponse getHomeMaps() {
@@ -65,10 +67,15 @@ public class HomeService {
 //        categoryInfos.add(getRecommendCategory());
         categoryInfos.add(getRecentCategory());
         categoryInfos.add(getStoryCategory());
+        // 비어 있으면 앱에 제목만 남으므로 카테고리를 넣지 않는다.
+        CachedCategoryInfo popularCategory = getPopularCategory();
+        if (!popularCategory.maps().isEmpty()) {
+            categoryInfos.add(popularCategory);
+        }
         categoryInfos.add(getJumpCategory());
-        categoryInfos.add(getOriginalCategory());
         categoryInfos.add(getLittleTimeCategory());
         categoryInfos.add(getHardCategory());
+        categoryInfos.add(getOriginalCategory());
         categoryInfos.add(getLargeScaleCategory());
         categoryInfos.add(getForeignCategory());
         categoryInfos.add(getPuzzleCategory());
@@ -132,6 +139,17 @@ public class HomeService {
                 .toList();
 
         return new CachedCategoryInfo("최신작", cachedSimpleMapInfos);
+    }
+
+    private CachedCategoryInfo getPopularCategory() {
+
+        List<CachedSimpleMapInfo> cachedSimpleMapInfos = popularMapService
+                .findPopularMaps(POPULAR_COUNT)
+                .stream()
+                .map(this::toCachedInfo)
+                .toList();
+
+        return new CachedCategoryInfo("이번주 인기작 TOP 10", cachedSimpleMapInfos);
     }
 
     private CachedCategoryInfo getStoryCategory() {

@@ -2,6 +2,7 @@ package talflix.activity.repository;
 
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -28,4 +29,13 @@ public interface MapDownloadRepository extends JpaRepository<MapDownload, Long> 
             group by d.mapId
             """)
     List<MapLikeRateCount> countLikeRates();
+
+    /** {@code since} 이후 맵별로 다운로드한 회원 수. */
+    @Query("""
+            select new talflix.activity.repository.MapActivityCount(d.mapId, count(distinct d.memberUuid))
+            from MapDownload d
+            where d.createdAt >= :since
+            group by d.mapId
+            """)
+    List<MapActivityCount> countMembersByMapSince(@Param("since") Instant since);
 }

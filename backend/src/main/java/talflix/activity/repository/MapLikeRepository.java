@@ -1,5 +1,6 @@
 package talflix.activity.repository;
 
+import java.time.Instant;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -23,4 +24,13 @@ public interface MapLikeRepository extends JpaRepository<MapLike, Long> {
             where l.memberUuid = :memberUuid
             """)
     List<MapActivityTime> findActivityTimes(@Param("memberUuid") UUID memberUuid);
+
+    /** {@code since} 이후 맵별로 좋아요를 누른 회원 수. */
+    @Query("""
+            select new talflix.activity.repository.MapActivityCount(l.mapId, count(distinct l.memberUuid))
+            from MapLike l
+            where l.createdAt >= :since
+            group by l.mapId
+            """)
+    List<MapActivityCount> countMembersByMapSince(@Param("since") Instant since);
 }
