@@ -25,7 +25,7 @@ import { HomeBannerCarousel } from './HomeBannerCarousel';
 const HOME_BANNER_CATEGORY = '홈배너';
 const RECENT_CATEGORY = '최신작';
 const ORIGINAL_CATEGORY = '탈플릭스 오리지널 작품';
-const POPULAR_CATEGORY = '인기작';
+const POPULAR_CATEGORY = '이번주 인기작 TOP 10';
 
 type HomeRow = HomeCategory & { key: string };
 
