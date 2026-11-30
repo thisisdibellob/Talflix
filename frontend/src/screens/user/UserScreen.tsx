@@ -68,7 +68,7 @@ export function UserScreen() {
   const getItems = (maps: SimpleMapInfo[]) => [...maps].reverse().slice(0, 10);
   const profile =
     profileImage > 0 ? getImageAsset(`profile_${profileImage}`) : undefined;
-  const open = (map: SimpleMapInfo) =>
+  const open = (map: Pick<SimpleMapInfo, 'uuid'>) =>
     navigation.navigate('Detail', { uuid: map.uuid });
 
   const settingsButton = (
@@ -214,7 +214,11 @@ export function UserScreen() {
             <FolderAccessPrompt onPress={requestFolderAccess} />
           ) : null}
           {downloads.slice(0, 10).map(map => (
-            <DownloadedMapRow key={map.uri} map={map} />
+            <DownloadedMapRow
+              key={map.uri}
+              map={map}
+              onPressMap={() => open(map)}
+            />
           ))}
           {!refreshing &&
           !error &&

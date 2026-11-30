@@ -157,6 +157,9 @@ export function DownloadsScreen({ navigation }: Props) {
             selecting={selecting}
             selected={selectedUris.has(item.uri)}
             onSelect={() => toggle(item.uri)}
+            onPressMap={() =>
+              navigation.navigate('Detail', { uuid: item.uuid })
+            }
           />
         )}
         refreshing={refreshing}
