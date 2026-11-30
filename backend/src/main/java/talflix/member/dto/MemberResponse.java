@@ -17,7 +17,7 @@ public record MemberResponse(
 
     public static MemberResponse from(Member member, List<LoginMethod> loginMethods) {
         return new MemberResponse(
-                member.getUuid(),
+                member.getId(),
                 member.getEmail(),
                 member.getName(),
                 member.getGrade(),

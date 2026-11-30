@@ -16,8 +16,8 @@ public interface MemberIdentityRepository extends JpaRepository<MemberIdentity, 
 
     boolean existsByProviderAndProviderSubject(OAuthProvider provider, String providerSubject);
 
-    boolean existsByMemberUuidAndProvider(UUID memberUuid, OAuthProvider provider);
+    boolean existsByMemberIdAndProvider(UUID memberId, OAuthProvider provider);
 
-    @Query("select identity.provider from MemberIdentity identity where identity.member.uuid = :memberUuid")
-    List<OAuthProvider> findProvidersByMemberUuid(@Param("memberUuid") UUID memberUuid);
+    @Query("select identity.provider from MemberIdentity identity where identity.member.id = :memberId")
+    List<OAuthProvider> findProvidersByMemberId(@Param("memberId") UUID memberId);
 }

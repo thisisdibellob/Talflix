@@ -17,7 +17,7 @@ public record CachedAuthSession(
     public static CachedAuthSession from(AuthSession session) {
         Member member = session.getMember();
         return new CachedAuthSession(
-                member.getUuid(),
+                member.getId(),
                 member.getEmail(),
                 member.getName(),
                 member.getGrade(),

@@ -11,19 +11,19 @@ import java.util.UUID;
 
 public interface MapDismissRepository extends JpaRepository<MapDismiss, Long> {
 
-    boolean existsByMemberUuidAndMapId(UUID memberUuid, Long mapId);
+    boolean existsByMemberIdAndMapId(UUID memberId, Long mapId);
 
     @Modifying
-    @Query("delete from MapDismiss d where d.memberUuid = :memberUuid and d.mapId = :mapId")
-    int deleteByMemberUuidAndMapId(@Param("memberUuid") UUID memberUuid, @Param("mapId") Long mapId);
+    @Query("delete from MapDismiss d where d.memberId = :memberId and d.mapId = :mapId")
+    int deleteByMemberIdAndMapId(@Param("memberId") UUID memberId, @Param("mapId") Long mapId);
 
-    @Query("select d.mapId from MapDismiss d where d.memberUuid = :memberUuid")
-    List<Long> findMapIdsByMemberUuid(@Param("memberUuid") UUID memberUuid);
+    @Query("select d.mapId from MapDismiss d where d.memberId = :memberId")
+    List<Long> findMapIdsByMemberId(@Param("memberId") UUID memberId);
 
     @Query("""
             select new talflix.activity.repository.MapActivityTime(d.mapId, d.createdAt)
             from MapDismiss d
-            where d.memberUuid = :memberUuid
+            where d.memberId = :memberId
             """)
-    List<MapActivityTime> findActivityTimes(@Param("memberUuid") UUID memberUuid);
+    List<MapActivityTime> findActivityTimes(@Param("memberId") UUID memberId);
 }

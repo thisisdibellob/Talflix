@@ -38,17 +38,17 @@ public class EscapeMapService {
     private final MapActivityService mapActivityService;
 
     @Transactional
-    public DetailMapInfoResponse getMapInfo(UUID memberUuid, UUID mapUuid) {
-        EscapeMap findMap = escapeMapRepository.findByUuid(mapUuid)
+    public DetailMapInfoResponse getMapInfo(UUID memberId, UUID mapId) {
+        EscapeMap findMap = escapeMapRepository.findByUuid(mapId)
                 .orElseThrow(() ->
-                        new EscapeMapNotFoundException(mapUuid.toString())
+                        new EscapeMapNotFoundException(mapId.toString())
                 );
 
-        Member member = getMember(memberUuid);
+        Member member = getMember(memberId);
         boolean isLike = member.getLikeMaps().contains(findMap.getCode());
         boolean isFavorite = member.getZzimMaps().contains(findMap.getCode());
 
-        mapActivityService.recordView(member.getUuid(), findMap.getId());
+        mapActivityService.recordView(member.getId(), findMap.getId());
 
         List<SimpleMapInfo> recommendMaps = recommendService.getRecommendMaps(findMap);
         List<String> imageUrls = mapImageService.createImageUrls(findMap.getCode());
@@ -72,8 +72,8 @@ public class EscapeMapService {
                 .toList();
     }
 
-    public MemberMapInfo getMembersMapSimpleInfo(UUID memberUuid, MyPageRequest request) {
-        Member member = getMember(memberUuid);
+    public MemberMapInfo getMembersMapSimpleInfo(UUID memberId, MyPageRequest request) {
+        Member member = getMember(memberId);
 
         List<SimpleMapInfo> likeMaps = getMapsInOrder(member.getLikeMaps());
         List<SimpleMapInfo> zzimMaps = getMapsInOrder(member.getZzimMaps());
@@ -133,94 +133,94 @@ public class EscapeMapService {
     }
 
     @Transactional
-    public MapReactionResponse like(UUID memberUuid, UUID mapUuid) {
-        Member member = getMemberForUpdate(memberUuid);
-        EscapeMap escapeMap = getEscapeMapForUpdate(mapUuid);
+    public MapReactionResponse like(UUID memberId, UUID mapId) {
+        Member member = getMemberForUpdate(memberId);
+        EscapeMap escapeMap = getEscapeMapForUpdate(mapId);
 
         if (member.addLike(escapeMap.getCode())) {
             escapeMap.increaseLikeCount();
         }
-        mapActivityService.recordLike(member.getUuid(), escapeMap.getId());
+        mapActivityService.recordLike(member.getId(), escapeMap.getId());
 
         return new MapReactionResponse(true, escapeMap.getLikeCount());
     }
 
     @Transactional
-    public MapReactionResponse unlike(UUID memberUuid, UUID mapUuid) {
-        Member member = getMemberForUpdate(memberUuid);
-        EscapeMap escapeMap = getEscapeMapForUpdate(mapUuid);
+    public MapReactionResponse unlike(UUID memberId, UUID mapId) {
+        Member member = getMemberForUpdate(memberId);
+        EscapeMap escapeMap = getEscapeMapForUpdate(mapId);
 
         if (member.removeLike(escapeMap.getCode())) {
             escapeMap.decreaseLikeCount();
         }
-        mapActivityService.removeLike(member.getUuid(), escapeMap.getId());
+        mapActivityService.removeLike(member.getId(), escapeMap.getId());
 
         return new MapReactionResponse(false, escapeMap.getLikeCount());
     }
 
     @Transactional
-    public MapReactionResponse zzim(UUID memberUuid, UUID mapUuid) {
-        Member member = getMemberForUpdate(memberUuid);
-        EscapeMap escapeMap = getEscapeMapForUpdate(mapUuid);
+    public MapReactionResponse zzim(UUID memberId, UUID mapId) {
+        Member member = getMemberForUpdate(memberId);
+        EscapeMap escapeMap = getEscapeMapForUpdate(mapId);
 
         if (member.addZzim(escapeMap.getCode())) {
             escapeMap.increaseFavoriteCount();
         }
-        mapActivityService.recordZzim(member.getUuid(), escapeMap.getId());
+        mapActivityService.recordZzim(member.getId(), escapeMap.getId());
 
         return new MapReactionResponse(true, escapeMap.getFavoriteCount());
     }
 
     @Transactional
-    public MapReactionResponse removeZzim(UUID memberUuid, UUID mapUuid) {
-        Member member = getMemberForUpdate(memberUuid);
-        EscapeMap escapeMap = getEscapeMapForUpdate(mapUuid);
+    public MapReactionResponse removeZzim(UUID memberId, UUID mapId) {
+        Member member = getMemberForUpdate(memberId);
+        EscapeMap escapeMap = getEscapeMapForUpdate(mapId);
 
         if (member.removeZzim(escapeMap.getCode())) {
             escapeMap.decreaseFavoriteCount();
         }
-        mapActivityService.removeZzim(member.getUuid(), escapeMap.getId());
+        mapActivityService.removeZzim(member.getId(), escapeMap.getId());
 
         return new MapReactionResponse(false, escapeMap.getFavoriteCount());
     }
 
     /** 맵을 "관심없음"으로 표시한다. 추천에서 제외된다. */
     @Transactional
-    public void dismiss(UUID memberUuid, UUID mapUuid) {
-        Member member = getMemberForUpdate(memberUuid);
-        mapActivityService.recordDismiss(member.getUuid(), getEscapeMapId(mapUuid));
+    public void dismiss(UUID memberId, UUID mapId) {
+        Member member = getMemberForUpdate(memberId);
+        mapActivityService.recordDismiss(member.getId(), getEscapeMapId(mapId));
     }
 
     @Transactional
-    public void removeDismiss(UUID memberUuid, UUID mapUuid) {
-        Member member = getMemberForUpdate(memberUuid);
-        mapActivityService.removeDismiss(member.getUuid(), getEscapeMapId(mapUuid));
+    public void removeDismiss(UUID memberId, UUID mapId) {
+        Member member = getMemberForUpdate(memberId);
+        mapActivityService.removeDismiss(member.getId(), getEscapeMapId(mapId));
     }
 
-    private Long getEscapeMapId(UUID mapUuid) {
-        return escapeMapRepository.findByUuid(mapUuid)
+    private Long getEscapeMapId(UUID mapId) {
+        return escapeMapRepository.findByUuid(mapId)
                 .map(EscapeMap::getId)
-                .orElseThrow(() -> new EscapeMapNotFoundException(mapUuid.toString()));
+                .orElseThrow(() -> new EscapeMapNotFoundException(mapId.toString()));
     }
 
-    private EscapeMap getEscapeMapForUpdate(UUID mapUuid) {
-        EscapeMap escapeMap = escapeMapRepository.findByUuidForUpdate(mapUuid)
+    private EscapeMap getEscapeMapForUpdate(UUID mapId) {
+        EscapeMap escapeMap = escapeMapRepository.findByUuidForUpdate(mapId)
                 .orElseThrow(() ->
-                        new EscapeMapNotFoundException(mapUuid.toString())
+                        new EscapeMapNotFoundException(mapId.toString())
                 );
         return escapeMap;
     }
 
-    private Member getMemberForUpdate(UUID memberUuid) {
-        return memberRepository.findByUuidForUpdate(memberUuid)
+    private Member getMemberForUpdate(UUID memberId) {
+        return memberRepository.findByIdForUpdate(memberId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.UNAUTHORIZED,
                         "로그인이 필요합니다."
                 ));
     }
 
-    private Member getMember(UUID memberUuid) {
-        return memberRepository.findById(memberUuid)
+    private Member getMember(UUID memberId) {
+        return memberRepository.findById(memberId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.UNAUTHORIZED,
                         "로그인이 필요합니다."

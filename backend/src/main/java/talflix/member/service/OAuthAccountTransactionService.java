@@ -43,7 +43,7 @@ public class OAuthAccountTransactionService {
                     "이 " + name + " 계정은 이미 다른 Talflix 계정에서 사용 중입니다. 다른 " + name + " 계정을 선택해 주세요."
             );
         }
-        if (identityRepository.existsByMemberUuidAndProvider(memberId, identity.provider())) {
+        if (identityRepository.existsByMemberIdAndProvider(memberId, identity.provider())) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "이 Talflix 계정에는 이미 " + identity.provider().displayName() + " 계정이 연결되어 있습니다."

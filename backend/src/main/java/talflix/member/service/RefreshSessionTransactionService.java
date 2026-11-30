@@ -57,7 +57,7 @@ public class RefreshSessionTransactionService {
             revokeFamily(family, now, REUSE_REASON);
             log.warn(
                     "[AUTH SECURITY] Refresh token reuse detected: memberId={}, familyId={}",
-                    family.getMember().getUuid(),
+                    family.getMember().getId(),
                     familyId
             );
             return new RefreshOutcome.ReuseDetected();

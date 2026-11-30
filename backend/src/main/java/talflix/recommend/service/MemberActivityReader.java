@@ -30,19 +30,19 @@ public class MemberActivityReader {
     private final RecommendProperties properties;
 
     @Transactional(readOnly = true)
-    public MemberActivity read(UUID memberUuid, Instant now) {
+    public MemberActivity read(UUID memberId, Instant now) {
         Instant viewSince = now.minus(Duration.ofDays(properties.signal().viewLookbackDays()));
         Instant recentViewSince = now.minus(Duration.ofDays(properties.score().ignoredViewDays()));
         Instant searchSince = now.minus(Duration.ofDays(properties.signal().searchLookbackDays()));
 
         return new MemberActivity(
-                mapLikeRepository.findActivityTimes(memberUuid),
-                mapZzimRepository.findActivityTimes(memberUuid),
-                mapDownloadRepository.findActivityTimes(memberUuid),
-                mapDismissRepository.findActivityTimes(memberUuid),
-                mapViewRepository.summarize(memberUuid, viewSince, recentViewSince),
+                mapLikeRepository.findActivityTimes(memberId),
+                mapZzimRepository.findActivityTimes(memberId),
+                mapDownloadRepository.findActivityTimes(memberId),
+                mapDismissRepository.findActivityTimes(memberId),
+                mapViewRepository.summarize(memberId, viewSince, recentViewSince),
                 searchLogRepository
-                        .findTop50ByMemberUuidAndSearchedAtAfterOrderBySearchedAtDesc(memberUuid, searchSince)
+                        .findTop50ByMemberIdAndSearchedAtAfterOrderBySearchedAtDesc(memberId, searchSince)
                         .stream()
                         .map(log -> new MemberActivity.KeywordSearch(
                                 log.getNormalizedKeyword(), log.getSearchedAt()))

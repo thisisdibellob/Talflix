@@ -15,10 +15,10 @@ public interface MemberRepository extends JpaRepository<Member, UUID> {
     Optional<Member> findByEmail(String email);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select member from Member member where member.uuid = :uuid")
-    Optional<Member> findByUuidForUpdate(@Param("uuid") UUID uuid);
+    @Query("select member from Member member where member.id = :id")
+    Optional<Member> findByIdForUpdate(@Param("id") UUID id);
 
     boolean existsByEmail(String email);
 
-    boolean existsByUuidAndPasswordHashIsNotNull(UUID uuid);
+    boolean existsByIdAndPasswordHashIsNotNull(UUID id);
 }

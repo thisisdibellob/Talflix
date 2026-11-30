@@ -11,16 +11,16 @@ import java.util.UUID;
 
 public interface MapZzimRepository extends JpaRepository<MapZzim, Long> {
 
-    boolean existsByMemberUuidAndMapId(UUID memberUuid, Long mapId);
+    boolean existsByMemberIdAndMapId(UUID memberId, Long mapId);
 
     @Modifying
-    @Query("delete from MapZzim z where z.memberUuid = :memberUuid and z.mapId = :mapId")
-    int deleteByMemberUuidAndMapId(@Param("memberUuid") UUID memberUuid, @Param("mapId") Long mapId);
+    @Query("delete from MapZzim z where z.memberId = :memberId and z.mapId = :mapId")
+    int deleteByMemberIdAndMapId(@Param("memberId") UUID memberId, @Param("mapId") Long mapId);
 
     @Query("""
             select new talflix.activity.repository.MapActivityTime(z.mapId, z.createdAt)
             from MapZzim z
-            where z.memberUuid = :memberUuid
+            where z.memberId = :memberId
             """)
-    List<MapActivityTime> findActivityTimes(@Param("memberUuid") UUID memberUuid);
+    List<MapActivityTime> findActivityTimes(@Param("memberId") UUID memberId);
 }

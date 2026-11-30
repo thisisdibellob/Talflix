@@ -11,7 +11,7 @@ import java.util.UUID;
 
 public interface MapViewRepository extends JpaRepository<MapView, Long> {
 
-    boolean existsByMemberUuidAndMapIdAndCreatedAtAfter(UUID memberUuid, Long mapId, Instant after);
+    boolean existsByMemberIdAndMapIdAndCreatedAtAfter(UUID memberId, Long mapId, Instant after);
 
     @Query("""
             select new talflix.activity.repository.MapViewSummary(
@@ -21,11 +21,11 @@ public interface MapViewRepository extends JpaRepository<MapView, Long> {
                 sum(case when v.createdAt >= :recentSince then 1L else 0L end)
             )
             from MapView v
-            where v.memberUuid = :memberUuid and v.createdAt >= :since
+            where v.memberId = :memberId and v.createdAt >= :since
             group by v.mapId
             """)
     List<MapViewSummary> summarize(
-            @Param("memberUuid") UUID memberUuid,
+            @Param("memberId") UUID memberId,
             @Param("since") Instant since,
             @Param("recentSince") Instant recentSince
     );

@@ -52,8 +52,8 @@ public class SearchController {
         Page<SimpleMapInfo> result = searchService.searchName(name, PageRequest.of(page, size));
         // 첫 페이지만 새 검색으로 본다. 이후 페이지는 무한 스크롤 요청이다.
         if (page == 0) {
-            recordSafely(principal, memberUuid ->
-                    searchLogService.recordSearch(memberUuid, name, result.getTotalElements()));
+            recordSafely(principal, memberId ->
+                    searchLogService.recordSearch(memberId, name, result.getTotalElements()));
         }
         return result;
     }

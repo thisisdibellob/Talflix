@@ -36,7 +36,7 @@ class LoginMethodResolverTest {
     @Test
     void listsPasswordThenProvidersInFixedOrder() {
         Member member = Member.createLocal("member@example.com", "hash", "회원");
-        when(identityRepository.findProvidersByMemberUuid(member.getUuid()))
+        when(identityRepository.findProvidersByMemberId(member.getId()))
                 .thenReturn(List.of(OAuthProvider.APPLE, OAuthProvider.GOOGLE));
 
         assertThat(resolver.resolve(member))
@@ -46,8 +46,8 @@ class LoginMethodResolverTest {
     @Test
     void socialOnlyMemberHasNoPasswordMethod() {
         UUID memberId = UUID.randomUUID();
-        when(memberRepository.existsByUuidAndPasswordHashIsNotNull(memberId)).thenReturn(false);
-        when(identityRepository.findProvidersByMemberUuid(memberId))
+        when(memberRepository.existsByIdAndPasswordHashIsNotNull(memberId)).thenReturn(false);
+        when(identityRepository.findProvidersByMemberId(memberId))
                 .thenReturn(List.of(OAuthProvider.GOOGLE));
 
         assertThat(resolver.resolve(memberId)).containsExactly(LoginMethod.GOOGLE);

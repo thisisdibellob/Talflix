@@ -41,8 +41,8 @@ public class MapDownloadService {
     private String bucket;
 
     @Transactional
-    public MapDownloadResponse createDownloadUrl(UUID memberUuid, UUID mapUuid) {
-        Member member = memberRepository.findByUuidForUpdate(memberUuid)
+    public MapDownloadResponse createDownloadUrl(UUID memberId, UUID mapId) {
+        Member member = memberRepository.findByIdForUpdate(memberId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.UNAUTHORIZED,
                         "로그인이 필요합니다."
@@ -53,9 +53,9 @@ public class MapDownloadService {
             throw new DailyDownloadLimitExceededException(member.getMaxDownloadCount());
         }
 
-        EscapeMap escapeMap = escapeMapRepository.findByUuid(mapUuid)
+        EscapeMap escapeMap = escapeMapRepository.findByUuid(mapId)
                 .orElseThrow(() ->
-                        new EscapeMapNotFoundException(mapUuid.toString())
+                        new EscapeMapNotFoundException(mapId.toString())
                 );
 
         String objectKey =
@@ -84,7 +84,7 @@ public class MapDownloadService {
                 s3Presigner.presignGetObject(presignRequest);
 
         member.addDownloadMap(escapeMap.getCode());
-        mapActivityService.recordDownload(member.getUuid(), escapeMap.getId());
+        mapActivityService.recordDownload(member.getId(), escapeMap.getId());
 
         Instant expiresAt = Instant.now().plus(URL_DURATION);
         Instant resetAt = today.plusDays(1)

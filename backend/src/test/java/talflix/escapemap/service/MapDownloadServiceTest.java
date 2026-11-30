@@ -73,17 +73,17 @@ class MapDownloadServiceTest {
 
     @Test
     void recordsDownloadAfterCreatingDownloadUrl() {
-        UUID mapUuid = UUID.randomUUID();
+        UUID mapId = UUID.randomUUID();
         Member member = createMember();
         EscapeMap escapeMap = createEscapeMap();
-        when(memberRepository.findByUuidForUpdate(member.getUuid()))
+        when(memberRepository.findByIdForUpdate(member.getId()))
                 .thenReturn(Optional.of(member));
-        when(escapeMapRepository.findByUuid(mapUuid))
+        when(escapeMapRepository.findByUuid(mapId))
                 .thenReturn(Optional.of(escapeMap));
 
         MapDownloadResponse response = mapDownloadService.createDownloadUrl(
-                member.getUuid(),
-                mapUuid
+                member.getId(),
+                mapId
         );
 
         assertEquals(1, member.getCurrentDownloadCount());
@@ -91,34 +91,34 @@ class MapDownloadServiceTest {
         assertEquals(5, response.dailyLimit());
         assertEquals(List.of("001001"), member.getDownloadMaps());
         assertEquals(escapeMap.getUuid() + ".mcworld", response.fileName());
-        verify(memberRepository).findByUuidForUpdate(member.getUuid());
-        verify(escapeMapRepository).findByUuid(mapUuid);
-        verify(mapActivityService).recordDownload(member.getUuid(), escapeMap.getId());
+        verify(memberRepository).findByIdForUpdate(member.getId());
+        verify(escapeMapRepository).findByUuid(mapId);
+        verify(mapActivityService).recordDownload(member.getId(), escapeMap.getId());
     }
 
     @Test
     void rejectsDownloadAfterMemberUsesDailyLimit() {
-        UUID mapUuid = UUID.randomUUID();
+        UUID mapId = UUID.randomUUID();
         Member member = createMember();
         EscapeMap escapeMap = createEscapeMap();
-        when(memberRepository.findByUuidForUpdate(member.getUuid()))
+        when(memberRepository.findByIdForUpdate(member.getId()))
                 .thenReturn(Optional.of(member));
-        when(escapeMapRepository.findByUuid(mapUuid))
+        when(escapeMapRepository.findByUuid(mapId))
                 .thenReturn(Optional.of(escapeMap));
 
         for (int count = 0; count < 5; count++) {
-            mapDownloadService.createDownloadUrl(member.getUuid(), mapUuid);
+            mapDownloadService.createDownloadUrl(member.getId(), mapId);
         }
 
         assertThrows(
                 DailyDownloadLimitExceededException.class,
-                () -> mapDownloadService.createDownloadUrl(member.getUuid(), mapUuid)
+                () -> mapDownloadService.createDownloadUrl(member.getId(), mapId)
         );
         assertEquals(5, member.getCurrentDownloadCount());
         verify(s3Presigner, times(5))
                 .presignGetObject(any(GetObjectPresignRequest.class));
         verify(mapActivityService, times(5))
-                .recordDownload(member.getUuid(), escapeMap.getId());
+                .recordDownload(member.getId(), escapeMap.getId());
     }
 
     private Member createMember() {

@@ -29,14 +29,14 @@ class SearchLogServiceTest {
     @InjectMocks
     SearchLogService searchLogService;
 
-    UUID memberUuid = UUID.randomUUID();
+    UUID memberId = UUID.randomUUID();
 
     @Test
     void savesNewNameSearchWhenNoRecentSearch() {
-        when(searchLogRepository.findFirstByMemberUuidOrderBySearchedAtDesc(memberUuid))
+        when(searchLogRepository.findFirstByMemberIdOrderBySearchedAtDesc(memberId))
                 .thenReturn(Optional.empty());
 
-        searchLogService.recordSearch(memberUuid, " 점프 맵 ", 3);
+        searchLogService.recordSearch(memberId, " 점프 맵 ", 3);
 
         ArgumentCaptor<SearchLog> captor = ArgumentCaptor.forClass(SearchLog.class);
         verify(searchLogRepository).save(captor.capture());
@@ -47,11 +47,11 @@ class SearchLogServiceTest {
 
     @Test
     void mergesQueryTypedRightAfterPreviousOne() {
-        SearchLog previous = SearchLog.create(memberUuid, "점프", "점프", 10, Instant.now().minusSeconds(1));
-        when(searchLogRepository.findFirstByMemberUuidOrderBySearchedAtDesc(memberUuid))
+        SearchLog previous = SearchLog.create(memberId, "점프", "점프", 10, Instant.now().minusSeconds(1));
+        when(searchLogRepository.findFirstByMemberIdOrderBySearchedAtDesc(memberId))
                 .thenReturn(Optional.of(previous));
 
-        searchLogService.recordSearch(memberUuid, "점프맵", 4);
+        searchLogService.recordSearch(memberId, "점프맵", 4);
 
         verify(searchLogRepository, never()).save(any());
         assertEquals("점프맵", previous.getKeyword());
@@ -60,11 +60,11 @@ class SearchLogServiceTest {
 
     @Test
     void mergesShortenedQuery() {
-        SearchLog previous = SearchLog.create(memberUuid, "점프맵", "점프맵", 4, Instant.now().minusSeconds(1));
-        when(searchLogRepository.findFirstByMemberUuidOrderBySearchedAtDesc(memberUuid))
+        SearchLog previous = SearchLog.create(memberId, "점프맵", "점프맵", 4, Instant.now().minusSeconds(1));
+        when(searchLogRepository.findFirstByMemberIdOrderBySearchedAtDesc(memberId))
                 .thenReturn(Optional.of(previous));
 
-        searchLogService.recordSearch(memberUuid, "점프", 10);
+        searchLogService.recordSearch(memberId, "점프", 10);
 
         verify(searchLogRepository, never()).save(any());
         assertEquals("점프", previous.getKeyword());
@@ -72,11 +72,11 @@ class SearchLogServiceTest {
 
     @Test
     void savesNewRowForUnrelatedQuery() {
-        SearchLog previous = SearchLog.create(memberUuid, "점프", "점프", 10, Instant.now().minusSeconds(1));
-        when(searchLogRepository.findFirstByMemberUuidOrderBySearchedAtDesc(memberUuid))
+        SearchLog previous = SearchLog.create(memberId, "점프", "점프", 10, Instant.now().minusSeconds(1));
+        when(searchLogRepository.findFirstByMemberIdOrderBySearchedAtDesc(memberId))
                 .thenReturn(Optional.of(previous));
 
-        searchLogService.recordSearch(memberUuid, "공포", 2);
+        searchLogService.recordSearch(memberId, "공포", 2);
 
         verify(searchLogRepository).save(any(SearchLog.class));
         assertEquals("점프", previous.getKeyword());
@@ -85,11 +85,11 @@ class SearchLogServiceTest {
     @Test
     void savesNewRowWhenPreviousSearchIsOutsideMergeWindow() {
         Instant old = Instant.now().minus(SearchLogService.MERGE_WINDOW).minusSeconds(1);
-        SearchLog previous = SearchLog.create(memberUuid, "점프", "점프", 10, old);
-        when(searchLogRepository.findFirstByMemberUuidOrderBySearchedAtDesc(memberUuid))
+        SearchLog previous = SearchLog.create(memberId, "점프", "점프", 10, old);
+        when(searchLogRepository.findFirstByMemberIdOrderBySearchedAtDesc(memberId))
                 .thenReturn(Optional.of(previous));
 
-        searchLogService.recordSearch(memberUuid, "점프맵", 4);
+        searchLogService.recordSearch(memberId, "점프맵", 4);
 
         verify(searchLogRepository).save(any(SearchLog.class));
         assertEquals("점프", previous.getKeyword());
@@ -97,7 +97,7 @@ class SearchLogServiceTest {
 
     @Test
     void ignoresBlankQuery() {
-        searchLogService.recordSearch(memberUuid, "   ", 0);
+        searchLogService.recordSearch(memberId, "   ", 0);
 
         verifyNoInteractions(searchLogRepository);
     }

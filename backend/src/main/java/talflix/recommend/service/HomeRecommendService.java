@@ -53,31 +53,31 @@ public class HomeRecommendService {
         this.mapRecommender = new MapRecommender(properties);
     }
 
-    public CategoryInfo getRecommendCategory(UUID memberUuid) {
-        return new CategoryInfo(CATEGORY_NAME, toMapInfos(findMapIds(memberUuid)));
+    public CategoryInfo getRecommendCategory(UUID memberId) {
+        return new CategoryInfo(CATEGORY_NAME, toMapInfos(findMapIds(memberId)));
     }
 
-    private List<Long> findMapIds(UUID memberUuid) {
-        Optional<String> resultKey = recommendCacheService.findResultKey(memberUuid);
+    private List<Long> findMapIds(UUID memberId) {
+        Optional<String> resultKey = recommendCacheService.findResultKey(memberId);
         Optional<List<Long>> cached = resultKey.flatMap(recommendCacheService::find);
         if (cached.isPresent()) {
             return cached.get();
         }
 
-        List<Long> mapIds = calculate(memberUuid);
+        List<Long> mapIds = calculate(memberId);
         resultKey.filter(key -> !mapIds.isEmpty())
                 .ifPresent(key -> recommendCacheService.save(key, mapIds));
         return mapIds;
     }
 
-    private List<Long> calculate(UUID memberUuid) {
+    private List<Long> calculate(UUID memberId) {
         MapCatalog catalog = mapCatalogProvider.get();
         Instant now = Instant.now();
         // 새로고침해도 하루 동안은 같은 발견 맵이 나오도록 회원과 날짜로 시드를 만든다.
-        long seed = memberUuid.getMostSignificantBits()
-                ^ memberUuid.getLeastSignificantBits()
+        long seed = memberId.getMostSignificantBits()
+                ^ memberId.getLeastSignificantBits()
                 ^ (LocalDate.ofInstant(now, ZONE).toEpochDay() * 0xBF58476D1CE4E5B9L);
-        return mapRecommender.recommend(catalog, memberActivityReader.read(memberUuid, now), now, seed);
+        return mapRecommender.recommend(catalog, memberActivityReader.read(memberId, now), now, seed);
     }
 
     private List<SimpleMapInfo> toMapInfos(List<Long> mapIds) {

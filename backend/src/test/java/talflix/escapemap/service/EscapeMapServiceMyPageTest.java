@@ -56,13 +56,13 @@ class EscapeMapServiceMyPageTest {
                 "001001", Quality.BASIC, Difficulty.EASY, Playtime.TIME_5M, "테스트 맵", null, 1,
                 "테스트 제작자", Language.KOREA, List.of(Genre.PUZZLE), Licence.FREE, null, null
         );
-        when(memberRepository.findById(member.getUuid())).thenReturn(Optional.of(member));
+        when(memberRepository.findById(member.getId())).thenReturn(Optional.of(member));
         when(escapeMapRepository.findAllByUuidIn(List.of(escapeMap.getUuid())))
                 .thenReturn(List.of(escapeMap));
         when(simpleMapInfoMapper.from(escapeMap)).thenReturn(Optional.empty());
 
         List<DownloadedMapInfo> result = escapeMapService.getMembersMapSimpleInfo(
-                member.getUuid(),
+                member.getId(),
                 new MyPageRequest(List.of("001001", "my world", escapeMap.getUuid().toString()))
         ).downloadedMaps();
 

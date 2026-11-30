@@ -26,7 +26,7 @@ public class MapDownload {
 
     /** 탈퇴한 회원의 기록은 null이다. */
     @Column(name = "member_uuid", updatable = false)
-    private UUID memberUuid;
+    private UUID memberId;
 
     @Column(name = "map_id", nullable = false, updatable = false)
     private Long mapId;
@@ -34,9 +34,9 @@ public class MapDownload {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    public static MapDownload create(UUID memberUuid, Long mapId, Instant createdAt) {
+    public static MapDownload create(UUID memberId, Long mapId, Instant createdAt) {
         MapDownload entity = new MapDownload();
-        entity.memberUuid = Objects.requireNonNull(memberUuid);
+        entity.memberId = Objects.requireNonNull(memberId);
         entity.mapId = Objects.requireNonNull(mapId);
         entity.createdAt = Objects.requireNonNull(createdAt);
         return entity;

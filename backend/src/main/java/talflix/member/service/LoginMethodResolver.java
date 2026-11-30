@@ -21,11 +21,11 @@ public class LoginMethodResolver {
     private final MemberIdentityRepository identityRepository;
 
     public List<LoginMethod> resolve(Member member) {
-        return resolve(member.getUuid(), member.getPasswordHash() != null);
+        return resolve(member.getId(), member.getPasswordHash() != null);
     }
 
     public List<LoginMethod> resolve(UUID memberId) {
-        return resolve(memberId, memberRepository.existsByUuidAndPasswordHashIsNotNull(memberId));
+        return resolve(memberId, memberRepository.existsByIdAndPasswordHashIsNotNull(memberId));
     }
 
     private List<LoginMethod> resolve(UUID memberId, boolean hasPassword) {
@@ -33,7 +33,7 @@ public class LoginMethodResolver {
         if (hasPassword) {
             methods.add(LoginMethod.PASSWORD);
         }
-        identityRepository.findProvidersByMemberUuid(memberId)
+        identityRepository.findProvidersByMemberId(memberId)
                 .forEach(provider -> methods.add(LoginMethod.from(provider)));
         return List.copyOf(methods);
     }

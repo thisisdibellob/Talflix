@@ -82,7 +82,7 @@ class MemberAuthServiceCacheTest {
     void cacheHitSkipsSessionDatabaseLookup() {
         Member member = Member.createLocal("member@example.com", "hash", "회원");
         CachedAuthSession cachedSession = new CachedAuthSession(
-                member.getUuid(),
+                member.getId(),
                 member.getEmail(),
                 member.getName(),
                 Grade.BASIC,
@@ -92,9 +92,9 @@ class MemberAuthServiceCacheTest {
 
         MemberPrincipal principal = memberAuthService.authenticate("Bearer token");
 
-        assertEquals(member.getUuid(), principal.memberId());
+        assertEquals(member.getId(), principal.memberId());
         verify(authSessionRepository, never()).findByTokenHash(anyString());
-        verify(memberRepository, never()).findById(member.getUuid());
+        verify(memberRepository, never()).findById(member.getId());
     }
 
     @Test
@@ -109,7 +109,7 @@ class MemberAuthServiceCacheTest {
 
         MemberPrincipal principal = memberAuthService.authenticate("Bearer token");
 
-        assertEquals(member.getUuid(), principal.memberId());
+        assertEquals(member.getId(), principal.memberId());
         verify(authSessionCache).put(anyString(), org.mockito.ArgumentMatchers.eq(cachedSession));
     }
 

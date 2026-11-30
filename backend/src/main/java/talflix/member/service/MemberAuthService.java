@@ -76,11 +76,11 @@ public class MemberAuthService {
     public void withdraw(UUID memberId) {
         Member member = memberRepository.findById(memberId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다."));
-        List<String> tokenHashes = authSessionRepository.findTokenHashesByMemberUuid(member.getUuid());
+        List<String> tokenHashes = authSessionRepository.findTokenHashesByMemberId(member.getId());
         authSessionCache.evictAllRequired(tokenHashes);
-        refreshSessionRepository.deleteAllByMemberUuid(member.getUuid());
-        authSessionRepository.deleteAllByMemberUuid(member.getUuid());
-        familyRepository.deleteAllByMemberUuid(member.getUuid());
+        refreshSessionRepository.deleteAllByMemberId(member.getId());
+        authSessionRepository.deleteAllByMemberId(member.getId());
+        familyRepository.deleteAllByMemberId(member.getId());
         memberRepository.delete(member);
     }
 

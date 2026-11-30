@@ -12,22 +12,22 @@ import java.util.UUID;
 
 public interface MapLikeRepository extends JpaRepository<MapLike, Long> {
 
-    boolean existsByMemberUuidAndMapId(UUID memberUuid, Long mapId);
+    boolean existsByMemberIdAndMapId(UUID memberId, Long mapId);
 
     @Modifying
-    @Query("delete from MapLike l where l.memberUuid = :memberUuid and l.mapId = :mapId")
-    int deleteByMemberUuidAndMapId(@Param("memberUuid") UUID memberUuid, @Param("mapId") Long mapId);
+    @Query("delete from MapLike l where l.memberId = :memberId and l.mapId = :mapId")
+    int deleteByMemberIdAndMapId(@Param("memberId") UUID memberId, @Param("mapId") Long mapId);
 
     @Query("""
             select new talflix.activity.repository.MapActivityTime(l.mapId, l.createdAt)
             from MapLike l
-            where l.memberUuid = :memberUuid
+            where l.memberId = :memberId
             """)
-    List<MapActivityTime> findActivityTimes(@Param("memberUuid") UUID memberUuid);
+    List<MapActivityTime> findActivityTimes(@Param("memberId") UUID memberId);
 
     /** {@code since} 이후 맵별로 좋아요를 누른 회원 수. */
     @Query("""
-            select new talflix.activity.repository.MapActivityCount(l.mapId, count(distinct l.memberUuid))
+            select new talflix.activity.repository.MapActivityCount(l.mapId, count(distinct l.memberId))
             from MapLike l
             where l.createdAt >= :since
             group by l.mapId

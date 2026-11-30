@@ -122,7 +122,7 @@ class PopularMapIntegrationTest {
 
         assertThat(mapDownloadRepository.countByMapId(maps.get(0).getId())).isEqualTo(1);
         assertThat(mapDownloadRepository.findAll()).singleElement()
-                .satisfies(download -> assertThat(download.getMemberUuid()).isNull());
+                .satisfies(download -> assertThat(download.getMemberId()).isNull());
         assertThat(mapDownloadRepository.countLikeRates()).singleElement()
                 .satisfies(rate -> assertThat(rate.downloaders()).isZero());
     }
@@ -236,11 +236,11 @@ class PopularMapIntegrationTest {
     }
 
     private void like(Member member, int index, Instant at) {
-        mapLikeRepository.saveAndFlush(MapLike.create(member.getUuid(), maps.get(index).getId(), at));
+        mapLikeRepository.saveAndFlush(MapLike.create(member.getId(), maps.get(index).getId(), at));
     }
 
     private void download(Member member, int index, Instant at) {
-        mapDownloadRepository.saveAndFlush(MapDownload.create(member.getUuid(), maps.get(index).getId(), at));
+        mapDownloadRepository.saveAndFlush(MapDownload.create(member.getId(), maps.get(index).getId(), at));
     }
 
     private void withdraw(Member member) {

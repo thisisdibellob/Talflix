@@ -10,7 +10,7 @@ import java.util.UUID;
 
 public interface SearchLogRepository extends JpaRepository<SearchLog, Long> {
 
-    Optional<SearchLog> findFirstByMemberUuidOrderBySearchedAtDesc(UUID memberUuid);
+    Optional<SearchLog> findFirstByMemberIdOrderBySearchedAtDesc(UUID memberId);
 
-    List<SearchLog> findTop50ByMemberUuidAndSearchedAtAfterOrderBySearchedAtDesc(UUID memberUuid, Instant after);
+    List<SearchLog> findTop50ByMemberIdAndSearchedAtAfterOrderBySearchedAtDesc(UUID memberId, Instant after);
 }

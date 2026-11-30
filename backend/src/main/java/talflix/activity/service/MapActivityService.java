@@ -46,29 +46,29 @@ public class MapActivityService {
     private final MapDismissRepository mapDismissRepository;
     private final ApplicationEventPublisher eventPublisher;
 
-    public void recordLike(UUID memberUuid, Long mapId) {
-        if (!mapLikeRepository.existsByMemberUuidAndMapId(memberUuid, mapId)) {
-            mapLikeRepository.save(MapLike.create(memberUuid, mapId, now()));
-            publishChanged(memberUuid);
+    public void recordLike(UUID memberId, Long mapId) {
+        if (!mapLikeRepository.existsByMemberIdAndMapId(memberId, mapId)) {
+            mapLikeRepository.save(MapLike.create(memberId, mapId, now()));
+            publishChanged(memberId);
         }
     }
 
-    public void removeLike(UUID memberUuid, Long mapId) {
-        if (mapLikeRepository.deleteByMemberUuidAndMapId(memberUuid, mapId) > 0) {
-            publishChanged(memberUuid);
+    public void removeLike(UUID memberId, Long mapId) {
+        if (mapLikeRepository.deleteByMemberIdAndMapId(memberId, mapId) > 0) {
+            publishChanged(memberId);
         }
     }
 
-    public void recordZzim(UUID memberUuid, Long mapId) {
-        if (!mapZzimRepository.existsByMemberUuidAndMapId(memberUuid, mapId)) {
-            mapZzimRepository.save(MapZzim.create(memberUuid, mapId, now()));
-            publishChanged(memberUuid);
+    public void recordZzim(UUID memberId, Long mapId) {
+        if (!mapZzimRepository.existsByMemberIdAndMapId(memberId, mapId)) {
+            mapZzimRepository.save(MapZzim.create(memberId, mapId, now()));
+            publishChanged(memberId);
         }
     }
 
-    public void removeZzim(UUID memberUuid, Long mapId) {
-        if (mapZzimRepository.deleteByMemberUuidAndMapId(memberUuid, mapId) > 0) {
-            publishChanged(memberUuid);
+    public void removeZzim(UUID memberId, Long mapId) {
+        if (mapZzimRepository.deleteByMemberIdAndMapId(memberId, mapId) > 0) {
+            publishChanged(memberId);
         }
     }
 
@@ -76,18 +76,18 @@ public class MapActivityService {
      * 같은 회원의 같은 맵 다운로드는 하루에 한 번만 기록한다.
      * 동시 요청이 중복 기록되지 않도록 호출한 쪽에서 회원 행을 잠가야 한다.
      */
-    public void recordDownload(UUID memberUuid, Long mapId) {
+    public void recordDownload(UUID memberId, Long mapId) {
         Instant now = now();
         Instant startOfDay = now.atZone(DOWNLOAD_ZONE).toLocalDate().atStartOfDay(DOWNLOAD_ZONE).toInstant();
-        boolean downloadedToday = mapDownloadRepository.existsByMemberUuidAndMapIdAndCreatedAtGreaterThanEqual(
-                memberUuid,
+        boolean downloadedToday = mapDownloadRepository.existsByMemberIdAndMapIdAndCreatedAtGreaterThanEqual(
+                memberId,
                 mapId,
                 startOfDay
         );
 
         if (!downloadedToday) {
-            mapDownloadRepository.save(MapDownload.create(memberUuid, mapId, now));
-            publishChanged(memberUuid);
+            mapDownloadRepository.save(MapDownload.create(memberId, mapId, now));
+            publishChanged(memberId);
         }
     }
 
@@ -97,33 +97,33 @@ public class MapActivityService {
         return mapDownloadRepository.countByMapId(mapId);
     }
 
-    public void recordView(UUID memberUuid, Long mapId) {
+    public void recordView(UUID memberId, Long mapId) {
         Instant now = now();
-        boolean viewedRecently = mapViewRepository.existsByMemberUuidAndMapIdAndCreatedAtAfter(
-                memberUuid,
+        boolean viewedRecently = mapViewRepository.existsByMemberIdAndMapIdAndCreatedAtAfter(
+                memberId,
                 mapId,
                 now.minus(VIEW_DEDUP_WINDOW)
         );
 
         if (!viewedRecently) {
-            mapViewRepository.save(MapView.create(memberUuid, mapId, now));
+            mapViewRepository.save(MapView.create(memberId, mapId, now));
         }
     }
 
     /**
      * 맵을 "관심없음"으로 표시한다. 이미 표시된 맵이면 아무것도 하지 않는다.
      */
-    public void recordDismiss(UUID memberUuid, Long mapId) {
-        if (!mapDismissRepository.existsByMemberUuidAndMapId(memberUuid, mapId)) {
-            mapDismissRepository.save(MapDismiss.create(memberUuid, mapId, now()));
-            publishChanged(memberUuid);
+    public void recordDismiss(UUID memberId, Long mapId) {
+        if (!mapDismissRepository.existsByMemberIdAndMapId(memberId, mapId)) {
+            mapDismissRepository.save(MapDismiss.create(memberId, mapId, now()));
+            publishChanged(memberId);
         }
     }
 
     /** "관심없음" 표시를 취소한다. 표시된 적이 없으면 아무것도 하지 않는다. */
-    public void removeDismiss(UUID memberUuid, Long mapId) {
-        if (mapDismissRepository.deleteByMemberUuidAndMapId(memberUuid, mapId) > 0) {
-            publishChanged(memberUuid);
+    public void removeDismiss(UUID memberId, Long mapId) {
+        if (mapDismissRepository.deleteByMemberIdAndMapId(memberId, mapId) > 0) {
+            publishChanged(memberId);
         }
     }
 
@@ -132,12 +132,12 @@ public class MapActivityService {
      * 조회 전용이라 호출한 쪽에 트랜잭션이 없어도 동작한다.
      */
     @Transactional(readOnly = true)
-    public Set<Long> findDismissedMapIds(UUID memberUuid) {
-        return new HashSet<>(mapDismissRepository.findMapIdsByMemberUuid(memberUuid));
+    public Set<Long> findDismissedMapIds(UUID memberId) {
+        return new HashSet<>(mapDismissRepository.findMapIdsByMemberId(memberId));
     }
 
-    private void publishChanged(UUID memberUuid) {
-        eventPublisher.publishEvent(new MapActivityChangedEvent(memberUuid));
+    private void publishChanged(UUID memberId) {
+        eventPublisher.publishEvent(new MapActivityChangedEvent(memberId));
     }
 
     private Instant now() {

@@ -25,7 +25,7 @@ public class SearchLog {
     private Long id;
 
     @Column(name = "member_uuid", nullable = false, updatable = false)
-    private UUID memberUuid;
+    private UUID memberId;
 
     @Column(nullable = false, length = 100)
     private String keyword;
@@ -40,14 +40,14 @@ public class SearchLog {
     private Instant searchedAt;
 
     public static SearchLog create(
-            UUID memberUuid,
+            UUID memberId,
             String keyword,
             String normalizedKeyword,
             long resultCount,
             Instant searchedAt
     ) {
         SearchLog log = new SearchLog();
-        log.memberUuid = Objects.requireNonNull(memberUuid);
+        log.memberId = Objects.requireNonNull(memberId);
         log.keyword = Objects.requireNonNull(keyword);
         log.normalizedKeyword = Objects.requireNonNull(normalizedKeyword);
         log.resultCount = resultCount;

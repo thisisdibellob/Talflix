@@ -36,10 +36,10 @@ public class RecommendCacheService {
     private final RecommendProperties properties;
 
     /** 계산을 시작하기 전에 읽어서, 저장할 때 그대로 넘겨야 한다. 읽지 못하면 비어 있다. */
-    public Optional<String> findResultKey(UUID memberUuid) {
+    public Optional<String> findResultKey(UUID memberId) {
         try {
-            String version = redisTemplate.opsForValue().get(VERSION_KEY_PREFIX + memberUuid);
-            return Optional.of(RESULT_KEY_PREFIX + memberUuid + ":" + (version == null ? "0" : version));
+            String version = redisTemplate.opsForValue().get(VERSION_KEY_PREFIX + memberId);
+            return Optional.of(RESULT_KEY_PREFIX + memberId + ":" + (version == null ? "0" : version));
         } catch (DataAccessException e) {
             log.warn("RECOMMEND cache unavailable: {}", e.getClass().getSimpleName());
             return Optional.empty();
@@ -72,7 +72,7 @@ public class RecommendCacheService {
     @TransactionalEventListener
     public void evict(MapActivityChangedEvent event) {
         try {
-            String key = VERSION_KEY_PREFIX + event.memberUuid();
+            String key = VERSION_KEY_PREFIX + event.memberId();
             redisTemplate.opsForValue().increment(key);
             redisTemplate.expire(key, VERSION_TTL);
         } catch (DataAccessException e) {

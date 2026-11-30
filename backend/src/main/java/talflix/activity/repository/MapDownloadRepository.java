@@ -10,7 +10,7 @@ import talflix.activity.domain.MapDownload;
 
 public interface MapDownloadRepository extends JpaRepository<MapDownload, Long> {
 
-    boolean existsByMemberUuidAndMapIdAndCreatedAtGreaterThanEqual(UUID memberUuid, Long mapId, Instant since);
+    boolean existsByMemberIdAndMapIdAndCreatedAtGreaterThanEqual(UUID memberId, Long mapId, Instant since);
 
     /** 탈퇴한 회원의 기록도 포함한 누적 다운로드 수. */
     long countByMapId(Long mapId);
@@ -26,28 +26,28 @@ public interface MapDownloadRepository extends JpaRepository<MapDownload, Long> 
     @Query("""
             select new talflix.activity.repository.MapActivityTime(d.mapId, max(d.createdAt))
             from MapDownload d
-            where d.memberUuid = :memberUuid
+            where d.memberId = :memberId
             group by d.mapId
             """)
-    List<MapActivityTime> findActivityTimes(@Param("memberUuid") UUID memberUuid);
+    List<MapActivityTime> findActivityTimes(@Param("memberId") UUID memberId);
 
     @Query("""
             select new talflix.activity.repository.MapLikeRateCount(
                 d.mapId,
-                count(distinct d.memberUuid),
-                count(distinct l.memberUuid)
+                count(distinct d.memberId),
+                count(distinct l.memberId)
             )
             from MapDownload d
-            left join MapLike l on l.memberUuid = d.memberUuid and l.mapId = d.mapId
+            left join MapLike l on l.memberId = d.memberId and l.mapId = d.mapId
             group by d.mapId
             """)
     List<MapLikeRateCount> countLikeRates();
 
     /** {@code since} 이후 맵별로 다운로드한 회원 수. 탈퇴한 회원은 세지 않는다. */
     @Query("""
-            select new talflix.activity.repository.MapActivityCount(d.mapId, count(distinct d.memberUuid))
+            select new talflix.activity.repository.MapActivityCount(d.mapId, count(distinct d.memberId))
             from MapDownload d
-            where d.createdAt >= :since and d.memberUuid is not null
+            where d.createdAt >= :since and d.memberId is not null
             group by d.mapId
             """)
     List<MapActivityCount> countMembersByMapSince(@Param("since") Instant since);

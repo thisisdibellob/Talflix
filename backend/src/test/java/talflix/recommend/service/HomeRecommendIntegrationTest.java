@@ -80,15 +80,15 @@ class HomeRecommendIntegrationTest {
 
     @Test
     void readsAllActivity() {
-        mapActivityService.recordLike(member.getUuid(), first.getId());
-        mapActivityService.recordZzim(member.getUuid(), first.getId());
-        mapActivityService.recordDownload(member.getUuid(), first.getId());
-        mapActivityService.recordDownload(member.getUuid(), first.getId());
-        mapActivityService.recordDismiss(member.getUuid(), third.getId());
-        mapActivityService.recordView(member.getUuid(), second.getId());
-        searchLogService.recordSearch(member.getUuid(), "공포", 1);
+        mapActivityService.recordLike(member.getId(), first.getId());
+        mapActivityService.recordZzim(member.getId(), first.getId());
+        mapActivityService.recordDownload(member.getId(), first.getId());
+        mapActivityService.recordDownload(member.getId(), first.getId());
+        mapActivityService.recordDismiss(member.getId(), third.getId());
+        mapActivityService.recordView(member.getId(), second.getId());
+        searchLogService.recordSearch(member.getId(), "공포", 1);
 
-        MemberActivity activity = memberActivityReader.read(member.getUuid(), Instant.now());
+        MemberActivity activity = memberActivityReader.read(member.getId(), Instant.now());
 
         assertThat(activity.likes()).hasSize(1);
         assertThat(activity.zzims()).hasSize(1);
@@ -103,11 +103,11 @@ class HomeRecommendIntegrationTest {
 
     @Test
     void recommendsMapsExceptAlreadyLikedAndSavesToCache() {
-        mapActivityService.recordLike(member.getUuid(), first.getId());
-        when(recommendCacheService.findResultKey(member.getUuid())).thenReturn(Optional.of("key"));
+        mapActivityService.recordLike(member.getId(), first.getId());
+        when(recommendCacheService.findResultKey(member.getId())).thenReturn(Optional.of("key"));
         when(recommendCacheService.find("key")).thenReturn(Optional.empty());
 
-        CategoryInfo result = homeRecommendService.getRecommendCategory(member.getUuid());
+        CategoryInfo result = homeRecommendService.getRecommendCategory(member.getId());
 
         assertThat(result.category()).isEqualTo("추천작");
         assertThat(result.maps()).extracting("uuid")
@@ -118,11 +118,11 @@ class HomeRecommendIntegrationTest {
 
     @Test
     void returnsCachedMapsInOrder() {
-        when(recommendCacheService.findResultKey(member.getUuid())).thenReturn(Optional.of("key"));
+        when(recommendCacheService.findResultKey(member.getId())).thenReturn(Optional.of("key"));
         when(recommendCacheService.find("key")).thenReturn(Optional.of(
                 List.of(third.getId(), 99999999L, first.getId())));
 
-        CategoryInfo result = homeRecommendService.getRecommendCategory(member.getUuid());
+        CategoryInfo result = homeRecommendService.getRecommendCategory(member.getId());
 
         assertThat(result.maps()).extracting("uuid")
                 .containsExactly(third.getUuid(), first.getUuid());

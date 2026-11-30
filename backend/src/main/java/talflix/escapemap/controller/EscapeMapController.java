@@ -60,15 +60,15 @@ public class EscapeMapController {
         return escapeMapService.getMembersMapSimpleInfo(principal.memberId(), request);
     }
 
-    @PostMapping("/{mapUuid}/download")
+    @PostMapping("/{mapId}/download")
     public ResponseEntity<MapDownloadResponse> download(
             @AuthenticationPrincipal MemberPrincipal principal,
-            @PathVariable UUID mapUuid
+            @PathVariable UUID mapId
     ) {
 
         MapDownloadResponse response = mapDownloadService.createDownloadUrl(
                 principal.memberId(),
-                mapUuid
+                mapId
         );
 
         return ResponseEntity.ok()
@@ -76,42 +76,42 @@ public class EscapeMapController {
                 .body(response);
     }
 
-    @PutMapping("/{mapUuid}/like")
+    @PutMapping("/{mapId}/like")
     public MapReactionResponse like(@AuthenticationPrincipal MemberPrincipal principal,
-                                    @PathVariable UUID mapUuid) {
-        return escapeMapService.like(principal.memberId(), mapUuid);
+                                    @PathVariable UUID mapId) {
+        return escapeMapService.like(principal.memberId(), mapId);
     }
 
-    @DeleteMapping("/{mapUuid}/like")
+    @DeleteMapping("/{mapId}/like")
     public MapReactionResponse unlike(@AuthenticationPrincipal MemberPrincipal principal,
-                                      @PathVariable UUID mapUuid) {
-        return escapeMapService.unlike(principal.memberId(), mapUuid);
+                                      @PathVariable UUID mapId) {
+        return escapeMapService.unlike(principal.memberId(), mapId);
     }
 
-    @PutMapping("/{mapUuid}/zzim")
+    @PutMapping("/{mapId}/zzim")
     public MapReactionResponse zzim(@AuthenticationPrincipal MemberPrincipal principal,
-                                    @PathVariable UUID mapUuid) {
-        return escapeMapService.zzim(principal.memberId(), mapUuid);
+                                    @PathVariable UUID mapId) {
+        return escapeMapService.zzim(principal.memberId(), mapId);
     }
 
-    @DeleteMapping("/{mapUuid}/zzim")
+    @DeleteMapping("/{mapId}/zzim")
     public MapReactionResponse removeZzim(@AuthenticationPrincipal MemberPrincipal principal,
-                                         @PathVariable UUID mapUuid) {
-        return escapeMapService.removeZzim(principal.memberId(), mapUuid);
+                                         @PathVariable UUID mapId) {
+        return escapeMapService.removeZzim(principal.memberId(), mapId);
     }
 
-    @PutMapping("/{mapUuid}/dismiss")
+    @PutMapping("/{mapId}/dismiss")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void dismiss(@AuthenticationPrincipal MemberPrincipal principal,
-                        @PathVariable UUID mapUuid) {
-        escapeMapService.dismiss(principal.memberId(), mapUuid);
+                        @PathVariable UUID mapId) {
+        escapeMapService.dismiss(principal.memberId(), mapId);
     }
 
-    @DeleteMapping("/{mapUuid}/dismiss")
+    @DeleteMapping("/{mapId}/dismiss")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void removeDismiss(@AuthenticationPrincipal MemberPrincipal principal,
-                              @PathVariable UUID mapUuid) {
-        escapeMapService.removeDismiss(principal.memberId(), mapUuid);
+                              @PathVariable UUID mapId) {
+        escapeMapService.removeDismiss(principal.memberId(), mapId);
     }
 
 

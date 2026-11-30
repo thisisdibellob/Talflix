@@ -18,5 +18,5 @@ public interface RefreshSessionRepository extends JpaRepository<RefreshSession, 
 
     List<RefreshSession> findAllByFamilyId(String familyId);
 
-    void deleteAllByMemberUuid(UUID memberUuid);
+    void deleteAllByMemberId(UUID memberId);
 }

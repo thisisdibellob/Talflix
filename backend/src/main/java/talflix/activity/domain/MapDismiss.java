@@ -25,7 +25,7 @@ public class MapDismiss {
     private Long id;
 
     @Column(name = "member_uuid", nullable = false, updatable = false)
-    private UUID memberUuid;
+    private UUID memberId;
 
     @Column(name = "map_id", nullable = false, updatable = false)
     private Long mapId;
@@ -33,9 +33,9 @@ public class MapDismiss {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    public static MapDismiss create(UUID memberUuid, Long mapId, Instant createdAt) {
+    public static MapDismiss create(UUID memberId, Long mapId, Instant createdAt) {
         MapDismiss entity = new MapDismiss();
-        entity.memberUuid = Objects.requireNonNull(memberUuid);
+        entity.memberId = Objects.requireNonNull(memberId);
         entity.mapId = Objects.requireNonNull(mapId);
         entity.createdAt = Objects.requireNonNull(createdAt);
         return entity;

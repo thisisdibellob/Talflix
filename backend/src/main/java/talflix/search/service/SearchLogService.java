@@ -29,10 +29,10 @@ public class SearchLogService {
 
     private final SearchLogRepository searchLogRepository;
 
-    public void recordSearch(UUID memberUuid, String keyword, long resultCount) {
+    public void recordSearch(UUID memberId, String keyword, long resultCount) {
         String trimmed = keyword == null ? "" : keyword.strip();
         String normalized = SearchTextNormalizer.normalize(trimmed);
-        if (memberUuid == null || normalized.isEmpty()) {
+        if (memberId == null || normalized.isEmpty()) {
             return;
         }
 
@@ -40,7 +40,7 @@ public class SearchLogService {
         String storedNormalized = truncate(normalized);
         Instant now = Instant.now();
 
-        Optional<SearchLog> mergeTarget = findRecent(memberUuid, now)
+        Optional<SearchLog> mergeTarget = findRecent(memberId, now)
                 .filter(previous -> isRefinement(previous.getNormalizedKeyword(), storedNormalized));
 
         if (mergeTarget.isPresent()) {
@@ -48,12 +48,12 @@ public class SearchLogService {
             return;
         }
 
-        searchLogRepository.save(SearchLog.create(memberUuid, storedKeyword, storedNormalized, resultCount, now));
+        searchLogRepository.save(SearchLog.create(memberId, storedKeyword, storedNormalized, resultCount, now));
     }
 
-    private Optional<SearchLog> findRecent(UUID memberUuid, Instant now) {
+    private Optional<SearchLog> findRecent(UUID memberId, Instant now) {
         Instant windowStart = now.minus(MERGE_WINDOW);
-        return searchLogRepository.findFirstByMemberUuidOrderBySearchedAtDesc(memberUuid)
+        return searchLogRepository.findFirstByMemberIdOrderBySearchedAtDesc(memberId)
                 .filter(previous -> previous.getSearchedAt().isAfter(windowStart));
     }
 

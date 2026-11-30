@@ -223,7 +223,7 @@ public class EscapeMap {
 
 /*
 앱
- → POST /api/escape-map/{mapUuid}/download
+ → POST /api/escape-map/{mapId}/download
  → 백엔드가 DB에서 mapFileKey 조회
  → S3의 임시 다운로드 URL 생성
  → 앱에 URL 반환
