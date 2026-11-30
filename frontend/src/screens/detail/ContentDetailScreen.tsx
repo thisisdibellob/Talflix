@@ -10,6 +10,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { RootStackScreenProps } from '../../app/navigation/types';
 import {
   useMemberMaps,
@@ -28,6 +29,7 @@ import { needsCellularConfirm } from '../../services/download/downloadPreference
 import type { EscapeMapDetail, SimpleMapInfo } from '../../types/content';
 import { CategorySummary } from './components/CategorySummary';
 import { ImageCarousel } from './components/ImageCarousel';
+import { MapHeading } from './components/MapHeading';
 import { MapInfoCard } from './components/MapInfoCard';
 import { ReactionBar } from './components/ReactionBar';
 
@@ -88,6 +90,7 @@ function DetailContent({
   navigation: Props['navigation'];
 }) {
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const { favorites, likes, setFavorite, setLike } = useMemberMaps();
   const [likeCount, setLikeCount] = useState(detail.likeCount);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -168,6 +171,15 @@ function DetailContent({
     >
       <ImageCarousel imageUrls={detail.imageUrls} />
 
+      <MapHeading
+        title={detail.title}
+        downloadCount={detail.downloadCount}
+        genres={detail.genres}
+        onPressGenre={genre =>
+          navigation.navigate('MapList', { kind: 'genre', genre })
+        }
+      />
+
       <CategorySummary
         detail={detail}
         onPressCategory={category =>
@@ -175,7 +187,17 @@ function DetailContent({
         }
       />
 
-      <MapInfoCard detail={detail} />
+      <Pressable
+        accessibilityRole="button"
+        style={[styles.download, isDownloading && styles.downloadDisabled]}
+        onPress={download}
+        disabled={isDownloading}
+      >
+        <LegacyIcon name="download" size={22} color={colors.black} />
+        <Text style={styles.downloadText}>
+          {isDownloading ? '다운로드 중...' : '다운로드'}
+        </Text>
+      </Pressable>
 
       <ReactionBar
         favorite={favorite}
@@ -186,28 +208,15 @@ function DetailContent({
         onShare={share}
       />
 
-      <Pressable
-        style={[styles.download, isDownloading && styles.downloadDisabled]}
-        onPress={download}
-        disabled={isDownloading}
-      >
-        <Text style={styles.downloadText}>
-          {isDownloading ? '다운로드 중...' : '다운로드'}
-        </Text>
-      </Pressable>
-
-      <Pressable
-        style={styles.maker}
-        onPress={() =>
+      <MapInfoCard
+        detail={detail}
+        onPressCreator={() =>
           navigation.navigate('MapList', {
             kind: 'creator',
             creator: detail.creator,
           })
         }
-      >
-        <View style={styles.makerImage} />
-        <Text style={styles.makerName}>{detail.creator}</Text>
-      </Pressable>
+      />
 
       <Text style={styles.recommendTitle}>추천작</Text>
       <View style={styles.recommendGrid}>
@@ -221,9 +230,14 @@ function DetailContent({
         ))}
       </View>
 
-      <Pressable style={styles.back} onPress={navigation.goBack}>
-        <LegacyIcon name="back" size={26} color={colors.muted} />
-        <Text style={styles.backText}>돌아가기</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="뒤로 가기"
+        hitSlop={8}
+        style={[styles.back, { top: insets.top + 4 }]}
+        onPress={navigation.goBack}
+      >
+        <LegacyIcon name="back" size={22} color={colors.text} />
       </Pressable>
     </ScrollView>
   );
@@ -235,43 +249,27 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 80 },
   missing: { color: colors.text, textAlign: 'center' },
   download: {
-    height: 60,
+    height: 56,
     marginHorizontal: 20,
-    marginTop: 25,
+    marginTop: 28,
     borderRadius: 10,
     backgroundColor: colors.point,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 8,
   },
   downloadDisabled: { opacity: 0.6 },
-  downloadText: { color: colors.black, fontSize: 14, fontWeight: '700' },
-  maker: {
-    height: 130,
-    marginTop: 50,
-    alignSelf: 'center',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-  },
-  makerImage: {
-    width: 90,
-    height: 90,
-    borderRadius: 45,
-    backgroundColor: colors.surface,
-  },
-  makerName: {
-    color: colors.text,
-    marginTop: 10,
-    fontSize: 16,
-  },
+  downloadText: { color: colors.black, fontSize: 16, fontWeight: '700' },
   recommendTitle: {
     color: colors.text,
     fontSize: 18,
     fontWeight: '700',
-    marginTop: 20,
+    marginTop: 32,
     marginLeft: 20,
   },
   recommendGrid: {
-    marginTop: 20,
+    marginTop: 14,
     marginLeft: 20,
     marginRight: 10,
     flexDirection: 'row',
@@ -279,17 +277,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   back: {
-    height: 40,
-    marginTop: 35,
-    marginBottom: 16,
-    paddingHorizontal: 18,
-    borderRadius: 20,
-    backgroundColor: colors.surface,
+    position: 'absolute',
+    left: 14,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(23, 23, 27, 0.7)',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
-    flexDirection: 'row',
-    alignSelf: 'center',
   },
-  backText: { color: colors.text, fontSize: 14 },
 });

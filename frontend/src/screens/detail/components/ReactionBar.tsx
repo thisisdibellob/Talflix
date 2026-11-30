@@ -74,7 +74,7 @@ export function ReactionBar({
 const styles = StyleSheet.create({
   container: {
     height: 50,
-    marginTop: 30,
+    marginTop: 28,
     flexDirection: 'row',
     justifyContent: 'space-around',
     marginHorizontal: 20,

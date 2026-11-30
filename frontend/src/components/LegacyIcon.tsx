@@ -16,7 +16,11 @@ export type LegacyIconName =
   | 'share'
   | 'close'
   | 'up'
-  | 'back';
+  | 'back'
+  | 'download'
+  | 'star'
+  | 'bolt'
+  | 'time';
 
 const names = {
   home: 'home',
@@ -33,6 +37,10 @@ const names = {
   close: 'close',
   up: 'arrow-upward',
   back: 'arrow-back',
+  download: 'file-download',
+  star: 'star',
+  bolt: 'bolt',
+  time: 'access-time',
 } as const;
 
 export function LegacyIcon({

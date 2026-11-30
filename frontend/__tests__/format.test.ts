@@ -1,7 +1,7 @@
 import {
-  formatGenres,
   formatReleaseDate,
   formatRemainingTime,
+  sortedGenreOptions,
 } from '../src/utils/format';
 
 describe('map metadata formatting', () => {
@@ -11,8 +11,11 @@ describe('map metadata formatting', () => {
   });
 
   it('lists genre labels in catalog order', () => {
-    expect(formatGenres(['SURVIVAL', 'JUMP'])).toBe('점프, 생존');
-    expect(formatGenres([])).toBe('');
+    expect(sortedGenreOptions(['SURVIVAL', 'JUMP'])).toEqual([
+      { value: 'JUMP', label: '점프' },
+      { value: 'SURVIVAL', label: '생존' },
+    ]);
+    expect(sortedGenreOptions([])).toEqual([]);
   });
 
   it('formats remaining seconds as mm:ss', () => {

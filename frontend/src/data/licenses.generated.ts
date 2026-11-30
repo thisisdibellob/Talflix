@@ -380,6 +380,14 @@ export const openSourceLicenseGroups: OpenSourceLicenseGroup[] = [
         ]
       },
       {
+        "name": "react-native-svg",
+        "version": "15.16.1",
+        "url": "https://github.com/software-mansion/react-native-svg",
+        "copyrights": [
+          "Copyright (c) [2015-2016] [Horcrux]"
+        ]
+      },
+      {
         "name": "regenerator-runtime",
         "version": "0.13.11",
         "url": "https://github.com/facebook/regenerator/tree/main/packages/runtime",

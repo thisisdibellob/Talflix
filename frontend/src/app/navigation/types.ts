@@ -8,7 +8,7 @@ import type {
   NativeStackNavigationProp,
   NativeStackScreenProps,
 } from '@react-navigation/native-stack';
-import type { MapCategoryFilter } from '../../types/content';
+import type { Genre, MapCategoryFilter } from '../../types/content';
 
 export type MainTabParamList = {
   Home: undefined;
@@ -21,7 +21,8 @@ export type MainTabParamList = {
 export type MapListParams =
   | { kind: 'favorite' | 'like' }
   | { kind: 'creator'; creator: string }
-  | { kind: 'category'; category: MapCategoryFilter };
+  | { kind: 'category'; category: MapCategoryFilter }
+  | { kind: 'genre'; genre: Genre };
 
 export type RootStackParamList = {
   Splash: undefined;
