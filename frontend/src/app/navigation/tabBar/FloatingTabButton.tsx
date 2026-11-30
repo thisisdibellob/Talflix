@@ -53,6 +53,9 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   tabButton: {
+    // 기본값(위 정렬 + 안쪽 여백) 대신 아이콘과 라벨을 묶어 세로 가운데에 둔다
+    justifyContent: 'center',
+    padding: 0,
     borderRadius: TAB_RADIUS,
     overflow: 'hidden',
   },

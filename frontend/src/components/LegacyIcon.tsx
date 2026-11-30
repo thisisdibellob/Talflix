@@ -5,7 +5,6 @@ import { colors } from '../constants/theme';
 export type LegacyIconName =
   | 'home'
   | 'search'
-  | 'newWork'
   | 'user'
   | 'settings'
   | 'arrow'
@@ -25,8 +24,7 @@ export type LegacyIconName =
 const names = {
   home: 'home',
   search: 'search',
-  newWork: 'new-releases',
-  user: 'radio-button-unchecked',
+  user: 'person',
   settings: 'settings',
   arrow: 'chevron-right',
   plus: 'add',
