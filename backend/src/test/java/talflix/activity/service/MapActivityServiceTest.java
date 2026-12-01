@@ -17,7 +17,6 @@ import talflix.activity.repository.MapLikeRepository;
 import talflix.activity.repository.MapViewRepository;
 import talflix.activity.repository.MapZzimRepository;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
@@ -26,7 +25,6 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -61,25 +59,22 @@ class MapActivityServiceTest {
     @Test
     void recordsViewWhenNotViewedWithinDedupWindow() {
         UUID memberId = UUID.randomUUID();
-        Instant before = Instant.now();
+        Instant viewedAt = Instant.parse("2026-01-01T00:00:00Z");
         when(mapViewRepository.existsByMemberIdAndMapIdAndCreatedAtAfter(
                 eq(memberId), eq(1L), any(Instant.class)
         )).thenReturn(false);
 
-        mapActivityService.recordView(memberId, 1L);
+        mapActivityService.recordView(memberId, 1L, viewedAt);
 
-        ArgumentCaptor<Instant> afterCaptor = ArgumentCaptor.forClass(Instant.class);
         verify(mapViewRepository).existsByMemberIdAndMapIdAndCreatedAtAfter(
-                eq(memberId), eq(1L), afterCaptor.capture()
+                memberId, 1L, viewedAt.minus(MapActivityService.VIEW_DEDUP_WINDOW)
         );
-        Duration window = Duration.between(afterCaptor.getValue(), Instant.now());
-        assertTrue(window.compareTo(MapActivityService.VIEW_DEDUP_WINDOW) >= 0);
-        assertTrue(afterCaptor.getValue().isBefore(before));
 
         ArgumentCaptor<MapView> viewCaptor = ArgumentCaptor.forClass(MapView.class);
         verify(mapViewRepository).save(viewCaptor.capture());
         assertEquals(memberId, viewCaptor.getValue().getMemberId());
         assertEquals(1L, viewCaptor.getValue().getMapId());
+        assertEquals(viewedAt, viewCaptor.getValue().getCreatedAt());
     }
 
     @Test
@@ -89,7 +84,7 @@ class MapActivityServiceTest {
                 eq(memberId), eq(1L), any(Instant.class)
         )).thenReturn(true);
 
-        mapActivityService.recordView(memberId, 1L);
+        mapActivityService.recordView(memberId, 1L, Instant.now());
 
         verify(mapViewRepository, never()).save(any());
     }

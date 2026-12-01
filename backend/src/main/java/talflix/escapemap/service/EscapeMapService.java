@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import talflix.activity.service.MapActivityService;
+import talflix.activity.service.MapViewDispatcher;
 import talflix.escapemap.domain.EscapeMap;
 import talflix.escapemap.domain.type.Difficulty;
 import talflix.escapemap.domain.type.Playtime;
@@ -21,6 +22,7 @@ import talflix.member.domain.Member;
 import talflix.member.dto.MyPageRequest;
 import talflix.member.repository.MemberRepository;
 
+import java.time.Instant;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -36,8 +38,8 @@ public class EscapeMapService {
     private final SimpleMapInfoMapper simpleMapInfoMapper;
     private final MemberRepository memberRepository;
     private final MapActivityService mapActivityService;
+    private final MapViewDispatcher mapViewDispatcher;
 
-    @Transactional
     public DetailMapInfoResponse getMapInfo(UUID memberId, UUID mapId) {
         EscapeMap findMap = escapeMapRepository.findByUuid(mapId)
                 .orElseThrow(() ->
@@ -48,13 +50,11 @@ public class EscapeMapService {
         boolean isLike = member.getLikeMaps().contains(findMap.getCode());
         boolean isFavorite = member.getZzimMaps().contains(findMap.getCode());
 
-        mapActivityService.recordView(member.getId(), findMap.getId());
-
         List<SimpleMapInfo> recommendMaps = recommendService.getRecommendMaps(findMap);
         List<String> imageUrls = mapImageService.createImageUrls(findMap.getCode());
         long downloadCount = mapActivityService.countDownloads(findMap.getId());
 
-        return DetailMapInfoResponse.create(
+        DetailMapInfoResponse response = DetailMapInfoResponse.create(
                 findMap,
                 recommendMaps,
                 imageUrls,
@@ -62,6 +62,11 @@ public class EscapeMapService {
                 isFavorite,
                 downloadCount
         );
+
+        // 응답을 만든 조회만 기록 (비동기로)
+        mapViewDispatcher.dispatch(member.getId(), findMap.getId(), Instant.now());
+
+        return response;
     }
 
     public List<SimpleMapInfo> getCreatorsMapSimpleInfo(String creator) {
