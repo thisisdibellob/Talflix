@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import talflix.member.domain.Member;
@@ -62,6 +63,8 @@ public class MemberAuthService {
         );
     }
 
+    // 캐시 적중 시 DB 커넥션을 잡지 않도록 새 트랜잭션을 시작하지 않는다.
+    @Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
     public MemberPrincipal authenticate(String accessToken) {
         CachedAuthSession session = requireSession(accessToken);
         return new MemberPrincipal(

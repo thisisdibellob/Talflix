@@ -13,7 +13,9 @@ import java.util.UUID;
 
 public interface AuthSessionRepository extends JpaRepository<AuthSession, Long> {
 
-    Optional<AuthSession> findByTokenHash(String tokenHash);
+    // 트랜잭션 밖에서 회원 정보를 읽으므로 member를 함께 조회한다.
+    @Query("select session from AuthSession session join fetch session.member where session.tokenHash = :tokenHash")
+    Optional<AuthSession> findByTokenHash(@Param("tokenHash") String tokenHash);
 
     void deleteAllByMemberId(UUID memberId);
 
