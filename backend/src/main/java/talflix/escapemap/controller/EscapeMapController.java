@@ -11,6 +11,8 @@ import talflix.escapemap.domain.type.Playtime;
 import talflix.escapemap.domain.type.Quality;
 import talflix.escapemap.dto.*;
 import talflix.escapemap.service.EscapeMapService;
+import talflix.escapemap.service.MapCacheRefresher;
+import talflix.escapemap.service.MapDetailService;
 import talflix.escapemap.service.MapDownloadService;
 import talflix.member.dto.MyPageRequest;
 import talflix.member.security.MemberPrincipal;
@@ -25,11 +27,13 @@ public class EscapeMapController {
 
     private final EscapeMapService escapeMapService;
     private final MapDownloadService mapDownloadService;
+    private final MapDetailService mapDetailService;
+    private final MapCacheRefresher mapCacheRefresher;
 
     @GetMapping("/{uuid}")
     public DetailMapInfoResponse info(@AuthenticationPrincipal MemberPrincipal principal,
                                       @PathVariable UUID uuid) {
-        return escapeMapService.getMapInfo(principal.memberId(), uuid);
+        return mapDetailService.getMapInfo(principal.memberId(), uuid);
     }
 
     @GetMapping("/creator/{creator}")
@@ -57,7 +61,9 @@ public class EscapeMapController {
             @AuthenticationPrincipal MemberPrincipal principal,
             @RequestBody MyPageRequest request
     ) {
-        return escapeMapService.getMembersMapSimpleInfo(principal.memberId(), request);
+        MemberMapInfo response = escapeMapService.getMembersMapSimpleInfo(principal.memberId(), request);
+        mapCacheRefresher.refreshMember(principal.memberId());
+        return response;
     }
 
     @PostMapping("/{mapId}/download")
@@ -70,6 +76,7 @@ public class EscapeMapController {
                 principal.memberId(),
                 mapId
         );
+        mapCacheRefresher.refreshMap(mapId);
 
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
@@ -79,25 +86,33 @@ public class EscapeMapController {
     @PutMapping("/{mapId}/like")
     public MapReactionResponse like(@AuthenticationPrincipal MemberPrincipal principal,
                                     @PathVariable UUID mapId) {
-        return escapeMapService.like(principal.memberId(), mapId);
+        MapReactionResponse response = escapeMapService.like(principal.memberId(), mapId);
+        mapCacheRefresher.refreshReaction(principal.memberId(), mapId);
+        return response;
     }
 
     @DeleteMapping("/{mapId}/like")
     public MapReactionResponse unlike(@AuthenticationPrincipal MemberPrincipal principal,
                                       @PathVariable UUID mapId) {
-        return escapeMapService.unlike(principal.memberId(), mapId);
+        MapReactionResponse response = escapeMapService.unlike(principal.memberId(), mapId);
+        mapCacheRefresher.refreshReaction(principal.memberId(), mapId);
+        return response;
     }
 
     @PutMapping("/{mapId}/zzim")
     public MapReactionResponse zzim(@AuthenticationPrincipal MemberPrincipal principal,
                                     @PathVariable UUID mapId) {
-        return escapeMapService.zzim(principal.memberId(), mapId);
+        MapReactionResponse response = escapeMapService.zzim(principal.memberId(), mapId);
+        mapCacheRefresher.refreshReaction(principal.memberId(), mapId);
+        return response;
     }
 
     @DeleteMapping("/{mapId}/zzim")
     public MapReactionResponse removeZzim(@AuthenticationPrincipal MemberPrincipal principal,
                                          @PathVariable UUID mapId) {
-        return escapeMapService.removeZzim(principal.memberId(), mapId);
+        MapReactionResponse response = escapeMapService.removeZzim(principal.memberId(), mapId);
+        mapCacheRefresher.refreshReaction(principal.memberId(), mapId);
+        return response;
     }
 
     @PutMapping("/{mapId}/dismiss")

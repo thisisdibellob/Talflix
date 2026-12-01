@@ -6,12 +6,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import talflix.activity.service.MapActivityService;
-import talflix.activity.service.MapViewDispatcher;
 import talflix.escapemap.domain.EscapeMap;
 import talflix.escapemap.domain.type.Difficulty;
 import talflix.escapemap.domain.type.Playtime;
 import talflix.escapemap.domain.type.Quality;
-import talflix.escapemap.dto.DetailMapInfoResponse;
 import talflix.escapemap.dto.DownloadedMapInfo;
 import talflix.escapemap.dto.MemberMapInfo;
 import talflix.escapemap.dto.MapReactionResponse;
@@ -22,7 +20,6 @@ import talflix.member.domain.Member;
 import talflix.member.dto.MyPageRequest;
 import talflix.member.repository.MemberRepository;
 
-import java.time.Instant;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -33,41 +30,9 @@ import java.util.stream.Collectors;
 public class EscapeMapService {
 
     private final EscapeMapRepository escapeMapRepository;
-    private final RecommendService recommendService;
-    private final MapImageService mapImageService;
     private final SimpleMapInfoMapper simpleMapInfoMapper;
     private final MemberRepository memberRepository;
     private final MapActivityService mapActivityService;
-    private final MapViewDispatcher mapViewDispatcher;
-
-    public DetailMapInfoResponse getMapInfo(UUID memberId, UUID mapId) {
-        EscapeMap findMap = escapeMapRepository.findByUuid(mapId)
-                .orElseThrow(() ->
-                        new EscapeMapNotFoundException(mapId.toString())
-                );
-
-        Member member = getMember(memberId);
-        boolean isLike = member.getLikeMaps().contains(findMap.getCode());
-        boolean isFavorite = member.getZzimMaps().contains(findMap.getCode());
-
-        List<SimpleMapInfo> recommendMaps = recommendService.getRecommendMaps(findMap);
-        List<String> imageUrls = mapImageService.createImageUrls(findMap.getCode());
-        long downloadCount = mapActivityService.countDownloads(findMap.getId());
-
-        DetailMapInfoResponse response = DetailMapInfoResponse.create(
-                findMap,
-                recommendMaps,
-                imageUrls,
-                isLike,
-                isFavorite,
-                downloadCount
-        );
-
-        // 응답을 만든 조회만 기록 (비동기로)
-        mapViewDispatcher.dispatch(member.getId(), findMap.getId(), Instant.now());
-
-        return response;
-    }
 
     public List<SimpleMapInfo> getCreatorsMapSimpleInfo(String creator) {
         return escapeMapRepository.findByCreator(creator)

@@ -91,12 +91,6 @@ public class MapActivityService {
         }
     }
 
-    /** 맵의 누적 다운로드 수. 같은 회원이 같은 맵을 하루에 여러 번 받아도 한 번으로 센다. */
-    @Transactional(readOnly = true)
-    public long countDownloads(Long mapId) {
-        return mapDownloadRepository.countByMapId(mapId);
-    }
-
     @Transactional
     public void recordView(UUID memberId, Long mapId, Instant viewedAt) {
         boolean viewedRecently = mapViewRepository.existsByMemberIdAndMapIdAndCreatedAtAfter(

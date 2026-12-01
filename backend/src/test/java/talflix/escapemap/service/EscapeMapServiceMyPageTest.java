@@ -32,12 +32,6 @@ class EscapeMapServiceMyPageTest {
     EscapeMapRepository escapeMapRepository;
 
     @Mock
-    RecommendService recommendService;
-
-    @Mock
-    MapImageService mapImageService;
-
-    @Mock
     SimpleMapInfoMapper simpleMapInfoMapper;
 
     @Mock
