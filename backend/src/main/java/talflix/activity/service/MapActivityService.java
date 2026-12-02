@@ -1,0 +1,140 @@
+package talflix.activity.service;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.context.ApplicationEventPublisher;
+import talflix.activity.domain.MapActivityChangedEvent;
+import talflix.activity.domain.MapDismiss;
+import talflix.activity.domain.MapDownload;
+import talflix.activity.domain.MapLike;
+import talflix.activity.domain.MapView;
+import talflix.activity.domain.MapZzim;
+import talflix.activity.repository.MapDismissRepository;
+import talflix.activity.repository.MapDownloadRepository;
+import talflix.activity.repository.MapLikeRepository;
+import talflix.activity.repository.MapViewRepository;
+import talflix.activity.repository.MapZzimRepository;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * 맵에 대한 회원의 활동을 시각과 함께 기록한다.
+ * 회원·맵의 상태 변경과 함께 커밋되거나 롤백되도록, 호출한 쪽의 트랜잭션 안에서 실행해야 한다.
+ * 조회 기록({@link #recordView})은 예외로, 자체 트랜잭션에서 저장할 수 있다.
+ */
+@Service
+@RequiredArgsConstructor
+@Transactional(propagation = Propagation.MANDATORY)
+public class MapActivityService {
+
+    /** Repeated views of the same map within this window are recorded once. */
+    static final Duration VIEW_DEDUP_WINDOW = Duration.ofMinutes(30);
+
+    private static final ZoneId DOWNLOAD_ZONE = ZoneId.of("Asia/Seoul");
+
+    private final MapLikeRepository mapLikeRepository;
+    private final MapZzimRepository mapZzimRepository;
+    private final MapDownloadRepository mapDownloadRepository;
+    private final MapViewRepository mapViewRepository;
+    private final MapDismissRepository mapDismissRepository;
+    private final ApplicationEventPublisher eventPublisher;
+
+    public void recordLike(UUID memberId, Long mapId) {
+        if (!mapLikeRepository.existsByMemberIdAndMapId(memberId, mapId)) {
+            mapLikeRepository.save(MapLike.create(memberId, mapId, now()));
+            publishChanged(memberId);
+        }
+    }
+
+    public void removeLike(UUID memberId, Long mapId) {
+        if (mapLikeRepository.deleteByMemberIdAndMapId(memberId, mapId) > 0) {
+            publishChanged(memberId);
+        }
+    }
+
+    public void recordZzim(UUID memberId, Long mapId) {
+        if (!mapZzimRepository.existsByMemberIdAndMapId(memberId, mapId)) {
+            mapZzimRepository.save(MapZzim.create(memberId, mapId, now()));
+            publishChanged(memberId);
+        }
+    }
+
+    public void removeZzim(UUID memberId, Long mapId) {
+        if (mapZzimRepository.deleteByMemberIdAndMapId(memberId, mapId) > 0) {
+            publishChanged(memberId);
+        }
+    }
+
+    /**
+     * 같은 회원의 같은 맵 다운로드는 하루에 한 번만 기록한다.
+     * 동시 요청이 중복 기록되지 않도록 호출한 쪽에서 회원 행을 잠가야 한다.
+     */
+    public void recordDownload(UUID memberId, Long mapId) {
+        Instant now = now();
+        Instant startOfDay = now.atZone(DOWNLOAD_ZONE).toLocalDate().atStartOfDay(DOWNLOAD_ZONE).toInstant();
+        boolean downloadedToday = mapDownloadRepository.existsByMemberIdAndMapIdAndCreatedAtGreaterThanEqual(
+                memberId,
+                mapId,
+                startOfDay
+        );
+
+        if (!downloadedToday) {
+            mapDownloadRepository.save(MapDownload.create(memberId, mapId, now));
+            publishChanged(memberId);
+        }
+    }
+
+    @Transactional
+    public void recordView(UUID memberId, Long mapId, Instant viewedAt) {
+        boolean viewedRecently = mapViewRepository.existsByMemberIdAndMapIdAndCreatedAtAfter(
+                memberId,
+                mapId,
+                viewedAt.minus(VIEW_DEDUP_WINDOW)
+        );
+
+        if (!viewedRecently) {
+            mapViewRepository.save(MapView.create(memberId, mapId, viewedAt));
+        }
+    }
+
+    /**
+     * 맵을 "관심없음"으로 표시한다. 이미 표시된 맵이면 아무것도 하지 않는다.
+     */
+    public void recordDismiss(UUID memberId, Long mapId) {
+        if (!mapDismissRepository.existsByMemberIdAndMapId(memberId, mapId)) {
+            mapDismissRepository.save(MapDismiss.create(memberId, mapId, now()));
+            publishChanged(memberId);
+        }
+    }
+
+    /** "관심없음" 표시를 취소한다. 표시된 적이 없으면 아무것도 하지 않는다. */
+    public void removeDismiss(UUID memberId, Long mapId) {
+        if (mapDismissRepository.deleteByMemberIdAndMapId(memberId, mapId) > 0) {
+            publishChanged(memberId);
+        }
+    }
+
+    /**
+     * 회원이 "관심없음"으로 표시한 맵 id 목록. 추천 후보에서 제외할 때 사용한다.
+     * 조회 전용이라 호출한 쪽에 트랜잭션이 없어도 동작한다.
+     */
+    @Transactional(readOnly = true)
+    public Set<Long> findDismissedMapIds(UUID memberId) {
+        return new HashSet<>(mapDismissRepository.findMapIdsByMemberId(memberId));
+    }
+
+    private void publishChanged(UUID memberId) {
+        eventPublisher.publishEvent(new MapActivityChangedEvent(memberId));
+    }
+
+    private Instant now() {
+        return Instant.now();
+    }
+}

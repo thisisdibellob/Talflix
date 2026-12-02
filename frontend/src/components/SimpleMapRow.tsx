@@ -1,17 +1,18 @@
 import React from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
-import type { SimpleMapInfo } from '../services/content/contentService';
+import type { SimpleMapInfo } from '../types/content';
 import { SimpleMapCard } from './SimpleMapCard';
 
 type Props = {
   maps: SimpleMapInfo[];
   onPress: (map: SimpleMapInfo) => void;
   cardWidth?: number;
+  emptyState?: React.ReactNode;
 };
 
-export function SimpleMapRow({ maps, onPress, cardWidth }: Props) {
+export function SimpleMapRow({ maps, onPress, cardWidth, emptyState }: Props) {
   if (maps.length === 0) {
-    return <View style={styles.emptySpace} />;
+    return emptyState ?? <View style={styles.emptySpace} />;
   }
 
   return (

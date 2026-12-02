@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import talflix.member.domain.Member;
@@ -13,6 +14,7 @@ import talflix.member.domain.PasswordResetToken;
 import talflix.member.repository.MemberRepository;
 import talflix.member.repository.PasswordResetTokenRepository;
 import talflix.member.repository.PendingSignupRepository;
+import talflix.member.service.MemberSnapshotRefresher;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -20,6 +22,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
 
+import static org.hamcrest.Matchers.contains;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -43,6 +46,10 @@ class MemberControllerTest {
     @Autowired
     PendingSignupRepository pendingSignupRepository;
 
+    // 다른 스레드에서는 테스트 트랜잭션의 회원이 보이지 않아 탈퇴로 처리되므로 막는다.
+    @MockitoBean
+    MemberSnapshotRefresher memberSnapshotRefresher;
+
     @Test
     void meRequiresAccessToken() throws Exception {
         mockMvc.perform(get("/api/members/me"))
@@ -64,7 +71,8 @@ class MemberControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("member@example.com"))
                 .andExpect(jsonPath("$.name").value("테스트회원"))
-                .andExpect(jsonPath("$.grade").value("BASIC"));
+                .andExpect(jsonPath("$.grade").value("BASIC"))
+                .andExpect(jsonPath("$.loginMethods").value(contains("PASSWORD")));
 
         mockMvc.perform(post("/api/members/logout")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -82,7 +90,8 @@ class MemberControllerTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
-                .andExpect(jsonPath("$.member.email").value("member@example.com"));
+                .andExpect(jsonPath("$.member.email").value("member@example.com"))
+                .andExpect(jsonPath("$.member.loginMethods").value(contains("PASSWORD")));
     }
 
     @Test

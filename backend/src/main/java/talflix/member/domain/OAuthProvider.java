@@ -6,8 +6,19 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.Locale;
 
 public enum OAuthProvider {
-    GOOGLE,
-    APPLE;
+    GOOGLE("Google"),
+    APPLE("Apple");
+
+    private final String displayName;
+
+    OAuthProvider(String displayName) {
+        this.displayName = displayName;
+    }
+
+    /** 사용자에게 보여줄 제공자 이름. */
+    public String displayName() {
+        return displayName;
+    }
 
     public static OAuthProvider fromPath(String value) {
         try {

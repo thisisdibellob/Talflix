@@ -6,27 +6,22 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import talflix.member.domain.AuthSession;
-import talflix.member.domain.Grade;
 import talflix.member.domain.Member;
-import talflix.member.domain.RefreshSessionFamily;
 import talflix.member.dto.LoginRequest;
 import talflix.member.exception.LoginRateLimitExceededException;
-import talflix.member.repository.AuthSessionRepository;
 import talflix.member.repository.MemberRepository;
-import talflix.member.repository.RefreshSessionFamilyRepository;
-import talflix.member.repository.RefreshSessionRepository;
 import talflix.member.security.MemberPrincipal;
 
-import java.time.Duration;
-import java.time.Instant;
+import talflix.member.dto.MemberResponse;
+import talflix.member.domain.LoginMethod;
+import org.springframework.web.server.ResponseStatusException;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -38,19 +33,13 @@ class MemberAuthServiceCacheTest {
     MemberRepository memberRepository;
 
     @Mock
-    AuthSessionRepository authSessionRepository;
-
-    @Mock
-    RefreshSessionRepository refreshSessionRepository;
-
-    @Mock
-    RefreshSessionFamilyRepository familyRepository;
-
-    @Mock
     PasswordEncoder passwordEncoder;
 
     @Mock
-    AuthSessionCache authSessionCache;
+    AuthSessionStore authSessionStore;
+
+    @Mock
+    MemberSessionRevoker memberSessionRevoker;
 
     @Mock
     LoginAttemptLimiter loginAttemptLimiter;
@@ -60,53 +49,39 @@ class MemberAuthServiceCacheTest {
 
     MemberAuthService memberAuthService;
 
+    @Mock
+    LoginMethodResolver loginMethodResolver;
+
     @BeforeEach
     void setUp() {
         memberAuthService = new MemberAuthService(
                 memberRepository,
-                authSessionRepository,
-                refreshSessionRepository,
-                familyRepository,
                 passwordEncoder,
-                authSessionCache,
+                authSessionStore,
+                memberSessionRevoker,
                 loginAttemptLimiter,
-                authTokenIssuer
+                authTokenIssuer,
+                loginMethodResolver
         );
     }
 
     @Test
-    void cacheHitSkipsSessionDatabaseLookup() {
+    void authenticatesWithStoredSessionOnly() {
         Member member = Member.createLocal("member@example.com", "hash", "회원");
-        CachedAuthSession cachedSession = new CachedAuthSession(
-                member.getUuid(),
-                member.getEmail(),
-                member.getName(),
-                Grade.BASIC,
-                Instant.now().plus(Duration.ofDays(30))
-        );
-        when(authSessionCache.find(anyString())).thenReturn(Optional.of(cachedSession));
+        when(authSessionStore.findMember(AuthTokenSupport.hash("token")))
+                .thenReturn(Optional.of(MemberResponse.from(member, List.of(LoginMethod.PASSWORD))));
 
         MemberPrincipal principal = memberAuthService.authenticate("Bearer token");
 
-        assertEquals(member.getUuid(), principal.memberId());
-        verify(authSessionRepository, never()).findByTokenHash(anyString());
-        verify(memberRepository, never()).findById(member.getUuid());
+        assertEquals(member.getId(), principal.memberId());
+        verifyNoInteractions(memberRepository);
     }
 
     @Test
-    void cacheMissLoadsSessionFromDatabaseAndCachesIt() {
-        Member member = Member.createLocal("member@example.com", "hash", "회원");
-        Instant expiresAt = Instant.now().plus(Duration.ofDays(30));
-        RefreshSessionFamily family = RefreshSessionFamily.create(member, expiresAt);
-        AuthSession session = AuthSession.create(member, family, "stored-hash", expiresAt);
-        CachedAuthSession cachedSession = CachedAuthSession.from(session);
-        when(authSessionCache.find(anyString())).thenReturn(Optional.empty());
-        when(authSessionRepository.findByTokenHash(anyString())).thenReturn(Optional.of(session));
+    void rejectsUnknownAccessToken() {
+        when(authSessionStore.findMember(anyString())).thenReturn(Optional.empty());
 
-        MemberPrincipal principal = memberAuthService.authenticate("Bearer token");
-
-        assertEquals(member.getUuid(), principal.memberId());
-        verify(authSessionCache).put(anyString(), org.mockito.ArgumentMatchers.eq(cachedSession));
+        assertThrows(ResponseStatusException.class, () -> memberAuthService.authenticate("Bearer token"));
     }
 
     @Test

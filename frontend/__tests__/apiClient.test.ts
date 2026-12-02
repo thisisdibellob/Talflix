@@ -106,7 +106,9 @@ describe('apiRequest authentication retry', () => {
   it('uses a detailed message returned by the server', async () => {
     globalThis.fetch = jest
       .fn()
-      .mockResolvedValue(response(409, { detail: '이미 가입된 이메일입니다.' }));
+      .mockResolvedValue(
+        response(409, { detail: '이미 가입된 이메일입니다.' }),
+      );
 
     await expect(apiRequest('/api/members/signup')).rejects.toMatchObject({
       status: 409,

@@ -52,6 +52,9 @@ public interface EscapeMapRepository extends JpaRepository<EscapeMap, Long>, Jpa
     @EntityGraph(attributePaths = "genres")
     List<EscapeMap> findAllByCodeIn(Collection<String> codes);
 
+    @EntityGraph(attributePaths = "genres")
+    List<EscapeMap> findAllByUuidIn(Collection<UUID> uuids);
+
     @Query("""
             select escapeMap
             from EscapeMap escapeMap

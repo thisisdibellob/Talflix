@@ -72,6 +72,22 @@ class OAuthAccountTransactionServiceTest {
         verify(authTokenIssuer, never()).issue(any(Member.class));
     }
 
+    @Test
+    void linkRejectsGoogleAccountUsedByAnotherMember() {
+        OAuthIdentity identity = googleIdentity();
+        when(identityRepository.existsByProviderAndProviderSubject(OAuthProvider.GOOGLE, "google-subject"))
+                .thenReturn(true);
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> service.link(java.util.UUID.randomUUID(), identity)
+        );
+
+        org.assertj.core.api.Assertions.assertThat(exception.getReason())
+                .isEqualTo("이 Google 계정은 이미 다른 Talflix 계정에서 사용 중입니다. 다른 Google 계정을 선택해 주세요.");
+        verify(identityRepository, never()).save(any(MemberIdentity.class));
+    }
+
     private OAuthIdentity googleIdentity() {
         return new OAuthIdentity(
                 OAuthProvider.GOOGLE,

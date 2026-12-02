@@ -1,0 +1,156 @@
+package talflix.activity.service;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
+import talflix.activity.domain.MapActivityChangedEvent;
+import talflix.activity.domain.MapDismiss;
+import talflix.activity.domain.MapDownload;
+import talflix.activity.domain.MapView;
+import talflix.activity.repository.MapDismissRepository;
+import talflix.activity.repository.MapDownloadRepository;
+import talflix.activity.repository.MapLikeRepository;
+import talflix.activity.repository.MapViewRepository;
+import talflix.activity.repository.MapZzimRepository;
+
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class MapActivityServiceTest {
+
+    @Mock
+    MapLikeRepository mapLikeRepository;
+
+    @Mock
+    MapZzimRepository mapZzimRepository;
+
+    @Mock
+    MapDownloadRepository mapDownloadRepository;
+
+    @Mock
+    MapViewRepository mapViewRepository;
+
+    @Mock
+    MapDismissRepository mapDismissRepository;
+
+    @Mock
+    ApplicationEventPublisher eventPublisher;
+
+    @InjectMocks
+    MapActivityService mapActivityService;
+
+    @Test
+    void recordsViewWhenNotViewedWithinDedupWindow() {
+        UUID memberId = UUID.randomUUID();
+        Instant viewedAt = Instant.parse("2026-01-01T00:00:00Z");
+        when(mapViewRepository.existsByMemberIdAndMapIdAndCreatedAtAfter(
+                eq(memberId), eq(1L), any(Instant.class)
+        )).thenReturn(false);
+
+        mapActivityService.recordView(memberId, 1L, viewedAt);
+
+        verify(mapViewRepository).existsByMemberIdAndMapIdAndCreatedAtAfter(
+                memberId, 1L, viewedAt.minus(MapActivityService.VIEW_DEDUP_WINDOW)
+        );
+
+        ArgumentCaptor<MapView> viewCaptor = ArgumentCaptor.forClass(MapView.class);
+        verify(mapViewRepository).save(viewCaptor.capture());
+        assertEquals(memberId, viewCaptor.getValue().getMemberId());
+        assertEquals(1L, viewCaptor.getValue().getMapId());
+        assertEquals(viewedAt, viewCaptor.getValue().getCreatedAt());
+    }
+
+    @Test
+    void skipsViewWhenAlreadyViewedWithinDedupWindow() {
+        UUID memberId = UUID.randomUUID();
+        when(mapViewRepository.existsByMemberIdAndMapIdAndCreatedAtAfter(
+                eq(memberId), eq(1L), any(Instant.class)
+        )).thenReturn(true);
+
+        mapActivityService.recordView(memberId, 1L, Instant.now());
+
+        verify(mapViewRepository, never()).save(any());
+    }
+
+    @Test
+    void recordsDismissOnlyOnce() {
+        UUID memberId = UUID.randomUUID();
+        when(mapDismissRepository.existsByMemberIdAndMapId(memberId, 1L))
+                .thenReturn(false, true);
+
+        mapActivityService.recordDismiss(memberId, 1L);
+        mapActivityService.recordDismiss(memberId, 1L);
+
+        ArgumentCaptor<MapDismiss> captor = ArgumentCaptor.forClass(MapDismiss.class);
+        verify(mapDismissRepository).save(captor.capture());
+        assertEquals(memberId, captor.getValue().getMemberId());
+        assertEquals(1L, captor.getValue().getMapId());
+    }
+
+    @Test
+    void removesDismiss() {
+        UUID memberId = UUID.randomUUID();
+
+        mapActivityService.removeDismiss(memberId, 1L);
+
+        verify(mapDismissRepository).deleteByMemberIdAndMapId(memberId, 1L);
+    }
+
+    @Test
+    void returnsDismissedMapIds() {
+        UUID memberId = UUID.randomUUID();
+        when(mapDismissRepository.findMapIdsByMemberId(memberId))
+                .thenReturn(List.of(1L, 3L));
+
+        assertEquals(Set.of(1L, 3L), mapActivityService.findDismissedMapIds(memberId));
+    }
+
+    @Test
+    void publishesChangeOnlyWhenLikeActuallyChanges() {
+        UUID memberId = UUID.randomUUID();
+        when(mapLikeRepository.existsByMemberIdAndMapId(memberId, 1L)).thenReturn(false, true);
+        when(mapLikeRepository.deleteByMemberIdAndMapId(memberId, 1L)).thenReturn(0);
+
+        mapActivityService.recordLike(memberId, 1L);
+        mapActivityService.recordLike(memberId, 1L);
+        mapActivityService.removeLike(memberId, 1L);
+
+        verify(eventPublisher).publishEvent(new MapActivityChangedEvent(memberId));
+    }
+
+    @Test
+    void recordsDownloadOfSameMapOncePerDay() {
+        UUID memberId = UUID.randomUUID();
+        when(mapDownloadRepository.existsByMemberIdAndMapIdAndCreatedAtGreaterThanEqual(
+                eq(memberId), eq(1L), any(Instant.class)
+        )).thenReturn(false, true);
+
+        mapActivityService.recordDownload(memberId, 1L);
+        mapActivityService.recordDownload(memberId, 1L);
+
+        ArgumentCaptor<MapDownload> captor = ArgumentCaptor.forClass(MapDownload.class);
+        verify(mapDownloadRepository).save(captor.capture());
+        Instant startOfDay = captor.getValue().getCreatedAt()
+                .atZone(ZoneId.of("Asia/Seoul")).truncatedTo(ChronoUnit.DAYS).toInstant();
+        verify(mapDownloadRepository, times(2)).existsByMemberIdAndMapIdAndCreatedAtGreaterThanEqual(
+                memberId, 1L, startOfDay);
+        verify(eventPublisher).publishEvent(new MapActivityChangedEvent(memberId));
+    }
+}

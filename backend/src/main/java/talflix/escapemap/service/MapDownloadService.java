@@ -10,6 +10,7 @@ import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
+import talflix.activity.service.MapActivityService;
 import talflix.escapemap.domain.EscapeMap;
 import talflix.escapemap.dto.MapDownloadResponse;
 import talflix.escapemap.exception.DailyDownloadLimitExceededException;
@@ -34,13 +35,14 @@ public class MapDownloadService {
     private final EscapeMapRepository escapeMapRepository;
     private final MemberRepository memberRepository;
     private final S3Presigner s3Presigner;
+    private final MapActivityService mapActivityService;
 
     @Value("${talflix.storage.bucket}")
     private String bucket;
 
     @Transactional
-    public MapDownloadResponse createDownloadUrl(UUID memberUuid, UUID mapUuid) {
-        Member member = memberRepository.findByUuidForUpdate(memberUuid)
+    public MapDownloadResponse createDownloadUrl(UUID memberId, UUID mapId) {
+        Member member = memberRepository.findByIdForUpdate(memberId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.UNAUTHORIZED,
                         "로그인이 필요합니다."
@@ -51,16 +53,17 @@ public class MapDownloadService {
             throw new DailyDownloadLimitExceededException(member.getMaxDownloadCount());
         }
 
-        EscapeMap escapeMap = escapeMapRepository.findByUuidForUpdate(mapUuid)
+        EscapeMap escapeMap = escapeMapRepository.findByUuid(mapId)
                 .orElseThrow(() ->
-                        new EscapeMapNotFoundException(mapUuid.toString())
+                        new EscapeMapNotFoundException(mapId.toString())
                 );
 
         String objectKey =
                 "escape-maps/" + escapeMap.getCode() + ".mcworld";
 
+        // 앱이 기기 파일명으로 맵을 식별하므로 code 대신 uuid를 사용한다.
         String fileName =
-                escapeMap.getCode() + ".mcworld";
+                escapeMap.getUuid() + ".mcworld";
 
         GetObjectRequest getObjectRequest =
                 GetObjectRequest.builder()
@@ -81,7 +84,7 @@ public class MapDownloadService {
                 s3Presigner.presignGetObject(presignRequest);
 
         member.addDownloadMap(escapeMap.getCode());
-        escapeMap.increaseDownloadCount();
+        mapActivityService.recordDownload(member.getId(), escapeMap.getId());
 
         Instant expiresAt = Instant.now().plus(URL_DURATION);
         Instant resetAt = today.plusDays(1)

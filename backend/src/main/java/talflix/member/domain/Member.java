@@ -29,7 +29,8 @@ import java.util.UUID;
 public class Member {
 
     @Id
-    private UUID uuid;
+    @Column(name = "uuid")
+    private UUID id;
 
     @Column(nullable = false, unique = true, length = 320)
     private String email;
@@ -93,7 +94,7 @@ public class Member {
 
     public static Member createLocal(String email, String passwordHash, String name) {
         Member member = new Member();
-        member.uuid = UUID.randomUUID();
+        member.id = UUID.randomUUID();
         member.email = normalizeEmail(email);
         member.passwordHash = passwordHash;
         member.provider = "LOCAL";
@@ -112,7 +113,7 @@ public class Member {
 
     public static Member createOAuth(String email, String name, String provider) {
         Member member = new Member();
-        member.uuid = UUID.randomUUID();
+        member.id = UUID.randomUUID();
         member.email = normalizeEmail(email);
         member.passwordHash = null;
         member.provider = provider;
@@ -145,8 +146,8 @@ public class Member {
 
     @PrePersist
     void initializeId() {
-        if (uuid == null) {
-            uuid = UUID.randomUUID();
+        if (id == null) {
+            id = UUID.randomUUID();
         }
     }
 

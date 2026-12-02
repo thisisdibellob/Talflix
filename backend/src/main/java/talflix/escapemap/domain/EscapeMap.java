@@ -88,9 +88,6 @@ public class EscapeMap {
     @Column(name = "favorite_count", nullable = false)
     private Integer favoriteCount = 0;
 
-    @Column(name = "download_count", nullable = false)
-    private Integer downloadCount = 0;
-
 //    @Column(name = "map_file_key", unique = true)
 //    private String mapFileKey;
 
@@ -131,7 +128,6 @@ public class EscapeMap {
         escapeMap.sourceUrl = sourceUrl;
         escapeMap.likeCount = 0;
         escapeMap.favoriteCount = 0;
-        escapeMap.downloadCount = 0;
         return escapeMap;
     }
 
@@ -223,15 +219,11 @@ public class EscapeMap {
         }
     }
 
-    public void increaseDownloadCount() {
-        this.downloadCount++;
-    }
-
 }
 
 /*
 앱
- → POST /api/escape-map/{mapUuid}/download
+ → POST /api/escape-map/{mapId}/download
  → 백엔드가 DB에서 mapFileKey 조회
  → S3의 임시 다운로드 URL 생성
  → 앱에 URL 반환

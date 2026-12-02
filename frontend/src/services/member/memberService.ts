@@ -1,12 +1,15 @@
-import { apiRequest, ApiError } from '../api/apiClient';
+import { apiRequest } from '../api/apiClient';
 
-export { ApiError };
+/** 서버가 정해진 순서(비밀번호 → Google → Apple)로 내려준다. */
+export type LoginMethod = 'PASSWORD' | 'GOOGLE' | 'APPLE';
 
 export type Member = {
   id: string;
   email: string;
   name: string;
   grade: 'BASIC' | 'PREMIUM' | 'ULTRA';
+  /** 이전 서버 응답에는 없을 수 있다. */
+  loginMethods?: LoginMethod[];
 };
 
 export type AuthResult = {
@@ -105,13 +108,6 @@ export function confirmPasswordReset(token: string, newPassword: string) {
 
 export function getMe() {
   return apiRequest<Member>('/api/members/me', {}, { authenticated: true });
-}
-
-export function refreshSession(refreshToken: string) {
-  return apiRequest<AuthResult>('/api/members/session/refresh', {
-    method: 'POST',
-    body: JSON.stringify({ refreshToken }),
-  });
 }
 
 export function logout(refreshToken: string) {

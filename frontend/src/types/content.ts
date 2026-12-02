@@ -1,17 +1,3 @@
-export type Content = {
-  quality: number;
-  difficulty: number;
-  playTime: number;
-  title: string;
-  releaseDate: string;
-  players: number;
-  origin: number;
-  creator: string;
-  genres: string;
-  sourceUrl: string;
-  downloadUrl: string;
-};
-
 export type Quality =
   | 'BASIC'
   | 'STANDARD'
@@ -33,24 +19,57 @@ export type Playtime =
   | 'TIME_2H'
   | 'TIME_3H';
 
-export type MapCategoryFilter =
-  | { type: 'quality'; value: Quality; imageName: string }
-  | { type: 'difficulty'; value: Difficulty; imageName: string }
-  | { type: 'playtime'; value: Playtime; imageName: string };
+export type Genre =
+  | 'JUMP'
+  | 'MAZE'
+  | 'PLATFORMER'
+  | 'STORY'
+  | 'PUZZLE'
+  | 'ACTION'
+  | 'ADVENTURE'
+  | 'DROPPER'
+  | 'SURVIVAL'
+  | 'HORROR'
+  | 'MULTI'
+  | 'OPENWORLD';
 
-export type RootStackParamList = {
-  Splash: undefined;
-  Main: undefined;
-  Detail: { uuid: string };
-  MyList: {
-    kind?: 'favorite' | 'like';
-    creator?: string;
-    category?: MapCategoryFilter;
-  };
-  Downloads: undefined;
-  Settings: undefined;
-  Auth: undefined;
-  PasswordResetRequest: undefined;
-  PasswordReset: { token?: string };
-  EmailVerification: { token?: string };
+export type Language = 'KOREA' | 'ENGLISH' | 'SPAIN';
+
+export type SearchOrigin = 'DOMESTIC' | 'FOREIGN';
+
+export type SimpleMapInfo = {
+  uuid: string;
+  title: string;
+  thumbnailUrl: string;
+};
+
+export type SimpleCreatorInfo = {
+  creator: string;
+  thumbnailUrl: string;
+};
+
+export type MapCategoryFilter =
+  | { type: 'quality'; value: Quality }
+  | { type: 'difficulty'; value: Difficulty }
+  | { type: 'playtime'; value: Playtime };
+
+export type EscapeMapDetail = {
+  uuid: string;
+  quality: Quality;
+  difficulty: Difficulty;
+  playtime: Playtime;
+  title: string;
+  releaseDate: string | null;
+  players: number;
+  creator: string;
+  language: Language;
+  genres: Genre[];
+  sourceUrl: string | null;
+  isLike: boolean;
+  isFavorite: boolean;
+  likeCount: number;
+  favoriteCount: number;
+  downloadCount: number;
+  recommendMaps: SimpleMapInfo[];
+  imageUrls: string[];
 };

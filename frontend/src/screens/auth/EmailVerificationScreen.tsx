@@ -1,18 +1,17 @@
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
-import { colors } from '../../constants/theme';
+import { Text, View } from 'react-native';
+import type { RootStackScreenProps } from '../../app/navigation/types';
 import { confirmSignup } from '../../services/member/memberService';
-import type { RootStackParamList } from '../../types/content';
+import {
+  AuthError,
+  AuthPrimaryButton,
+  authStyles,
+} from './components/AuthForm';
+import { errorMessage } from '../../utils/errorMessage';
 
-type Props = NativeStackScreenProps<RootStackParamList, 'EmailVerification'>;
+type Props = RootStackScreenProps<'EmailVerification'>;
 
+/** 가입 인증 메일의 링크(딥링크)로 열리는 화면. */
 export function EmailVerificationScreen({ navigation, route }: Props) {
   const token = route.params?.token?.trim() ?? '';
   const [loading, setLoading] = useState(false);
@@ -38,61 +37,30 @@ export function EmailVerificationScreen({ navigation, route }: Props) {
       await confirmSignup(token);
       setCompleted(true);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '요청에 실패했습니다.');
+      setError(errorMessage(reason));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.body}>
-        <Text style={styles.title}>
+    <View style={authStyles.screen}>
+      <View style={authStyles.body}>
+        <Text style={authStyles.title}>
           {completed ? '가입 완료' : '이메일 인증'}
         </Text>
-        <Text style={styles.subtitle}>
+        <Text style={authStyles.subtitle}>
           {completed
             ? '이메일 인증과 회원가입이 완료되었습니다. 이제 로그인해 주세요.'
             : '아래 버튼을 누르면 이메일 인증과 회원가입이 완료됩니다.'}
         </Text>
-        {!!error && <Text style={styles.error}>{error}</Text>}
-        <Pressable
-          style={styles.primaryButton}
+        <AuthError message={error} />
+        <AuthPrimaryButton
+          label={completed ? '로그인하기' : '가입 완료하기'}
           onPress={completed ? openLogin : submit}
-          disabled={loading}
-        >
-          {loading ? (
-            <ActivityIndicator color={colors.text} />
-          ) : (
-            <Text style={styles.primaryText}>
-              {completed ? '로그인하기' : '가입 완료하기'}
-            </Text>
-          )}
-        </Pressable>
+          loading={loading}
+        />
       </View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  body: { flex: 1, justifyContent: 'center', paddingHorizontal: 28 },
-  title: { color: colors.text, fontSize: 30, fontWeight: '700' },
-  subtitle: {
-    color: colors.muted,
-    fontSize: 14,
-    lineHeight: 21,
-    marginTop: 10,
-    marginBottom: 32,
-  },
-  error: { color: '#ff6b6b', fontSize: 13, marginBottom: 12 },
-  primaryButton: {
-    height: 52,
-    borderRadius: 7,
-    backgroundColor: '#e50914',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 8,
-  },
-  primaryText: { color: colors.text, fontSize: 16, fontWeight: '700' },
-});

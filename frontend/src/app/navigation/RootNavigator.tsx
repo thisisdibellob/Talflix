@@ -6,15 +6,22 @@ import {
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ContentDetailScreen } from '../../screens/detail/ContentDetailScreen';
 import { DownloadsScreen } from '../../screens/downloads/DownloadsScreen';
-import { MyListScreen } from '../../screens/my-list/MyListScreen';
+import { MapListScreen } from '../../screens/map-list/MapListScreen';
 import { SettingsScreen } from '../../screens/settings/SettingsScreen';
+import { ProfileEditScreen } from '../../screens/settings/ProfileEditScreen';
+import { InquiryScreen } from '../../screens/settings/InquiryScreen';
+import { LinkedAccountsScreen } from '../../screens/settings/LinkedAccountsScreen';
+import { StorageScreen } from '../../screens/settings/StorageScreen';
+import { OpenSourceLicensesScreen } from '../../screens/settings/OpenSourceLicensesScreen';
+import { OpenSourceLicenseDetailScreen } from '../../screens/settings/OpenSourceLicenseDetailScreen';
 import { SplashScreen } from '../../screens/splash/SplashScreen';
 import { AuthScreen } from '../../screens/auth/AuthScreen';
 import { PasswordResetRequestScreen } from '../../screens/auth/PasswordResetRequestScreen';
 import { PasswordResetScreen } from '../../screens/auth/PasswordResetScreen';
 import { EmailVerificationScreen } from '../../screens/auth/EmailVerificationScreen';
-import type { RootStackParamList } from '../../types/content';
 import { MainTabs } from './MainTabs';
+import type { RootStackParamList } from './types';
+import { CreatorSearchResultsScreen } from '../../screens/search/CreatorSearchResultsScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const linking: LinkingOptions<RootStackParamList> = {
@@ -38,9 +45,25 @@ export function RootNavigator() {
         <Stack.Screen name="Splash" component={SplashScreen} />
         <Stack.Screen name="Main" component={MainTabs} />
         <Stack.Screen name="Detail" component={ContentDetailScreen} />
-        <Stack.Screen name="MyList" component={MyListScreen} />
+        <Stack.Screen name="MapList" component={MapListScreen} />
+        <Stack.Screen
+          name="CreatorSearchResults"
+          component={CreatorSearchResultsScreen}
+        />
         <Stack.Screen name="Downloads" component={DownloadsScreen} />
         <Stack.Screen name="Settings" component={SettingsScreen} />
+        <Stack.Screen name="ProfileEdit" component={ProfileEditScreen} />
+        <Stack.Screen name="Inquiry" component={InquiryScreen} />
+        <Stack.Screen name="LinkedAccounts" component={LinkedAccountsScreen} />
+        <Stack.Screen name="Storage" component={StorageScreen} />
+        <Stack.Screen
+          name="OpenSourceLicenses"
+          component={OpenSourceLicensesScreen}
+        />
+        <Stack.Screen
+          name="OpenSourceLicenseDetail"
+          component={OpenSourceLicenseDetailScreen}
+        />
         <Stack.Screen name="Auth" component={AuthScreen} />
         <Stack.Screen
           name="PasswordResetRequest"
