@@ -8,6 +8,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.web.client.ResourceAccessException;
+import talflix.home.service.HomeService;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -32,12 +33,15 @@ class EscapeMapSheetSyncSchedulerTest {
     @Mock
     private ValueOperations<String, String> valueOperations;
 
+    @Mock
+    private HomeService homeService;
+
     private EscapeMapSheetSyncScheduler scheduler;
 
     @BeforeEach
     void setUp() {
         lenient().when(redisTemplate.opsForValue()).thenReturn(valueOperations);
-        scheduler = new EscapeMapSheetSyncScheduler(sheetSyncService, redisTemplate, false);
+        scheduler = new EscapeMapSheetSyncScheduler(sheetSyncService, redisTemplate, homeService, false);
     }
 
     @Test
@@ -48,6 +52,7 @@ class EscapeMapSheetSyncSchedulerTest {
         scheduler.syncIfVersionChanged();
 
         verify(sheetSyncService, never()).synchronize();
+        verify(homeService, never()).refreshHomeCache();
     }
 
     @Test
@@ -58,6 +63,18 @@ class EscapeMapSheetSyncSchedulerTest {
         scheduler.syncIfVersionChanged();
 
         verify(sheetSyncService).synchronize();
+        verify(valueOperations).set(KEY, "4");
+        verify(homeService).refreshHomeCache();
+    }
+
+    @Test
+    void keepsAppliedVersionWhenHomeCacheRefreshFails() {
+        when(sheetSyncService.readVersion()).thenReturn("4");
+        when(valueOperations.get(KEY)).thenReturn("3");
+        doThrow(new IllegalStateException("redis down")).when(homeService).refreshHomeCache();
+
+        scheduler.syncIfVersionChanged();
+
         verify(valueOperations).set(KEY, "4");
     }
 
@@ -72,6 +89,7 @@ class EscapeMapSheetSyncSchedulerTest {
 
         verify(sheetSyncService, times(1)).synchronize();
         verify(valueOperations, never()).set(anyString(), anyString());
+        verify(homeService, never()).refreshHomeCache();
     }
 
     @Test
@@ -97,7 +115,7 @@ class EscapeMapSheetSyncSchedulerTest {
 
     @Test
     void refusesToStartWhenCsvAutoSyncIsAlsoEnabled() {
-        assertThatThrownBy(() -> new EscapeMapSheetSyncScheduler(sheetSyncService, redisTemplate, true))
+        assertThatThrownBy(() -> new EscapeMapSheetSyncScheduler(sheetSyncService, redisTemplate, homeService, true))
                 .isInstanceOf(IllegalStateException.class);
     }
 }
