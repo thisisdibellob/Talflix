@@ -4,13 +4,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
-import org.springframework.jdbc.datasource.DelegatingDataSource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
@@ -25,16 +22,13 @@ import talflix.member.domain.Member;
 import talflix.member.dto.MyPageRequest;
 import talflix.member.repository.MemberRepository;
 import talflix.member.security.MemberPrincipal;
+import talflix.support.CountingDataSourceConfig;
 
-import javax.sql.DataSource;
 import java.net.URI;
-import java.sql.Connection;
-import java.sql.SQLException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -42,35 +36,12 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static talflix.support.CountingDataSourceConfig.CONNECTIONS;
 
 /** 커밋 이후의 캐시 갱신을 확인해야 하므로 테스트 트랜잭션 없이 실제로 커밋하고 직접 정리한다. */
 @SpringBootTest
+@Import(CountingDataSourceConfig.class)
 class MapDetailCacheIntegrationTest {
-
-    static final AtomicInteger CONNECTIONS = new AtomicInteger();
-
-    @TestConfiguration
-    static class CountingDataSourceConfig {
-
-        @Bean
-        static BeanPostProcessor countingDataSource() {
-            return new BeanPostProcessor() {
-                @Override
-                public Object postProcessAfterInitialization(Object bean, String name) {
-                    if (!(bean instanceof DataSource source)) {
-                        return bean;
-                    }
-                    return new DelegatingDataSource(source) {
-                        @Override
-                        public Connection getConnection() throws SQLException {
-                            CONNECTIONS.incrementAndGet();
-                            return super.getConnection();
-                        }
-                    };
-                }
-            };
-        }
-    }
 
     @Autowired
     EscapeMapController controller;

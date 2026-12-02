@@ -13,8 +13,6 @@ spring:
     type: redis
 
 talflix:
-  auth:
-    session-cache-enabled: ${AUTH_SESSION_CACHE_ENABLED:true}
   app-version:
     android:
       latest-version: "${APP_ANDROID_LATEST_VERSION:1.4.2}"
