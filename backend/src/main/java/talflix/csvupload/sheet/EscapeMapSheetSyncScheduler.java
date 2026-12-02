@@ -6,7 +6,9 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import talflix.escapemap.service.MapDetailCache;
 import talflix.home.service.HomeService;
+import talflix.recommend.service.MapCatalogProvider;
 
 import java.util.Objects;
 
@@ -25,6 +27,8 @@ public class EscapeMapSheetSyncScheduler {
     private final EscapeMapSheetSyncService sheetSyncService;
     private final RedisTemplate<String, String> redisTemplate;
     private final HomeService homeService;
+    private final MapDetailCache mapDetailCache;
+    private final MapCatalogProvider mapCatalogProvider;
 
     // 데이터 오류로 실패한 버전. 같은 버전으로 매분 재시도하지 않고, 버전이 바뀌면 다시 시도한다
     private String lastFailedVersion;
@@ -34,6 +38,8 @@ public class EscapeMapSheetSyncScheduler {
             EscapeMapSheetSyncService sheetSyncService,
             RedisTemplate<String, String> redisTemplate,
             HomeService homeService,
+            MapDetailCache mapDetailCache,
+            MapCatalogProvider mapCatalogProvider,
             @Value("${talflix.escape-map.auto-sync:false}") boolean csvAutoSync
     ) {
         // CSV 폴더 동기화와 동시에 켜면 두 출처가 서로의 값을 덮어쓰므로 기동을 막는다
@@ -46,6 +52,8 @@ public class EscapeMapSheetSyncScheduler {
         this.sheetSyncService = sheetSyncService;
         this.redisTemplate = redisTemplate;
         this.homeService = homeService;
+        this.mapDetailCache = mapDetailCache;
+        this.mapCatalogProvider = mapCatalogProvider;
     }
 
     @Scheduled(
@@ -87,7 +95,7 @@ public class EscapeMapSheetSyncScheduler {
             lastFailedVersion = null;
             log.info("구글 시트 반영 완료. version={}", version);
 
-            refreshHomeCache(version);
+            refreshMapCaches(version);
         } catch (IllegalStateException exception) {
             // 헤더 누락, 유효한 행 없음 등 시트 내용 문제. 시트를 고친 뒤 반영버전을 올려야 다시 시도한다
             lastFailedVersion = version;
@@ -102,9 +110,15 @@ public class EscapeMapSheetSyncScheduler {
         }
     }
 
-    // 반영한 맵이 홈 화면에 바로 보이도록 홈 캐시를 다시 만든다.
-    // DB 반영은 이미 끝났으므로 실패해도 반영을 되돌리지 않고, 매일 정기 갱신 때 다시 만들어진다
-    private void refreshHomeCache(String version) {
+    // 반영한 맵이 앱에 바로 보이도록 맵 정보를 들고 있는 캐시를 모두 갱신한다.
+    // DB 반영 트랜잭션이 끝난 뒤에 호출되며, 실패해도 반영을 되돌리지 않고 매일 정기 갱신 때 다시 만들어진다
+    private void refreshMapCaches(String version) {
+        // 맵 상세 캐시: 실패하면 내부에서 비워 두고 다음 조회 때 다시 채운다
+        mapDetailCache.reloadOrInvalidate();
+
+        // 추천 카탈로그: 비워 두면 다음 추천 요청 때 DB에서 다시 만든다
+        mapCatalogProvider.invalidate();
+
         try {
             homeService.refreshHomeCache();
             log.info("구글 시트 반영 후 홈 캐시 갱신 완료. version={}", version);

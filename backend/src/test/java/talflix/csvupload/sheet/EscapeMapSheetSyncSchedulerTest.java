@@ -8,7 +8,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.web.client.ResourceAccessException;
+import talflix.escapemap.service.MapDetailCache;
 import talflix.home.service.HomeService;
+import talflix.recommend.service.MapCatalogProvider;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -36,12 +38,18 @@ class EscapeMapSheetSyncSchedulerTest {
     @Mock
     private HomeService homeService;
 
+    @Mock
+    private MapDetailCache mapDetailCache;
+
+    @Mock
+    private MapCatalogProvider mapCatalogProvider;
+
     private EscapeMapSheetSyncScheduler scheduler;
 
     @BeforeEach
     void setUp() {
         lenient().when(redisTemplate.opsForValue()).thenReturn(valueOperations);
-        scheduler = new EscapeMapSheetSyncScheduler(sheetSyncService, redisTemplate, homeService, false);
+        scheduler = new EscapeMapSheetSyncScheduler(sheetSyncService, redisTemplate, homeService, mapDetailCache, mapCatalogProvider, false);
     }
 
     @Test
@@ -65,6 +73,8 @@ class EscapeMapSheetSyncSchedulerTest {
         verify(sheetSyncService).synchronize();
         verify(valueOperations).set(KEY, "4");
         verify(homeService).refreshHomeCache();
+        verify(mapDetailCache).reloadOrInvalidate();
+        verify(mapCatalogProvider).invalidate();
     }
 
     @Test
@@ -76,6 +86,8 @@ class EscapeMapSheetSyncSchedulerTest {
         scheduler.syncIfVersionChanged();
 
         verify(valueOperations).set(KEY, "4");
+        verify(mapDetailCache).reloadOrInvalidate();
+        verify(mapCatalogProvider).invalidate();
     }
 
     @Test
@@ -90,6 +102,8 @@ class EscapeMapSheetSyncSchedulerTest {
         verify(sheetSyncService, times(1)).synchronize();
         verify(valueOperations, never()).set(anyString(), anyString());
         verify(homeService, never()).refreshHomeCache();
+        verify(mapDetailCache, never()).reloadOrInvalidate();
+        verify(mapCatalogProvider, never()).invalidate();
     }
 
     @Test
@@ -115,7 +129,7 @@ class EscapeMapSheetSyncSchedulerTest {
 
     @Test
     void refusesToStartWhenCsvAutoSyncIsAlsoEnabled() {
-        assertThatThrownBy(() -> new EscapeMapSheetSyncScheduler(sheetSyncService, redisTemplate, homeService, true))
+        assertThatThrownBy(() -> new EscapeMapSheetSyncScheduler(sheetSyncService, redisTemplate, homeService, mapDetailCache, mapCatalogProvider, true))
                 .isInstanceOf(IllegalStateException.class);
     }
 }
