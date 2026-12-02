@@ -27,6 +27,7 @@ import talflix.member.dto.SignupResponse;
 import talflix.member.dto.SignupVerificationResendRequest;
 import talflix.member.security.MemberPrincipal;
 import talflix.member.service.MemberAuthService;
+import talflix.member.service.MemberReactionCache;
 import talflix.member.service.OAuthLoginService;
 import talflix.member.service.PasswordResetService;
 import talflix.member.service.RefreshTokenService;
@@ -42,6 +43,7 @@ public class MemberController {
     private final PasswordResetService passwordResetService;
     private final SignupService signupService;
     private final OAuthLoginService oAuthLoginService;
+    private final MemberReactionCache memberReactionCache;
 
     @PostMapping("/signup")
     @ResponseStatus(HttpStatus.ACCEPTED)
@@ -128,5 +130,6 @@ public class MemberController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void withdraw(@AuthenticationPrincipal MemberPrincipal principal) {
         memberAuthService.withdraw(principal.memberId());
+        memberReactionCache.evict(principal.memberId());
     }
 }

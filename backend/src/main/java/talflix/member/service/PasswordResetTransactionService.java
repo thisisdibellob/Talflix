@@ -9,15 +9,11 @@ import org.springframework.web.server.ResponseStatusException;
 import talflix.member.domain.Member;
 import talflix.member.domain.PasswordResetToken;
 import talflix.member.dto.PasswordResetConfirmRequest;
-import talflix.member.repository.AuthSessionRepository;
 import talflix.member.repository.MemberRepository;
 import talflix.member.repository.PasswordResetTokenRepository;
-import talflix.member.repository.RefreshSessionFamilyRepository;
-import talflix.member.repository.RefreshSessionRepository;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -28,11 +24,8 @@ public class PasswordResetTransactionService {
 
     private final MemberRepository memberRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
-    private final AuthSessionRepository authSessionRepository;
-    private final RefreshSessionRepository refreshSessionRepository;
-    private final RefreshSessionFamilyRepository familyRepository;
     private final PasswordEncoder passwordEncoder;
-    private final AuthSessionCache authSessionCache;
+    private final MemberSessionRevoker memberSessionRevoker;
 
     @Transactional
     public Optional<PasswordResetEmailRequest> createToken(String normalizedEmail) {
@@ -65,13 +58,7 @@ public class PasswordResetTransactionService {
         }
 
         Member member = resetToken.getMember();
-        List<String> accessTokenHashes =
-                authSessionRepository.findTokenHashesByMemberId(member.getId());
-
-        authSessionCache.evictAllRequired(accessTokenHashes);
-        refreshSessionRepository.deleteAllByMemberId(member.getId());
-        authSessionRepository.deleteAllByMemberId(member.getId());
-        familyRepository.deleteAllByMemberId(member.getId());
+        memberSessionRevoker.revokeAll(member.getId());
 
         member.changePassword(passwordEncoder.encode(request.newPassword()));
         resetToken.markUsed(now);

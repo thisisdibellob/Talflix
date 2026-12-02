@@ -85,7 +85,7 @@ class HomeRecommendIntegrationTest {
         mapActivityService.recordDownload(member.getId(), first.getId());
         mapActivityService.recordDownload(member.getId(), first.getId());
         mapActivityService.recordDismiss(member.getId(), third.getId());
-        mapActivityService.recordView(member.getId(), second.getId());
+        mapActivityService.recordView(member.getId(), second.getId(), Instant.now());
         searchLogService.recordSearch(member.getId(), "공포", 1);
 
         MemberActivity activity = memberActivityReader.read(member.getId(), Instant.now());

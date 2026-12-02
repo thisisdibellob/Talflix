@@ -10,7 +10,6 @@ import talflix.escapemap.domain.EscapeMap;
 import talflix.escapemap.domain.type.Difficulty;
 import talflix.escapemap.domain.type.Playtime;
 import talflix.escapemap.domain.type.Quality;
-import talflix.escapemap.dto.DetailMapInfoResponse;
 import talflix.escapemap.dto.DownloadedMapInfo;
 import talflix.escapemap.dto.MemberMapInfo;
 import talflix.escapemap.dto.MapReactionResponse;
@@ -31,38 +30,9 @@ import java.util.stream.Collectors;
 public class EscapeMapService {
 
     private final EscapeMapRepository escapeMapRepository;
-    private final RecommendService recommendService;
-    private final MapImageService mapImageService;
     private final SimpleMapInfoMapper simpleMapInfoMapper;
     private final MemberRepository memberRepository;
     private final MapActivityService mapActivityService;
-
-    @Transactional
-    public DetailMapInfoResponse getMapInfo(UUID memberId, UUID mapId) {
-        EscapeMap findMap = escapeMapRepository.findByUuid(mapId)
-                .orElseThrow(() ->
-                        new EscapeMapNotFoundException(mapId.toString())
-                );
-
-        Member member = getMember(memberId);
-        boolean isLike = member.getLikeMaps().contains(findMap.getCode());
-        boolean isFavorite = member.getZzimMaps().contains(findMap.getCode());
-
-        mapActivityService.recordView(member.getId(), findMap.getId());
-
-        List<SimpleMapInfo> recommendMaps = recommendService.getRecommendMaps(findMap);
-        List<String> imageUrls = mapImageService.createImageUrls(findMap.getCode());
-        long downloadCount = mapActivityService.countDownloads(findMap.getId());
-
-        return DetailMapInfoResponse.create(
-                findMap,
-                recommendMaps,
-                imageUrls,
-                isLike,
-                isFavorite,
-                downloadCount
-        );
-    }
 
     public List<SimpleMapInfo> getCreatorsMapSimpleInfo(String creator) {
         return escapeMapRepository.findByCreator(creator)

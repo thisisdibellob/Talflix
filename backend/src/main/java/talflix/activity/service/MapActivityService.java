@@ -25,9 +25,9 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Records timestamped member activity on maps.
- * Must run inside the caller's transaction so the record commits or rolls back
- * together with the member/map state change.
+ * 맵에 대한 회원의 활동을 시각과 함께 기록한다.
+ * 회원·맵의 상태 변경과 함께 커밋되거나 롤백되도록, 호출한 쪽의 트랜잭션 안에서 실행해야 한다.
+ * 조회 기록({@link #recordView})은 예외로, 자체 트랜잭션에서 저장할 수 있다.
  */
 @Service
 @RequiredArgsConstructor
@@ -91,22 +91,16 @@ public class MapActivityService {
         }
     }
 
-    /** 맵의 누적 다운로드 수. 같은 회원이 같은 맵을 하루에 여러 번 받아도 한 번으로 센다. */
-    @Transactional(readOnly = true)
-    public long countDownloads(Long mapId) {
-        return mapDownloadRepository.countByMapId(mapId);
-    }
-
-    public void recordView(UUID memberId, Long mapId) {
-        Instant now = now();
+    @Transactional
+    public void recordView(UUID memberId, Long mapId, Instant viewedAt) {
         boolean viewedRecently = mapViewRepository.existsByMemberIdAndMapIdAndCreatedAtAfter(
                 memberId,
                 mapId,
-                now.minus(VIEW_DEDUP_WINDOW)
+                viewedAt.minus(VIEW_DEDUP_WINDOW)
         );
 
         if (!viewedRecently) {
-            mapViewRepository.save(MapView.create(memberId, mapId, now));
+            mapViewRepository.save(MapView.create(memberId, mapId, viewedAt));
         }
     }
 

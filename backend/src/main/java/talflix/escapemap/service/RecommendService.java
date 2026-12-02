@@ -2,10 +2,9 @@ package talflix.escapemap.service;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import talflix.escapemap.domain.EscapeMap;
 import talflix.escapemap.domain.type.Genre;
+import talflix.escapemap.dto.CachedMapDetail;
 import talflix.escapemap.dto.SimpleMapInfo;
-import talflix.escapemap.repository.EscapeMapRepository;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -16,34 +15,33 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class RecommendService {
 
-    private final EscapeMapRepository escapeMapRepository;
+    private final MapDetailCache mapDetailCache;
     private final SimpleMapInfoMapper simpleMapInfoMapper;
 
     private static final int RECOMMEND_COUNT = 6;
 
-    public List<SimpleMapInfo> getRecommendMaps(EscapeMap escapeMap) {
+    public List<SimpleMapInfo> getRecommendMaps(CachedMapDetail detail) {
 
-        Optional<Genre> primaryGenre = escapeMap.getGenres().stream().findFirst();
+        // 현재 작품 제외
+        List<CachedMapDetail> others = mapDetailCache.findAll().stream()
+                .filter(map -> !map.code().equals(detail.code()))
+                .toList();
 
-        List<EscapeMap> candidates;
-        if (primaryGenre.isEmpty()) {
-            candidates = List.of();
-        } else {
-            Genre genre = primaryGenre.get();
-            candidates = escapeMapRepository.findAll().stream()
-                    .filter(map -> !map.getCode().equals(escapeMap.getCode())) // 현재 작품 제외
-                    .filter(map -> map.getGenres().contains(genre)) // 장르가 겹치는 작품
-                    .toList();
-        }
+        Optional<Genre> primaryGenre = detail.genres().stream().findFirst();
+
+        // 장르가 겹치는 작품
+        List<CachedMapDetail> candidates = primaryGenre
+                .map(genre -> others.stream()
+                        .filter(map -> map.genres().contains(genre))
+                        .toList())
+                .orElse(List.of());
 
         // 장르 후보가 6개보다 적으면 전체 작품을 후보로 사용
         if (candidates.size() < RECOMMEND_COUNT) {
-            candidates = escapeMapRepository.findAll().stream()
-                    .filter(map ->!map.getCode().equals(escapeMap.getCode()))
-                    .toList();
+            candidates = others;
         }
 
-        List<EscapeMap> shuffled = new ArrayList<>(candidates);
+        List<CachedMapDetail> shuffled = new ArrayList<>(candidates);
         Collections.shuffle(shuffled);
 
         return shuffled.stream()
