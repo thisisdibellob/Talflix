@@ -1,70 +1,39 @@
-package talflix.csvupload.service;
+package talflix.escapemapsync.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.csv.CSVFormat;
-import org.apache.commons.csv.CSVParser;
-import org.apache.commons.csv.CSVRecord;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import talflix.csvupload.domain.EscapeMapCsvRow;
-import talflix.csvupload.domain.EscapeMapSeed;
-import talflix.csvupload.domain.EscapeMapValidationResult;
+import talflix.escapemapsync.domain.EscapeMapRow;
+import talflix.escapemapsync.domain.EscapeMapSeed;
+import talflix.escapemapsync.domain.EscapeMapValidationResult;
 import talflix.escapemap.domain.EscapeMap;
 import talflix.escapemap.repository.EscapeMapRepository;
 
-import java.io.BufferedReader;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class EscapeMapCsvSyncService {
-
-    private static final String FORMAT_TEMPLATE_FILE_NAME = "포맷-맵 데이터.csv";
+public class EscapeMapSyncService {
 
     private final EscapeMapRepository repository;
     private final EscapeValidService validService;
 
+    // 구글 시트에서 읽은 행을 검증한 뒤 DB에 반영한다
     @Transactional
-    public void synchronizeDirectory(Path directory) throws Exception {
-        Path normalizedDirectory = directory.toAbsolutePath().normalize();
-        List<Path> csvFiles = listCsvFiles(normalizedDirectory);
-
-        if (csvFiles.isEmpty()) {
-            throw new IllegalStateException(
-                    "탈출맵 CSV 파일이 하나도 없습니다: " + normalizedDirectory
-            );
-        }
-
-        List<EscapeMapCsvRow> rows = new ArrayList<>();
-
-        for (Path csvFile : csvFiles) {
-            rows.addAll(readRows(csvFile));
-        }
-
-        applyRows(rows, normalizedDirectory.toString(), csvFiles.size());
-    }
-
-    // CSV 외의 출처(구글 시트 등)에서 읽은 행을 같은 검증·반영 과정으로 DB에 동기화한다
-    @Transactional
-    public void synchronizeRows(List<EscapeMapCsvRow> rows, String sourceLabel, int sourceCount) {
+    public void synchronizeRows(List<EscapeMapRow> rows, String sourceLabel, int sourceCount) {
         applyRows(rows, sourceLabel, sourceCount);
     }
 
-    private void applyRows(List<EscapeMapCsvRow> rows, String sourceLabel, int sourceCount) {
+    private void applyRows(List<EscapeMapRow> rows, String sourceLabel, int sourceCount) {
         if (rows.isEmpty()) {
             throw new IllegalStateException(
                     "탈출맵 데이터 행이 없습니다: " + sourceLabel
@@ -76,7 +45,7 @@ public class EscapeMapCsvSyncService {
         int invalidCount = 0;
 
         // 모든 데이터 행 검증
-        for (EscapeMapCsvRow row : rows) {
+        for (EscapeMapRow row : rows) {
             EscapeMapValidationResult result = validService.validate(row);
 
             if (result.isUnavailable() && result.unavailableCode() != null) {
@@ -155,62 +124,6 @@ public class EscapeMapCsvSyncService {
         );
     }
 
-    public List<Path> listCsvFiles(Path directory) throws Exception {
-        if (!Files.isDirectory(directory)) {
-            throw new IllegalStateException(
-                    "탈출맵 CSV 폴더를 찾을 수 없습니다: " + directory.toAbsolutePath()
-            );
-        }
-
-        try (Stream<Path> paths = Files.list(directory)) {
-            return paths
-                    .filter(Files::isRegularFile)
-                    .filter(this::isCsvFile)
-                    .filter(path -> !path.getFileName().toString().equals(FORMAT_TEMPLATE_FILE_NAME))
-                    .sorted()
-                    .toList();
-        }
-    }
-
-    public boolean isCsvFile(Path path) {
-        return path.getFileName()
-                .toString()
-                .toLowerCase(Locale.ROOT)
-                .endsWith(".csv");
-    }
-
-    private List<EscapeMapCsvRow> readRows(Path path) throws Exception {
-        CSVFormat format = CSVFormat.DEFAULT.builder()
-                .setHeader()
-                .setSkipHeaderRecord(true)
-                .setIgnoreEmptyLines(true)
-                .setTrim(true)
-                .get();
-
-        String sourceName = path.getFileName().toString();
-        List<EscapeMapCsvRow> rows = new ArrayList<>();
-
-        try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-            skipUtf8Bom(reader);
-
-            try (CSVParser parser = format.parse(reader)) {
-                EscapeMapRowMapper.Headers headers =
-                        EscapeMapRowMapper.resolveHeaders(sourceName, parser.getHeaderMap());
-
-                for (CSVRecord record : parser) {
-                    rows.add(EscapeMapRowMapper.toRow(
-                            sourceName,
-                            record.getRecordNumber() + 1,
-                            record.toList(),
-                            headers
-                    ));
-                }
-            }
-        }
-
-        return rows;
-    }
-
     private int removeDuplicateCodes(List<EscapeMapSeed> seeds) {
         Map<String, List<EscapeMapSeed>> seedsByCode = seeds.stream()
                 .collect(Collectors.groupingBy(
@@ -259,14 +172,5 @@ public class EscapeMapCsvSyncService {
         }
 
         return toDelete.size();
-    }
-
-    private void skipUtf8Bom(BufferedReader reader) throws Exception {
-        reader.mark(1);
-        int firstCharacter = reader.read();
-
-        if (firstCharacter != '﻿') {
-            reader.reset();
-        }
     }
 }

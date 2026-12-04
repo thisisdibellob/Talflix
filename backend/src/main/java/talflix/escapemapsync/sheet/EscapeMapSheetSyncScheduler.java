@@ -1,7 +1,6 @@
-package talflix.csvupload.sheet;
+package talflix.escapemapsync.sheet;
 
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -39,16 +38,8 @@ public class EscapeMapSheetSyncScheduler {
             RedisTemplate<String, String> redisTemplate,
             HomeService homeService,
             MapDetailCache mapDetailCache,
-            MapCatalogProvider mapCatalogProvider,
-            @Value("${talflix.escape-map.auto-sync:false}") boolean csvAutoSync
+            MapCatalogProvider mapCatalogProvider
     ) {
-        // CSV 폴더 동기화와 동시에 켜면 두 출처가 서로의 값을 덮어쓰므로 기동을 막는다
-        if (csvAutoSync) {
-            throw new IllegalStateException(
-                    "CSV 폴더 동기화(ESCAPE_MAP_AUTO_SYNC)와 구글 시트 동기화(ESCAPE_MAP_SHEET_SYNC)는 동시에 켤 수 없습니다."
-            );
-        }
-
         this.sheetSyncService = sheetSyncService;
         this.redisTemplate = redisTemplate;
         this.homeService = homeService;

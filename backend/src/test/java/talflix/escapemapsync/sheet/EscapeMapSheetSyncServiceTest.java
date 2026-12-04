@@ -1,4 +1,4 @@
-package talflix.csvupload.sheet;
+package talflix.escapemapsync.sheet;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -8,8 +8,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
-import talflix.csvupload.service.EscapeMapCsvSyncService;
-import talflix.csvupload.service.EscapeValidService;
+import talflix.escapemapsync.service.EscapeMapSyncService;
+import talflix.escapemapsync.service.EscapeValidService;
 import talflix.escapemap.domain.EscapeMap;
 import talflix.escapemap.repository.EscapeMapRepository;
 
@@ -45,7 +45,7 @@ class EscapeMapSheetSyncServiceTest {
     void setUp() {
         sheetSyncService = new EscapeMapSheetSyncService(
                 sheetClient,
-                new EscapeMapCsvSyncService(repository, new EscapeValidService()),
+                new EscapeMapSyncService(repository, new EscapeValidService()),
                 SHEET_ID,
                 "설정",
                 "B1",

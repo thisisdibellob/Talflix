@@ -36,7 +36,6 @@ dependencies {
 	implementation("software.amazon.jdbc:aws-advanced-jdbc-wrapper:4.3.0")
 
 	implementation("org.springframework.boot:spring-boot-starter-jackson")
-	implementation("org.apache.commons:commons-csv:1.14.1")
 
 	// 구글 시트 읽기용 서비스 계정 인증
 	implementation("com.google.auth:google-auth-library-oauth2-http:1.58.0")

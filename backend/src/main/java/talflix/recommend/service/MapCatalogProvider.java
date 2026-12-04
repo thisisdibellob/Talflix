@@ -12,7 +12,7 @@ import talflix.recommend.domain.MapCatalog;
 
 /**
  * 전체 맵의 속성과 인기 점수를 메모리에 보관한다.
- * 하루 한 번 새로 만들고, CSV 동기화로 맵이 바뀌면 다음 요청에서 다시 만든다.
+ * 하루 한 번 새로 만들고, 구글 시트 동기화로 맵이 바뀌면 다음 요청에서 다시 만든다.
  */
 @Slf4j
 @Component

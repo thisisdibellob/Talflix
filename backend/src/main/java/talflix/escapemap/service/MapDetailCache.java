@@ -66,7 +66,7 @@ public class MapDetailCache {
         log.info("[MAP DETAIL CACHE] Reloaded: maps={}", loaded.size());
     }
 
-    /** 서버 시작과 CSV 동기화 직후에 미리 채운다. 실패하면 비워서 다음 조회가 다시 채우게 한다. */
+    /** 서버 시작과 구글 시트 동기화 직후에 미리 채운다. 실패하면 비워서 다음 조회가 다시 채우게 한다. */
     @EventListener(ApplicationReadyEvent.class)
     public synchronized void reloadOrInvalidate() {
         try {

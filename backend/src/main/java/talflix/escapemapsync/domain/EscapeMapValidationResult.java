@@ -1,4 +1,4 @@
-package talflix.csvupload.domain;
+package talflix.escapemapsync.domain;
 
 import java.util.List;
 

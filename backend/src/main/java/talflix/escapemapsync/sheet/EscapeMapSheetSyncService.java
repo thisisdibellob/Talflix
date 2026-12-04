@@ -1,12 +1,12 @@
-package talflix.csvupload.sheet;
+package talflix.escapemapsync.sheet;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
-import talflix.csvupload.domain.EscapeMapCsvRow;
-import talflix.csvupload.service.EscapeMapCsvSyncService;
-import talflix.csvupload.service.EscapeMapRowMapper;
+import talflix.escapemapsync.domain.EscapeMapRow;
+import talflix.escapemapsync.service.EscapeMapSyncService;
+import talflix.escapemapsync.service.EscapeMapRowMapper;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * 구글 시트의 데이터 탭을 모두 읽어 기존 CSV 동기화와 같은 검증·반영 과정으로 DB에 반영한다.
+ * 구글 시트의 데이터 탭을 모두 읽어 검증한 뒤 DB에 반영한다.
  */
 @Slf4j
 @Service
@@ -22,7 +22,7 @@ import java.util.Set;
 public class EscapeMapSheetSyncService {
 
     private final GoogleSheetClient sheetClient;
-    private final EscapeMapCsvSyncService syncService;
+    private final EscapeMapSyncService syncService;
     private final String spreadsheetId;
     private final String settingsTab;
     private final String versionCell;
@@ -30,7 +30,7 @@ public class EscapeMapSheetSyncService {
 
     public EscapeMapSheetSyncService(
             GoogleSheetClient sheetClient,
-            EscapeMapCsvSyncService syncService,
+            EscapeMapSyncService syncService,
             @Value("${talflix.escape-map.sheet.spreadsheet-id}") String spreadsheetId,
             @Value("${talflix.escape-map.sheet.settings-tab:설정}") String settingsTab,
             @Value("${talflix.escape-map.sheet.version-cell:B1}") String versionCell,
@@ -84,7 +84,7 @@ public class EscapeMapSheetSyncService {
                 dataTabs.stream().map(EscapeMapSheetSyncService::quoteTab).toList()
         );
 
-        List<EscapeMapCsvRow> rows = new ArrayList<>();
+        List<EscapeMapRow> rows = new ArrayList<>();
         int readTabCount = 0;
 
         for (int i = 0; i < dataTabs.size(); i++) {

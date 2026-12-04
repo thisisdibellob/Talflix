@@ -1,6 +1,6 @@
-package talflix.csvupload.domain;
+package talflix.escapemapsync.domain;
 
-public record EscapeMapCsvRow(
+public record EscapeMapRow(
         String sourceFile,
         long rowNumber,
         String code,

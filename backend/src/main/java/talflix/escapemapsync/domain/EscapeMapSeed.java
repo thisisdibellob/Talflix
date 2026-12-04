@@ -1,4 +1,4 @@
-package talflix.csvupload.domain;
+package talflix.escapemapsync.domain;
 
 import talflix.escapemap.domain.EscapeMap;
 import talflix.escapemap.domain.type.Difficulty;

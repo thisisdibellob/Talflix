@@ -1,4 +1,4 @@
-package talflix.csvupload.sheet;
+package talflix.escapemapsync.sheet;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -12,7 +12,6 @@ import talflix.escapemap.service.MapDetailCache;
 import talflix.home.service.HomeService;
 import talflix.recommend.service.MapCatalogProvider;
 
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
@@ -49,7 +48,7 @@ class EscapeMapSheetSyncSchedulerTest {
     @BeforeEach
     void setUp() {
         lenient().when(redisTemplate.opsForValue()).thenReturn(valueOperations);
-        scheduler = new EscapeMapSheetSyncScheduler(sheetSyncService, redisTemplate, homeService, mapDetailCache, mapCatalogProvider, false);
+        scheduler = new EscapeMapSheetSyncScheduler(sheetSyncService, redisTemplate, homeService, mapDetailCache, mapCatalogProvider);
     }
 
     @Test
@@ -125,11 +124,5 @@ class EscapeMapSheetSyncSchedulerTest {
         scheduler.syncIfVersionChanged();
 
         verify(sheetSyncService, never()).synchronize();
-    }
-
-    @Test
-    void refusesToStartWhenCsvAutoSyncIsAlsoEnabled() {
-        assertThatThrownBy(() -> new EscapeMapSheetSyncScheduler(sheetSyncService, redisTemplate, homeService, mapDetailCache, mapCatalogProvider, true))
-                .isInstanceOf(IllegalStateException.class);
     }
 }

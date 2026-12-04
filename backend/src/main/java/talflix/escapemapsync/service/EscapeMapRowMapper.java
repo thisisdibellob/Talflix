@@ -1,13 +1,13 @@
-package talflix.csvupload.service;
+package talflix.escapemapsync.service;
 
-import talflix.csvupload.domain.EscapeMapCsvRow;
+import talflix.escapemapsync.domain.EscapeMapRow;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * CSV 파일과 구글 시트가 같은 헤더 규칙으로 행을 읽도록 공통 변환을 담당한다.
+ * 구글 시트의 헤더 행과 데이터 행을 검증용 행 객체로 변환한다.
  */
 public final class EscapeMapRowMapper {
 
@@ -66,14 +66,14 @@ public final class EscapeMapRowMapper {
         );
     }
 
-    // 행 끝의 빈 셀이 생략된 경우(구글 시트 응답, 짧은 CSV 행)도 빈 값으로 채워서 변환한다
-    public static EscapeMapCsvRow toRow(
+    // 구글 시트 응답에서 행 끝의 빈 셀이 생략된 경우도 빈 값으로 채워서 변환한다
+    public static EscapeMapRow toRow(
             String sourceName,
             long rowNumber,
             List<String> values,
             Headers headers
     ) {
-        return new EscapeMapCsvRow(
+        return new EscapeMapRow(
                 sourceName,
                 rowNumber,
                 valueAt(values, headers.code()),
