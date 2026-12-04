@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import talflix.escapemapsync.domain.EscapeMapRow;
+import talflix.escapemapsync.domain.EscapeMapSyncResult;
 import talflix.escapemapsync.service.EscapeMapSyncService;
 import talflix.escapemapsync.service.EscapeMapRowMapper;
 
@@ -34,7 +35,9 @@ public class EscapeMapSheetSyncService {
             @Value("${talflix.escape-map.sheet.spreadsheet-id}") String spreadsheetId,
             @Value("${talflix.escape-map.sheet.settings-tab:설정}") String settingsTab,
             @Value("${talflix.escape-map.sheet.version-cell:B1}") String versionCell,
-            @Value("${talflix.escape-map.sheet.excluded-tabs:포맷-맵 데이터}") List<String> excludedTabs
+            @Value("${talflix.escape-map.sheet.excluded-tabs:포맷-맵 데이터}") List<String> excludedTabs,
+            @Value("${talflix.escape-map.sheet.result-tab:반영결과}") String resultTab,
+            @Value("${talflix.escape-map.sheet.issue-tab:반영오류}") String issueTab
     ) {
         if (spreadsheetId == null || spreadsheetId.isBlank()) {
             throw new IllegalStateException("ESCAPE_MAP_SHEET_ID(구글 시트 ID)가 설정되지 않았습니다.");
@@ -46,9 +49,11 @@ public class EscapeMapSheetSyncService {
         this.settingsTab = settingsTab;
         this.versionCell = versionCell;
 
-        // 설정 탭과 포맷 템플릿 탭은 맵 데이터가 아니므로 읽지 않는다
+        // 설정 탭, 포맷 템플릿 탭, 반영 결과 탭은 맵 데이터가 아니므로 읽지 않는다
         Set<String> excluded = new LinkedHashSet<>();
         excluded.add(settingsTab);
+        excluded.add(resultTab);
+        excluded.add(issueTab);
         excludedTabs.stream().map(String::trim).filter(tab -> !tab.isEmpty()).forEach(excluded::add);
         this.excludedTabs = Set.copyOf(excluded);
     }
@@ -70,7 +75,7 @@ public class EscapeMapSheetSyncService {
         return version == null || version.isBlank() ? null : version.trim();
     }
 
-    public void synchronize() {
+    public EscapeMapSyncResult synchronize() {
         List<String> dataTabs = sheetClient.getSheetTitles(spreadsheetId).stream()
                 .filter(title -> !excludedTabs.contains(title.trim()))
                 .toList();
@@ -97,9 +102,8 @@ public class EscapeMapSheetSyncService {
                 continue;
             }
 
-            String sourceName = tab + " 탭";
             EscapeMapRowMapper.Headers headers = EscapeMapRowMapper.resolveHeaders(
-                    sourceName,
+                    tab + " 탭",
                     EscapeMapRowMapper.indexHeaders(values.get(0))
             );
 
@@ -111,13 +115,13 @@ public class EscapeMapSheetSyncService {
                 }
 
                 // 시트 화면의 행 번호와 맞추기 위해 1부터 센다(헤더가 1행)
-                rows.add(EscapeMapRowMapper.toRow(sourceName, rowIndex + 1, rowValues, headers));
+                rows.add(EscapeMapRowMapper.toRow(tab, rowIndex + 1, rowValues, headers));
             }
 
             readTabCount++;
         }
 
-        syncService.synchronizeRows(rows, "구글 시트", readTabCount);
+        return syncService.synchronizeRows(rows, "구글 시트", readTabCount);
     }
 
     // 탭 이름을 A1 표기법의 시트 이름으로 감싼다. 작은따옴표는 두 번 써서 이스케이프한다

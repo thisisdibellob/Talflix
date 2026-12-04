@@ -1,7 +1,8 @@
 package talflix.escapemapsync.domain;
 
+// tab: 행이 있는 구글 시트 탭 이름, rowNumber: 시트 화면 기준 행 번호(헤더가 1행)
 public record EscapeMapRow(
-        String sourceFile,
+        String tab,
         long rowNumber,
         String code,
         String quality,
@@ -23,6 +24,6 @@ public record EscapeMapRow(
     }
 
     public String location() {
-        return sourceFile + " " + rowNumber + "행";
+        return tab + " 탭 " + rowNumber + "행";
     }
 }

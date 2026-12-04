@@ -133,7 +133,7 @@ public class EscapeValidService {
         }
 
         return EscapeMapValidationResult.valid(new EscapeMapSeed(
-                row.sourceFile(),
+                row.tab(),
                 row.rowNumber(),
                 code,
                 quality,

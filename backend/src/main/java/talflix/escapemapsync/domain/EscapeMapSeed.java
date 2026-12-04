@@ -13,7 +13,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 public record EscapeMapSeed(
-        String sourceFile,
+        String tab,
         long rowNumber,
         String code,
         Quality quality,
@@ -65,6 +65,6 @@ public record EscapeMapSeed(
     }
 
     public String location() {
-        return sourceFile + " " + rowNumber + "행";
+        return tab + " 탭 " + rowNumber + "행";
     }
 }

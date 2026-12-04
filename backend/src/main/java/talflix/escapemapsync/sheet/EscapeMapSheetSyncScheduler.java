@@ -6,9 +6,13 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import talflix.escapemap.service.MapDetailCache;
+import talflix.escapemapsync.domain.EscapeMapSyncFailedException;
+import talflix.escapemapsync.domain.EscapeMapSyncIssue;
+import talflix.escapemapsync.domain.EscapeMapSyncResult;
 import talflix.home.service.HomeService;
 import talflix.recommend.service.MapCatalogProvider;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -28,6 +32,10 @@ public class EscapeMapSheetSyncScheduler {
     private final HomeService homeService;
     private final MapDetailCache mapDetailCache;
     private final MapCatalogProvider mapCatalogProvider;
+    private final EscapeMapSheetResultWriter resultWriter;
+
+    // 일시적인 오류를 시트에 이미 기록한 버전. 매분 재시도할 때마다 같은 줄이 쌓이지 않게 한다
+    private String retryReportedVersion;
 
     // 데이터 오류로 실패한 버전. 같은 버전으로 매분 재시도하지 않고, 버전이 바뀌면 다시 시도한다
     private String lastFailedVersion;
@@ -38,13 +46,15 @@ public class EscapeMapSheetSyncScheduler {
             RedisTemplate<String, String> redisTemplate,
             HomeService homeService,
             MapDetailCache mapDetailCache,
-            MapCatalogProvider mapCatalogProvider
+            MapCatalogProvider mapCatalogProvider,
+            EscapeMapSheetResultWriter resultWriter
     ) {
         this.sheetSyncService = sheetSyncService;
         this.redisTemplate = redisTemplate;
         this.homeService = homeService;
         this.mapDetailCache = mapDetailCache;
         this.mapCatalogProvider = mapCatalogProvider;
+        this.resultWriter = resultWriter;
     }
 
     @Scheduled(
@@ -81,12 +91,14 @@ public class EscapeMapSheetSyncScheduler {
             }
 
             log.info("구글 시트 반영버전 변경 감지. version={}", version);
-            sheetSyncService.synchronize();
+            EscapeMapSyncResult result = sheetSyncService.synchronize();
             redisTemplate.opsForValue().set(APPLIED_VERSION_KEY, version);
             lastFailedVersion = null;
+            retryReportedVersion = null;
             log.info("구글 시트 반영 완료. version={}", version);
 
             refreshMapCaches(version);
+            resultWriter.writeSuccess(version, result);
         } catch (IllegalStateException exception) {
             // 헤더 누락, 유효한 행 없음 등 시트 내용 문제. 시트를 고친 뒤 반영버전을 올려야 다시 시도한다
             lastFailedVersion = version;
@@ -95,9 +107,22 @@ public class EscapeMapSheetSyncScheduler {
                     version,
                     exception
             );
+
+            List<EscapeMapSyncIssue> issues = exception instanceof EscapeMapSyncFailedException failed
+                    ? failed.issues()
+                    : List.of();
+            resultWriter.writeFailure(version, exception.getMessage(), issues);
         } catch (Exception exception) {
             // 네트워크·DB·Valkey 오류 등 일시적인 문제는 다음 주기에 같은 버전으로 다시 시도한다
             log.error("구글 시트 반영 중 오류가 발생했습니다. 다음 주기에 다시 시도합니다. version={}", version, exception);
+
+            if (!Objects.equals(version, retryReportedVersion)) {
+                resultWriter.writeRetrying(
+                        version,
+                        "일시적인 오류로 1분 뒤 다시 시도합니다: " + exception.getClass().getSimpleName()
+                );
+                retryReportedVersion = version;
+            }
         }
     }
 

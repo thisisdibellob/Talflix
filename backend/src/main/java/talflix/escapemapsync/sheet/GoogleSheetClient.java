@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.google.auth.oauth2.GoogleCredentials;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -19,14 +20,16 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 서비스 계정으로 구글 시트를 읽기 전용으로 조회한다.
+ * 서비스 계정으로 구글 시트를 읽고, 반영 결과 탭에 기록한다.
  * 키 파일 경로는 GOOGLE_APPLICATION_CREDENTIALS 환경변수로 지정한다.
+ * 서비스 계정은 시트에 편집자로 공유되어 있어야 하며, 맵 데이터 탭은 시트의 '범위 보호'로 막아 두는 것을 권장한다.
  */
 @Component
 @ConditionalOnProperty(name = "talflix.escape-map.sheet.enabled", havingValue = "true")
 public class GoogleSheetClient {
 
-    private static final String SHEETS_READONLY_SCOPE = "https://www.googleapis.com/auth/spreadsheets.readonly";
+    // 반영 결과를 시트에 써야 하므로 읽기 전용이 아닌 범위가 필요하다
+    private static final String SHEETS_SCOPE = "https://www.googleapis.com/auth/spreadsheets";
     private static final String BASE_URL = "https://sheets.googleapis.com/v4/spreadsheets";
 
     private final GoogleCredentials credentials;
@@ -35,7 +38,7 @@ public class GoogleSheetClient {
     public GoogleSheetClient() {
         try {
             this.credentials = GoogleCredentials.getApplicationDefault()
-                    .createScoped(List.of(SHEETS_READONLY_SCOPE));
+                    .createScoped(List.of(SHEETS_SCOPE));
         } catch (IOException exception) {
             throw new IllegalStateException(
                     "구글 서비스 계정 키를 읽을 수 없습니다. GOOGLE_APPLICATION_CREDENTIALS 경로를 확인하세요.",
@@ -113,6 +116,88 @@ public class GoogleSheetClient {
                         ? List.<List<String>>of()
                         : valueRange.values())
                 .toList();
+    }
+
+    // 탭을 새로 만든다. 이미 있는 이름이면 구글 API가 오류를 돌려준다
+    public void addSheets(String spreadsheetId, List<String> titles) {
+        if (titles.isEmpty()) {
+            return;
+        }
+
+        URI uri = UriComponentsBuilder.fromUriString(BASE_URL)
+                .pathSegment("{spreadsheetId}:batchUpdate")
+                .encode()
+                .buildAndExpand(spreadsheetId)
+                .toUri();
+
+        List<Map<String, Object>> requests = titles.stream()
+                .<Map<String, Object>>map(title -> Map.of(
+                        "addSheet", Map.of("properties", Map.of("title", title))
+                ))
+                .toList();
+
+        restClient.post()
+                .uri(uri)
+                .header(HttpHeaders.AUTHORIZATION, bearerToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("requests", requests))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    // 범위의 값을 지운다(서식은 그대로 둔다)
+    public void clearValues(String spreadsheetId, String range) {
+        URI uri = valuesUri(spreadsheetId, range, ":clear", Map.of());
+
+        restClient.post()
+                .uri(uri)
+                .header(HttpHeaders.AUTHORIZATION, bearerToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of())
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    // 범위의 왼쪽 위부터 값을 덮어쓴다
+    public void updateValues(String spreadsheetId, String range, List<List<Object>> values) {
+        URI uri = valuesUri(spreadsheetId, range, "", Map.of("valueInputOption", "RAW"));
+
+        restClient.put()
+                .uri(uri)
+                .header(HttpHeaders.AUTHORIZATION, bearerToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("values", values))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    // 표의 마지막 행 아래에 값을 추가한다
+    public void appendValues(String spreadsheetId, String range, List<List<Object>> values) {
+        URI uri = valuesUri(spreadsheetId, range, ":append", Map.of(
+                "valueInputOption", "RAW",
+                "insertDataOption", "INSERT_ROWS"
+        ));
+
+        restClient.post()
+                .uri(uri)
+                .header(HttpHeaders.AUTHORIZATION, bearerToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("values", values))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    // values/{range}{suffix} 주소를 만든다.
+    // valueInputOption=RAW로 써서, 사유 문구가 '='로 시작해도 수식으로 실행되지 않게 한다
+    private URI valuesUri(String spreadsheetId, String range, String suffix, Map<String, String> query) {
+        UriComponentsBuilder builder = UriComponentsBuilder.fromUriString(BASE_URL)
+                .pathSegment("{spreadsheetId}", "values", "{range}" + suffix);
+
+        query.forEach(builder::queryParam);
+
+        return builder.encode()
+                .buildAndExpand(Map.of("spreadsheetId", spreadsheetId, "range", range))
+                .toUri();
     }
 
     private synchronized String bearerToken() {

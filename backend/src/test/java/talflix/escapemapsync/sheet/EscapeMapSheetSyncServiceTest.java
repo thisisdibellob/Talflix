@@ -10,6 +10,8 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import talflix.escapemapsync.service.EscapeMapSyncService;
 import talflix.escapemapsync.service.EscapeValidService;
+import talflix.escapemapsync.domain.EscapeMapSyncIssue;
+import talflix.escapemapsync.domain.EscapeMapSyncResult;
 import talflix.escapemap.domain.EscapeMap;
 import talflix.escapemap.repository.EscapeMapRepository;
 
@@ -49,14 +51,16 @@ class EscapeMapSheetSyncServiceTest {
                 SHEET_ID,
                 "설정",
                 "B1",
-                List.of("포맷-맵 데이터")
+                List.of("포맷-맵 데이터"),
+                "반영결과",
+                "반영오류"
         );
     }
 
     @Test
     void readsDataTabsOnlyAndPadsOmittedTrailingCells(CapturedOutput output) {
         when(sheetClient.getSheetTitles(SHEET_ID))
-                .thenReturn(List.of("설정", "001-맵 데이터", "포맷-맵 데이터", "빈 탭"));
+                .thenReturn(List.of("설정", "001-맵 데이터", "포맷-맵 데이터", "빈 탭", "반영결과", "반영오류"));
         when(sheetClient.batchGetValues(SHEET_ID, List.of("'001-맵 데이터'", "'빈 탭'")))
                 .thenReturn(List.of(
                         List.of(
@@ -72,7 +76,7 @@ class EscapeMapSheetSyncServiceTest {
                 ));
         when(repository.findAllByCodeIn(Set.of("001001"))).thenReturn(List.of());
 
-        sheetSyncService.synchronize();
+        EscapeMapSyncResult result = sheetSyncService.synchronize();
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<Iterable<EscapeMap>> captor = ArgumentCaptor.forClass(Iterable.class);
@@ -87,6 +91,17 @@ class EscapeMapSheetSyncServiceTest {
         });
         // 빈 행(3행)을 건너뛰어도 시트 화면의 행 번호(4행)로 오류 위치를 알려준다
         assertThat(output).contains("001002 : quality에 지원하지 않는 값이 있음: '없는값' (001-맵 데이터 탭 4행)");
+
+        // 시트에 기록할 결과: 탭 이름과 시트 화면의 행 번호로 문제 행을 알려준다
+        assertThat(result.total()).isEqualTo(2);
+        assertThat(result.inserted()).isEqualTo(1);
+        assertThat(result.invalid()).isEqualTo(1);
+        assertThat(result.issues()).singleElement().satisfies(issue -> {
+            assertThat(issue.tab()).isEqualTo("001-맵 데이터");
+            assertThat(issue.rowNumber()).isEqualTo(4);
+            assertThat(issue.code()).isEqualTo("001002");
+            assertThat(issue.type()).isEqualTo(EscapeMapSyncIssue.Type.INVALID);
+        });
     }
 
     @Test
