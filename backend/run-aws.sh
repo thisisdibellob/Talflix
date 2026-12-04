@@ -5,8 +5,6 @@ set -e
 cd "${0:A:h}"
 
 export SPRING_PROFILES_ACTIVE='aws'
-export ESCAPE_MAP_AUTO_SYNC='true'
-export ESCAPE_MAP_DATA_DIRECTORY='/opt/talflix/data'
 export AWS_PROFILE='talflix-dev'
 export AWS_REGION='ap-northeast-2'
 

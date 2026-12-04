@@ -1,9 +1,9 @@
-package talflix.csvupload.service;
+package talflix.escapemapsync.service;
 
 import org.junit.jupiter.api.Test;
-import talflix.csvupload.domain.EscapeMapCsvRow;
-import talflix.csvupload.domain.EscapeMapValidationResult;
-import talflix.csvupload.service.EscapeValidService;
+import talflix.escapemapsync.domain.EscapeMapRow;
+import talflix.escapemapsync.domain.EscapeMapValidationResult;
+import talflix.escapemapsync.service.EscapeValidService;
 import talflix.escapemap.domain.type.Difficulty;
 import talflix.escapemap.domain.type.Genre;
 import talflix.escapemap.domain.type.Language;
@@ -21,7 +21,7 @@ class EscapeValidServiceTest {
 
     @Test
     void convertsNumbersStyleValuesAndUsesUnknownForBlankCreator() {
-        EscapeMapCsvRow row = new EscapeMapCsvRow(
+        EscapeMapRow row = new EscapeMapRow(
                 "maps.csv",
                 2,
                 "001001",
@@ -61,7 +61,7 @@ class EscapeValidServiceTest {
 
     @Test
     void acceptsShortDateWithTrailingDot() {
-        EscapeMapCsvRow row = new EscapeMapCsvRow(
+        EscapeMapRow row = new EscapeMapRow(
                 "maps.csv",
                 2,
                 "001001",
@@ -88,7 +88,7 @@ class EscapeValidServiceTest {
 
     @Test
     void excludesUnavailableRowWithoutRunningOtherValidation() {
-        EscapeMapCsvRow row = new EscapeMapCsvRow(
+        EscapeMapRow row = new EscapeMapRow(
                 "maps.csv",
                 2,
                 "001001",
@@ -116,7 +116,7 @@ class EscapeValidServiceTest {
 
     @Test
     void reportsAllInvalidFieldsButAllowsBlankSourceUrl() {
-        EscapeMapCsvRow row = new EscapeMapCsvRow(
+        EscapeMapRow row = new EscapeMapRow(
                 "invalid.csv",
                 3,
                 "1001",

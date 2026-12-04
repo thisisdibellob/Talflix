@@ -1,9 +1,9 @@
-package talflix.csvupload.service;
+package talflix.escapemapsync.service;
 
 import org.springframework.stereotype.Service;
-import talflix.csvupload.domain.EscapeMapCsvRow;
-import talflix.csvupload.domain.EscapeMapSeed;
-import talflix.csvupload.domain.EscapeMapValidationResult;
+import talflix.escapemapsync.domain.EscapeMapRow;
+import talflix.escapemapsync.domain.EscapeMapSeed;
+import talflix.escapemapsync.domain.EscapeMapValidationResult;
 import talflix.escapemap.domain.type.Difficulty;
 import talflix.escapemap.domain.type.Genre;
 import talflix.escapemap.domain.type.Language;
@@ -89,7 +89,7 @@ public class EscapeValidService {
             SHORT_DOTTED_DATE
     );
 
-    public EscapeMapValidationResult validate(EscapeMapCsvRow row) {
+    public EscapeMapValidationResult validate(EscapeMapRow row) {
         if (isUnavailable(row.unavailable())) {
             return EscapeMapValidationResult.unavailable(trimToNull(row.code()));
         }
@@ -133,7 +133,7 @@ public class EscapeValidService {
         }
 
         return EscapeMapValidationResult.valid(new EscapeMapSeed(
-                row.sourceFile(),
+                row.tab(),
                 row.rowNumber(),
                 code,
                 quality,
