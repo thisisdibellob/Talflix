@@ -1,6 +1,7 @@
 package talflix.escapemapsync.sheet;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -41,6 +42,8 @@ public class EscapeMapSheetResultWriter {
     private final String issueTab;
     private final Clock clock;
 
+    // 생성자가 두 개(운영용, 테스트용 시계 주입)라서 Spring이 쓸 생성자를 명시해야 한다
+    @Autowired
     public EscapeMapSheetResultWriter(
             GoogleSheetClient sheetClient,
             @Value("${talflix.escape-map.sheet.spreadsheet-id}") String spreadsheetId,
