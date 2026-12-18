@@ -3,6 +3,7 @@ import {
   Animated,
   Easing,
   Modal,
+  PanResponder,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -39,6 +40,10 @@ type Props = {
 
 const OPEN_DURATION = 260;
 const CLOSE_DURATION = 200;
+// 시트 높이 대비 이 비율 이상 끌어내리면 닫힘
+const DISMISS_RATIO = 0.25;
+// 이 속도(px/ms) 이상으로 아래로 튕기면 거리와 상관없이 닫힘
+const DISMISS_VELOCITY = 1;
 
 export function SearchFilterSheet({
   visible,
@@ -54,6 +59,47 @@ export function SearchFilterSheet({
   // Lock the sheet's vertical scroll while the playtime slider is dragged,
   // otherwise a diagonal drag gets taken over by the ScrollView.
   const [sliderDragging, setSliderDragging] = useState(false);
+
+  // 그래버/헤더를 끌어내린 거리. 열림 애니메이션(progress)과 따로 더해진다.
+  const dragY = useRef(new Animated.Value(0)).current;
+  const sheetHeightRef = useRef(0);
+  // PanResponder는 한 번만 만들기 때문에 최신 onClose를 ref로 참조
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  const panResponder = useRef(
+    PanResponder.create({
+      // 터치 시작부터 드래그 영역이 받는다. '초기화' 버튼은 더 안쪽 요소라
+      // 먼저 응답자가 되므로 탭은 그대로 버튼에 간다.
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: (_, g) =>
+        Math.abs(g.dy) > 4 && Math.abs(g.dy) > Math.abs(g.dx),
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderMove: (_, g) => dragY.setValue(Math.max(0, g.dy)),
+      onPanResponderRelease: (_, g) => {
+        const shouldDismiss =
+          g.dy > sheetHeightRef.current * DISMISS_RATIO ||
+          g.vy > DISMISS_VELOCITY;
+        if (shouldDismiss) {
+          // 끌어내린 위치에서 그대로 닫힘 애니메이션이 이어진다
+          onCloseRef.current();
+        } else {
+          Animated.spring(dragY, {
+            toValue: 0,
+            bounciness: 4,
+            useNativeDriver: true,
+          }).start();
+        }
+      },
+      onPanResponderTerminate: () => {
+        Animated.spring(dragY, {
+          toValue: 0,
+          bounciness: 4,
+          useNativeDriver: true,
+        }).start();
+      },
+    }),
+  ).current;
 
   // Selections inside the sheet only touch this draft, so no search request
   // is made until "결과 보기" applies it. Re-seed it each time the sheet opens
@@ -84,6 +130,8 @@ export function SearchFilterSheet({
 
   useEffect(() => {
     if (visible) {
+      // 이전에 드래그로 닫혔다면 남은 오프셋을 지우고 연다
+      dragY.setValue(0);
       setMounted(true);
       Animated.timing(progress, {
         toValue: 1,
@@ -103,12 +151,20 @@ export function SearchFilterSheet({
         }
       });
     }
-  }, [progress, visible]);
+  }, [dragY, progress, visible]);
 
-  const translateY = progress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [height, 0],
-  });
+  const translateY = Animated.add(
+    progress.interpolate({
+      inputRange: [0, 1],
+      outputRange: [height, 0],
+    }),
+    // 위로는 끌어올리지 못하게 음수는 0으로 고정
+    dragY.interpolate({
+      inputRange: [0, 1],
+      outputRange: [0, 1],
+      extrapolateLeft: 'clamp',
+    }),
+  );
 
   return (
     <Modal
@@ -136,17 +192,23 @@ export function SearchFilterSheet({
             transform: [{ translateY }],
           },
         ]}
+        onLayout={event => {
+          sheetHeightRef.current = event.nativeEvent.layout.height;
+        }}
       >
-        <View style={styles.grabber} />
-        <View style={styles.header}>
-          <Text style={styles.title}>필터</Text>
-          <Pressable
-            onPress={resetDraft}
-            hitSlop={10}
-            accessibilityRole="button"
-          >
-            <Text style={styles.reset}>초기화</Text>
-          </Pressable>
+        {/* 그래버와 헤더 영역만 드래그로 닫기를 받는다 */}
+        <View style={styles.dragArea} {...panResponder.panHandlers}>
+          <View style={styles.grabber} />
+          <View style={styles.header}>
+            <Text style={styles.title}>필터</Text>
+            <Pressable
+              onPress={resetDraft}
+              hitSlop={10}
+              accessibilityRole="button"
+            >
+              <Text style={styles.reset}>초기화</Text>
+            </Pressable>
+          </View>
         </View>
         <ScrollView
           style={styles.body}
@@ -296,8 +358,12 @@ const styles = StyleSheet.create({
     backgroundColor: SHEET_COLOR,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
-    paddingTop: 10,
     paddingHorizontal: 20,
+  },
+  // 시트 위쪽 여백까지 드래그 영역에 포함되도록 패딩을 이쪽으로 옮김
+  dragArea: {
+    paddingTop: 10,
+    paddingBottom: 4,
   },
   grabber: {
     alignSelf: 'center',
@@ -311,7 +377,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 4,
   },
   title: { color: colors.text, fontSize: 18, fontWeight: '800' },
   reset: { color: colors.secondaryText, fontSize: 14 },
