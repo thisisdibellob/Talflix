@@ -60,10 +60,17 @@ export function UserScreen() {
   const { isAuthenticated, member, loadMember } = useAuth();
   const { favorites, likes, downloads, downloadLimit } = useMemberMaps();
   const { profileImage, profileName } = useProfile();
-  const { refreshing, error, refresh, needsFolderAccess, requestFolderAccess } =
-    useMemberMapRefresh(isAuthenticated, loadMember, {
-      refreshOnDownload: true,
-    });
+  const {
+    refreshing,
+    loading,
+    error,
+    refresh,
+    needsFolderAccess,
+    requestFolderAccess,
+  } = useMemberMapRefresh(isAuthenticated, loadMember, {
+    refreshOnDownload: true,
+    silentAutoRefresh: true,
+  });
   const usedSlots = useMemo(() => usedStorageSlots(downloads), [downloads]);
   const storageLimit = !needsFolderAccess && !error ? downloadLimit : null;
   const [storageInfoVisible, setStorageInfoVisible] = useState(false);
@@ -222,7 +229,7 @@ export function UserScreen() {
               onPressMap={() => open(map)}
             />
           ))}
-          {!refreshing &&
+          {!loading &&
           !error &&
           !needsFolderAccess &&
           downloads.length === 0 ? (

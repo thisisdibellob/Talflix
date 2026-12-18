@@ -11,16 +11,26 @@ export function useMemberMapRefresh(
   enabled: boolean,
   load: () => Promise<void>,
   /** 화면이 열려 있는 동안 맵 다운로드가 끝나면 다시 불러온다. */
-  { refreshOnDownload = false }: { refreshOnDownload?: boolean } = {},
+  {
+    refreshOnDownload = false,
+    silentAutoRefresh = false,
+  }: {
+    refreshOnDownload?: boolean;
+    /** true면 포커스·앱 복귀·다운로드 완료 같은 자동 갱신은 스피너 없이 조용히 진행한다. */
+    silentAutoRefresh?: boolean;
+  } = {},
 ) {
   const [refreshing, setRefreshing] = useState(false);
+  // 사용자가 직접 요청한 갱신(당겨서 새로고침, 다시 시도)이 진행 중인지 여부
+  const [manualRefreshing, setManualRefreshing] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [needsFolderAccess, setNeedsFolderAccess] = useState(false);
   const pending = useRef(false);
   const queued = useRef(false);
   const focused = useRef(false);
-  const refresh = useCallback(async () => {
+  const runRefresh = useCallback(async (manual: boolean) => {
     if (!enabled) return;
+    if (manual) setManualRefreshing(true);
     if (pending.current) {
       // Re-run once the in-flight refresh ends (e.g. access granted meanwhile).
       queued.current = true;
@@ -49,8 +59,13 @@ export function useMemberMapRefresh(
       pending.current = false;
       queued.current = false;
       setRefreshing(false);
+      setManualRefreshing(false);
     }
   }, [enabled, load]);
+
+  // 외부에서 호출하는 갱신은 사용자 요청으로 취급한다.
+  const refresh = useCallback(() => runRefresh(true), [runRefresh]);
+  const autoRefresh = useCallback(() => runRefresh(false), [runRefresh]);
 
   const requestFolderAccess = useCallback(async () => {
     try {
@@ -68,21 +83,21 @@ export function useMemberMapRefresh(
       );
       return;
     }
-    await refresh();
-  }, [refresh]);
+    await autoRefresh();
+  }, [autoRefresh]);
 
   useFocusEffect(
     useCallback(() => {
       focused.current = true;
-      refresh();
+      autoRefresh();
       let previous = AppState.currentState;
       const subscription = AppState.addEventListener('change', next => {
-        if (next === 'active' && previous !== 'active') refresh();
+        if (next === 'active' && previous !== 'active') autoRefresh();
         previous = next;
       });
       const unsubscribe = refreshOnDownload
         ? mapDownloads.onEvent(event => {
-            if (event.type === 'completed') refresh();
+            if (event.type === 'completed') autoRefresh();
           })
         : undefined;
       return () => {
@@ -90,8 +105,17 @@ export function useMemberMapRefresh(
         subscription.remove();
         unsubscribe?.();
       };
-    }, [refresh, refreshOnDownload]),
+    }, [autoRefresh, refreshOnDownload]),
   );
 
-  return { refreshing, error, refresh, needsFolderAccess, requestFolderAccess };
+  return {
+    // 스피너 표시용: 조용한 자동 갱신 모드면 사용자 요청 갱신일 때만 true
+    refreshing: silentAutoRefresh ? manualRefreshing : refreshing,
+    // 실제로 불러오는 중인지 여부(스피너 표시와 무관)
+    loading: refreshing,
+    error,
+    refresh,
+    needsFolderAccess,
+    requestFolderAccess,
+  };
 }
