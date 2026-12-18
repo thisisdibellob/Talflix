@@ -110,11 +110,11 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
 
         if (savedTokens && !isExpired(savedTokens.refreshTokenExpiresAt)) {
           setIsAuthenticated(true);
-          try {
-            await memberMaps.refresh();
-          } catch {
+          // 회원 맵 동기화는 서버 응답이 늦을 수 있으므로 기다리지 않는다.
+          // ready가 이 요청에 묶이면 서버가 켜지기 전까지 탭 이동이 막힌다.
+          memberMaps.refresh().catch(() => {
             memberMaps.clearMaps();
-          }
+          });
         } else {
           await clearAuth();
         }
