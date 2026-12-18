@@ -1,4 +1,4 @@
-import { genreOptions } from '../constants/catalog';
+import { findOption, genreOptions } from '../constants/catalog';
 import type { Genre } from '../types/content';
 
 export function formatReleaseDate(date: string | null) {
@@ -11,10 +11,11 @@ export function formatReleaseDate(date: string | null) {
   )}일`;
 }
 
-/** 맵의 장르를 카탈로그 순서대로 돌려준다. */
-export function sortedGenreOptions(genres: Genre[]) {
-  const selected = new Set(genres);
-  return genreOptions.filter(option => selected.has(option.value));
+/** 맵의 장르를 서버가 준 순서(첫 번째가 메인 장르) 그대로 옵션으로 바꾼다. 카탈로그에 없는 값은 뺀다. */
+export function genreOptionsInOrder(genres: Genre[]) {
+  return genres
+    .map(genre => findOption(genreOptions, genre))
+    .filter(option => option !== undefined);
 }
 
 /** 초를 `mm:ss` 형태로 표시한다. */
