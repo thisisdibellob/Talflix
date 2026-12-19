@@ -15,8 +15,23 @@ import {
   type DownloadedMap,
 } from '../../services/download/localMapService';
 import { formatMegabytes } from './DeleteMapsModal';
+import { EmptyMapSlot } from './EmptyMapSlot';
 import { SelectToggle } from '../SelectToggle';
 import { errorMessage } from '../../utils/errorMessage';
+
+const thumbnailWidth = 96;
+const thumbnailAspectRatio = 16 / 9;
+const rowPaddingVertical = 12;
+const rowMarginHorizontal = 12;
+
+export function EmptyDownloadedMapRow() {
+  return (
+    <EmptyMapSlot
+      layoutStyle={styles.emptyRow}
+      message="다운로드한 맵 파일이 없습니다."
+    />
+  );
+}
 
 export function DownloadedMapRow({
   map,
@@ -128,17 +143,25 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
+    paddingVertical: rowPaddingVertical,
     paddingHorizontal: 8,
-    marginHorizontal: 12,
+    marginHorizontal: rowMarginHorizontal,
     borderRadius: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: 'rgba(160, 160, 160, 0.25)',
   },
+  emptyRow: {
+    marginHorizontal: rowMarginHorizontal,
+    minHeight:
+      thumbnailWidth / thumbnailAspectRatio +
+      rowPaddingVertical * 2 +
+      StyleSheet.hairlineWidth,
+    paddingHorizontal: 8,
+  },
   selected: { backgroundColor: 'rgba(27, 194, 88, 0.10)' },
   thumbnail: {
-    width: 96,
-    aspectRatio: 16 / 9,
+    width: thumbnailWidth,
+    aspectRatio: thumbnailAspectRatio,
     borderRadius: 6,
     overflow: 'hidden',
     backgroundColor: colors.surface,
