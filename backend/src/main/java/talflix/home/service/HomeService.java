@@ -275,7 +275,8 @@ public class HomeService {
 
         List<CachedSimpleMapInfo> cachedSimpleMapInfos = escapeMapRepository.findAll().stream()
                 .filter(map -> map.getLanguage() != Language.KOREA)
-                .filter(map -> map.getGenres().contains(Genre.JUMP))
+                .filter(map -> map.getQuality().compareTo(Quality.GOOD) >= 0)
+                .filter(map -> !map.getGenres().isEmpty() && map.getGenres().get(0) == Genre.JUMP)
                 .map(this::toCachedInfo)
                 .toList();
 

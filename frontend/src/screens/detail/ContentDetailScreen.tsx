@@ -130,7 +130,12 @@ function DetailContent({
         }
       />
 
-      <MapActionButton uuid={detail.uuid} title={detail.title} />
+      <MapActionButton
+        uuid={detail.uuid}
+        title={detail.title}
+        downloadable={detail.downloadable}
+        sourceUrl={detail.sourceUrl}
+      />
 
       <ReactionBar
         favorite={favorite}

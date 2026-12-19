@@ -5,6 +5,8 @@
         <!-- Customize your theme here. -->
         <item name="android:editTextBackground">@drawable/rn_edit_text_material</item>
         <item name="android:windowBackground">@color/app_background</item>
+        <!-- Android 14 이하의 내비게이션 바 색상 (15 이상은 NavigationBarBackground가 칠한다) -->
+        <item name="android:navigationBarColor">@color/app_background</item>
     </style>
 
 </resources>

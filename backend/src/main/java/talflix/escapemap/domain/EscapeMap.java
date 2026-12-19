@@ -199,6 +199,10 @@ public class EscapeMap {
         normalizedCreator = SearchTextNormalizer.normalize(creator);
     }
 
+    public boolean isDownloadable(ClientPlatform platform) {
+        return licence.isDownloadable(platform);
+    }
+
     public void increaseLikeCount() {
         this.likeCount++;
     }

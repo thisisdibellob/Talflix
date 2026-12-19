@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import talflix.escapemap.domain.type.ClientPlatform;
 import talflix.escapemap.domain.type.Difficulty;
 import talflix.escapemap.domain.type.Playtime;
 import talflix.escapemap.domain.type.Quality;
@@ -31,9 +32,16 @@ public class EscapeMapController {
     private final MapCacheRefresher mapCacheRefresher;
 
     @GetMapping("/{uuid}")
-    public DetailMapInfoResponse info(@AuthenticationPrincipal MemberPrincipal principal,
-                                      @PathVariable UUID uuid) {
-        return mapDetailService.getMapInfo(principal.memberId(), uuid);
+    public DetailMapInfoResponse info(
+            @AuthenticationPrincipal MemberPrincipal principal,
+            @PathVariable UUID uuid,
+            @RequestHeader(value = ClientPlatform.HEADER_NAME, required = false) String clientPlatform
+    ) {
+        return mapDetailService.getMapInfo(
+                principal.memberId(),
+                uuid,
+                ClientPlatform.fromHeader(clientPlatform)
+        );
     }
 
     @GetMapping("/creator/{creator}")
@@ -69,12 +77,14 @@ public class EscapeMapController {
     @PostMapping("/{mapId}/download")
     public ResponseEntity<MapDownloadResponse> download(
             @AuthenticationPrincipal MemberPrincipal principal,
-            @PathVariable UUID mapId
+            @PathVariable UUID mapId,
+            @RequestHeader(value = ClientPlatform.HEADER_NAME, required = false) String clientPlatform
     ) {
 
         MapDownloadResponse response = mapDownloadService.createDownloadUrl(
                 principal.memberId(),
-                mapId
+                mapId,
+                ClientPlatform.fromHeader(clientPlatform)
         );
         mapCacheRefresher.refreshMap(mapId);
 

@@ -26,6 +26,7 @@ export async function getEscapeMapDetail(
 
   return {
     ...data,
+    downloadable: data.downloadable ?? true,
     imageUrls: Array.isArray(data.imageUrls) ? data.imageUrls : [],
   };
 }

@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { MaterialIcons } from '@react-native-vector-icons/material-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { RootStackScreenProps } from '../../app/navigation/types';
 import { useProfile } from '../../app/providers/ProfileProvider';
 import { ScreenHeader } from '../../components/ScreenHeader';
@@ -20,6 +21,7 @@ type Props = RootStackScreenProps<'ProfileEdit'>;
 const PROFILE_IMAGES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 export function ProfileEditScreen({ navigation }: Props) {
+  const insets = useSafeAreaInsets();
   const { profileImage, profileName, updateProfile } = useProfile();
   const [selectedImage, setSelectedImage] = useState(profileImage);
   const [name, setName] = useState(profileName);
@@ -40,7 +42,10 @@ export function ProfileEditScreen({ navigation }: Props) {
         insetAboveBar
       />
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: insets.bottom + 40 },
+        ]}
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.preview}>
@@ -89,7 +94,7 @@ export function ProfileEditScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { paddingHorizontal: 20, paddingBottom: 40 },
+  content: { paddingHorizontal: 20 },
   preview: { alignItems: 'center', marginTop: 8, marginBottom: 12 },
   label: { color: colors.muted, fontSize: 12, marginTop: 24, marginBottom: 10 },
   images: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 },
