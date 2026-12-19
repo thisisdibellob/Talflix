@@ -32,6 +32,14 @@ export const openSourceLicenseGroups: OpenSourceLicenseGroup[] = [
         ]
       },
       {
+        "name": "@callstack/liquid-glass",
+        "version": "0.8.2",
+        "url": "https://github.com/callstack/liquid-glass#readme",
+        "copyrights": [
+          "Copyright (c) 2025 Oskar Kwaśniewski"
+        ]
+      },
+      {
         "name": "@react-native-async-storage/async-storage",
         "version": "3.1.1",
         "url": "https://github.com/react-native-async-storage/async-storage#readme",

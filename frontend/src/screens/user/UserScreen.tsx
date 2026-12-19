@@ -14,7 +14,10 @@ import { useMainTabNavigation } from '../../app/navigation/types';
 import { useAuth } from '../../app/providers/AuthProvider';
 import { useMemberMaps } from '../../app/providers/MemberMapsProvider';
 import { useProfile } from '../../app/providers/ProfileProvider';
-import { DownloadedMapRow } from '../../components/downloads/DownloadedMapRow';
+import {
+  DownloadedMapRow,
+  EmptyDownloadedMapRow,
+} from '../../components/downloads/DownloadedMapRow';
 import { FolderAccessPrompt } from '../../components/downloads/FolderAccessPrompt';
 import { useMemberMapRefresh } from '../../hooks/useMemberMapRefresh';
 import { StorageRing } from '../../components/downloads/StorageRing';
@@ -233,9 +236,7 @@ export function UserScreen() {
           !error &&
           !needsFolderAccess &&
           downloads.length === 0 ? (
-            <Text style={[styles.downloadStatus, styles.downloadMessage]}>
-              다운로드한 맵 파일이 없습니다.
-            </Text>
+            <EmptyDownloadedMapRow />
           ) : null}
         </View>
       </View>
