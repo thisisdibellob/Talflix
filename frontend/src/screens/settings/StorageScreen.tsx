@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { RootStackScreenProps } from '../../app/navigation/types';
 import { useAuth } from '../../app/providers/AuthProvider';
 import { useMemberMaps } from '../../app/providers/MemberMapsProvider';
@@ -30,6 +31,7 @@ import {
 type Props = RootStackScreenProps<'Storage'>;
 
 export function StorageScreen({ navigation }: Props) {
+  const insets = useSafeAreaInsets();
   const { isAuthenticated } = useAuth();
   const { downloads, downloadLimit, refreshMemberMaps } = useMemberMaps();
   const { refreshing, error, refresh, needsFolderAccess, requestFolderAccess } =
@@ -188,7 +190,10 @@ export function StorageScreen({ navigation }: Props) {
         )}
         refreshing={refreshing}
         onRefresh={refresh}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: insets.bottom + 40 },
+        ]}
         ListHeaderComponent={
           <>
             {error ? (
@@ -245,7 +250,7 @@ export function StorageScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { paddingTop: 4, paddingBottom: 40 },
+  content: { paddingTop: 4 },
   status: { margin: 24 },
   message: { color: colors.muted, textAlign: 'center', lineHeight: 22 },
   retry: { color: colors.point, textAlign: 'center', marginTop: 10 },

@@ -22,7 +22,8 @@ export type LegacyIconName =
   | 'bolt'
   | 'time'
   | 'retry'
-  | 'folder';
+  | 'folder'
+  | 'externalLink';
 
 const names = {
   home: 'home',
@@ -45,6 +46,7 @@ const names = {
   time: 'access-time',
   retry: 'refresh',
   folder: 'folder-open',
+  externalLink: 'open-in-new',
 } as const;
 
 export function LegacyIcon({

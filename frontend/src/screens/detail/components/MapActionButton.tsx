@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   Platform,
   Pressable,
   StyleSheet,
@@ -32,6 +33,8 @@ const DONE_VISIBLE_MS = 1200;
 
 type Mode =
   | 'download'
+  | 'externalSource'
+  | 'unavailable'
   | 'progress'
   | 'done'
   | 'failed'
@@ -43,11 +46,21 @@ const idleContent: Record<
   { icon: LegacyIconName; label: string }
 > = {
   download: { icon: 'download', label: '다운로드' },
+  externalSource: { icon: 'externalLink', label: '출처에서 다운로드' },
+  unavailable: { icon: 'download', label: '다운로드 불가' },
   done: { icon: 'check', label: '다운로드 완료' },
   failed: { icon: 'retry', label: '다시 시도' },
   connectFolder: { icon: 'folder', label: '폴더 연결하고 플레이하기' },
   play: { icon: 'play', label: '플레이하기' },
 };
+
+function normalizeSourceUrl(sourceUrl?: string | null): string | null {
+  const trimmed = sourceUrl?.trim();
+  if (!trimmed || !/^https?:\/\//i.test(trimmed)) {
+    return null;
+  }
+  return trimmed;
+}
 
 function megabytes(bytes: number) {
   return `${(bytes / 1024 / 1024).toFixed(1)}MB`;
@@ -67,6 +80,8 @@ function progressLabel(download: MapDownload, percent: number | null) {
 }
 
 function captionText(mode: Mode, download?: MapDownload): string | null {
+  if (mode === 'externalSource') return '제작자 출처 페이지로 이동해요';
+  if (mode === 'unavailable') return '출처 링크가 등록되지 않은 맵이에요';
   if (mode === 'failed') return '다운로드하지 못했어요';
   if (mode === 'connectFolder') return '연결하면 앱에서 바로 실행할 수 있어요';
   if (mode !== 'progress' || !download) return null;
@@ -122,18 +137,23 @@ function ProgressContent({ download }: { download: MapDownload }) {
   );
 }
 
-/** 기기에 맵 파일이 있으면 플레이하기, 없으면 다운로드 버튼. 받는 동안에는 진행률을 보여 준다. */
+/** 기기에 맵 파일이 있으면 플레이하기, 없으면 다운로드(또는 출처 이동) 버튼. 받는 동안에는 진행률을 보여 준다. */
 export function MapActionButton({
   uuid,
   title,
+  downloadable,
+  sourceUrl,
 }: {
   uuid: string;
   title: string;
+  downloadable: boolean;
+  sourceUrl: string | null;
 }) {
   const { file, folderAccess, checked, check } = useLocalMapFile(uuid);
   const { download, wasCompleted } = useMapDownload(uuid);
   const [isOpening, setIsOpening] = useState(false);
   const status = download?.status;
+  const externalUrl = normalizeSourceUrl(sourceUrl);
 
   // 파일을 먼저 확인해 다운로드 버튼이 잠깐 다시 보이지 않게 한다.
   useEffect(() => {
@@ -154,8 +174,18 @@ export function MapActionButton({
   if (status === 'done') mode = 'done';
   else if (mapDownloads.isActive(uuid)) mode = 'progress';
   else if (file) mode = 'play';
+  else if (!downloadable) mode = externalUrl ? 'externalSource' : 'unavailable';
   else if (status === 'failed') mode = 'failed';
   else if (!folderAccess && wasCompleted) mode = 'connectFolder';
+
+  const openExternalSource = async () => {
+    if (!externalUrl) return;
+    try {
+      await Linking.openURL(externalUrl);
+    } catch {
+      Alert.alert('링크 열기 실패', '출처 링크를 열 수 없습니다.');
+    }
+  };
 
   const startDownload = async () => {
     const confirmCellular = await needsCellularConfirm().catch(() => false);
@@ -217,6 +247,8 @@ export function MapActionButton({
   const press = () => {
     if (mode === 'play' && file) return play(file);
     if (mode === 'connectFolder') return connectFolder();
+    if (mode === 'externalSource') return openExternalSource();
+    if (mode === 'unavailable') return undefined;
     return startDownload();
   };
 
@@ -226,6 +258,7 @@ export function MapActionButton({
   const label = inProgress
     ? progressLabel(download, percent)
     : idleContent[mode as Exclude<Mode, 'progress'>].label;
+  const isLightForeground = mode === 'failed' || mode === 'unavailable';
 
   return (
     <View style={styles.container}>
@@ -233,10 +266,10 @@ export function MapActionButton({
         style={[
           styles.clip,
           (mode === 'play' || mode === 'connectFolder') && styles.play,
-          mode === 'failed' && styles.failed,
+          (mode === 'failed' || mode === 'unavailable') && styles.failed,
           inProgress && styles.track,
           status === 'paused' && styles.paused,
-          isOpening && styles.disabled,
+          (isOpening || mode === 'unavailable') && styles.disabled,
         ]}
       >
         <Pressable
@@ -256,7 +289,11 @@ export function MapActionButton({
           }
           onPress={press}
           disabled={
-            mode === 'progress' || mode === 'done' || isOpening || !checked
+            mode === 'progress' ||
+            mode === 'done' ||
+            mode === 'unavailable' ||
+            isOpening ||
+            !checked
           }
         >
           {inProgress ? (
@@ -266,10 +303,10 @@ export function MapActionButton({
               <LegacyIcon
                 name={idleContent[mode as Exclude<Mode, 'progress'>].icon}
                 size={22}
-                color={mode === 'failed' ? colors.white : colors.black}
+                color={isLightForeground ? colors.white : colors.black}
               />
               <Text
-                style={[styles.text, mode === 'failed' && styles.lightText]}
+                style={[styles.text, isLightForeground && styles.lightText]}
               >
                 {label}
               </Text>

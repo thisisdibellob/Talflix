@@ -93,7 +93,7 @@ export function MapListScreen({ navigation, route }: Props) {
     ? '좋아요 리스트'
     : '내가 찜한 리스트';
 
-  const contentHeaderHeight = creator ? 265 : category ? 170 : 74;
+  const contentHeaderHeight = creator ? 225 : category ? 170 : 74;
   const headerHeight = SCREEN_HEADER_HEIGHT + contentHeaderHeight;
   const listIdentity = [
     creator ?? category?.type ?? params.kind,
@@ -231,7 +231,7 @@ const styles = StyleSheet.create({
   empty: { color: colors.muted, textAlign: 'center', marginTop: 80 },
   loading: { marginTop: 80 },
   footer: { color: colors.muted, textAlign: 'center', marginVertical: 20 },
-  creatorHeader: { alignItems: 'center', height: 200, marginBottom: 65 },
+  creatorHeader: { alignItems: 'center', height: 200, marginBottom: 25 },
   avatar: {
     width: 150,
     height: 150,

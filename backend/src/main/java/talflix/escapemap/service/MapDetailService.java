@@ -3,6 +3,7 @@ package talflix.escapemap.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import talflix.activity.service.MapViewDispatcher;
+import talflix.escapemap.domain.type.ClientPlatform;
 import talflix.escapemap.dto.CachedMapDetail;
 import talflix.escapemap.dto.DetailMapInfoResponse;
 import talflix.escapemap.dto.SimpleMapInfo;
@@ -29,6 +30,10 @@ public class MapDetailService {
     private final MapViewDispatcher mapViewDispatcher;
 
     public DetailMapInfoResponse getMapInfo(UUID memberId, UUID mapId) {
+        return getMapInfo(memberId, mapId, ClientPlatform.ANDROID);
+    }
+
+    public DetailMapInfoResponse getMapInfo(UUID memberId, UUID mapId, ClientPlatform platform) {
         CachedMapDetail map = mapDetailCache.find(mapId)
                 .orElseThrow(() -> new EscapeMapNotFoundException(mapId.toString()));
         MemberReactions reactions = memberReactionCache.get(memberId);
@@ -41,7 +46,8 @@ public class MapDetailService {
                 recommendMaps,
                 imageUrls,
                 reactions.likes().contains(map.code()),
-                reactions.favorites().contains(map.code())
+                reactions.favorites().contains(map.code()),
+                map.licence().isDownloadable(platform)
         );
 
         // 응답을 만든 조회만 기록 (비동기로)

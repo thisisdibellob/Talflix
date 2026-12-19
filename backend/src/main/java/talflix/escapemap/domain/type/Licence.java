@@ -9,5 +9,12 @@ public enum Licence {
     NOT_FILE,  // 파일 공유는 안 되지만 링크 공유는 가능
     NOT_ADS, // 공유 가능하지만 상업적 이용 금지
     NOT_PERMITTED, // 문서상 거부 의사
-    RIGHT_RESERVED, // 권리 표시됨
+    RIGHT_RESERVED; // 권리 표시됨
+
+    public boolean isDownloadable(ClientPlatform platform) {
+        if (platform == ClientPlatform.IOS) {
+            return this == FREE || this == ALLOWED || this == PERMITTED;
+        }
+        return true;
+    }
 }

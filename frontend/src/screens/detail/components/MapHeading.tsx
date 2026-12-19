@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LegacyIcon } from '../../../components/LegacyIcon';
 import { colors } from '../../../constants/theme';
 import type { Genre } from '../../../types/content';
-import { sortedGenreOptions } from '../../../utils/format';
+import { genreOptionsInOrder } from '../../../utils/format';
 
 type Props = {
   title: string;
@@ -35,7 +35,7 @@ export function MapHeading({
           <LegacyIcon name="download" size={16} color={colors.point} />
           <Text style={styles.count}>{count}</Text>
         </View>
-        {sortedGenreOptions(genres).map(({ value, label }) => (
+        {genreOptionsInOrder(genres).map(({ value, label }) => (
           <Pressable
             key={value}
             accessibilityRole="button"

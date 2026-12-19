@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import {
   clearStoredTokens,
   loadStoredTokens,
@@ -146,6 +147,7 @@ async function execute(path: string, init: RequestInit, accessToken?: string) {
       ...init,
       headers: {
         'Content-Type': 'application/json',
+        'X-Client-Platform': Platform.OS,
         ...init.headers,
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       },

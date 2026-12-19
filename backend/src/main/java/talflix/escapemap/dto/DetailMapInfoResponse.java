@@ -24,7 +24,8 @@ public record DetailMapInfoResponse(
         Integer favoriteCount,
         long downloadCount,
         List<SimpleMapInfo> recommendMaps,
-        List<String> imageUrls
+        List<String> imageUrls,
+        boolean downloadable
 ) {
 
     public static DetailMapInfoResponse create(
@@ -32,7 +33,8 @@ public record DetailMapInfoResponse(
             List<SimpleMapInfo> recommendMaps,
             List<String> imageUrls,
             boolean isLike,
-            boolean isFavorite
+            boolean isFavorite,
+            boolean downloadable
     ) {
         return new DetailMapInfoResponse(
                 map.uuid(),
@@ -52,7 +54,8 @@ public record DetailMapInfoResponse(
                 map.favoriteCount(),
                 map.downloadCount(),
                 List.copyOf(recommendMaps),
-                List.copyOf(imageUrls)
+                List.copyOf(imageUrls),
+                downloadable
         );
     }
 }

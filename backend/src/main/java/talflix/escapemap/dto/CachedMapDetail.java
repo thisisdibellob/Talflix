@@ -4,6 +4,7 @@ import talflix.escapemap.domain.EscapeMap;
 import talflix.escapemap.domain.type.Difficulty;
 import talflix.escapemap.domain.type.Genre;
 import talflix.escapemap.domain.type.Language;
+import talflix.escapemap.domain.type.Licence;
 import talflix.escapemap.domain.type.Playtime;
 import talflix.escapemap.domain.type.Quality;
 
@@ -26,6 +27,7 @@ public record CachedMapDetail(
         Language language,
         List<Genre> genres,
         String sourceUrl,
+        Licence licence,
         Integer likeCount,
         Integer favoriteCount,
         long downloadCount
@@ -46,6 +48,7 @@ public record CachedMapDetail(
                 escapeMap.getLanguage(),
                 List.copyOf(escapeMap.getGenres()),
                 escapeMap.getSourceUrl(),
+                escapeMap.getLicence(),
                 escapeMap.getLikeCount(),
                 escapeMap.getFavoriteCount(),
                 downloadCount
