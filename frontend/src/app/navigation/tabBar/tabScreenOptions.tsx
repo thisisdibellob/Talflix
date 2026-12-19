@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
+import { isLiquidGlassSupported } from '@callstack/liquid-glass';
 import type { BottomTabBarButtonProps } from '@react-navigation/bottom-tabs';
 import {
   LegacyIcon,
@@ -10,8 +11,13 @@ import { colors } from '../../../constants/theme';
 import { FLOATING_TAB_BAR_HEIGHT } from '../floatingTabBar';
 import type { MainTabParamList } from '../types';
 import { FloatingTabButton } from './FloatingTabButton';
-import { TabHighlight } from './TabHighlight';
-import { TAB_BAR_PADDING, TAB_ICON_SIZE, TAB_RADIUS } from './tabBarStyle';
+import { TabBarBackground } from './TabBarBackground';
+import {
+  TAB_BAR_PADDING,
+  TAB_BAR_RADIUS,
+  TAB_ICON_SIZE,
+  TAB_RADIUS,
+} from './tabBarStyle';
 
 const labels: Record<keyof MainTabParamList, string> = {
   Home: '홈',
@@ -54,7 +60,7 @@ export const tabScreenOptions = ({
   tabBarLabelPosition: 'below-icon' as const,
   tabBarActiveTintColor: colors.point,
   tabBarInactiveTintColor: colors.secondaryText,
-  tabBarBackground: () => <TabHighlight />,
+  tabBarBackground: () => <TabBarBackground />,
   tabBarActiveBackgroundColor: 'transparent',
   tabBarInactiveBackgroundColor: 'transparent',
   tabBarItemStyle: styles.tabItem,
@@ -73,10 +79,13 @@ export const tabBarStyles = StyleSheet.create({
   tabBar: {
     position: 'absolute',
     height: FLOATING_TAB_BAR_HEIGHT,
-    backgroundColor: 'rgba(45, 47, 54, 0.97)',
-    borderRadius: 29,
-    borderWidth: 1,
-    borderTopWidth: 1,
+    // 글래스는 자체 테두리 광택이 있어 배경색과 테두리를 비운다
+    backgroundColor: isLiquidGlassSupported
+      ? 'transparent'
+      : 'rgba(45, 47, 54, 0.88)',
+    borderRadius: TAB_BAR_RADIUS,
+    borderWidth: isLiquidGlassSupported ? 0 : 1,
+    borderTopWidth: isLiquidGlassSupported ? 0 : 1,
     borderColor: '#494B52',
     paddingTop: TAB_BAR_PADDING.vertical,
     paddingBottom: TAB_BAR_PADDING.vertical,

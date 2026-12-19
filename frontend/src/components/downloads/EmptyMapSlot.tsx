@@ -1,29 +1,37 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import {
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { colors } from '../../constants/theme';
 import { LegacyIcon, type LegacyIconName } from '../LegacyIcon';
 
 type Props = {
-  icon: LegacyIconName;
+  icon?: LegacyIconName;
   message: string;
+  layoutStyle?: StyleProp<ViewStyle>;
 };
 
-export function EmptyMapSlot({ icon, message }: Props) {
+export function EmptyMapSlot({ icon, message, layoutStyle }: Props) {
   return (
-    <View style={styles.container}>
-      <View style={styles.slot}>
-        <LegacyIcon name={icon} size={22} color={colors.muted} />
-        <Text style={styles.message}>{message}</Text>
-      </View>
+    <View style={[styles.slot, layoutStyle ?? styles.card]}>
+      {icon ? <LegacyIcon name={icon} size={22} color={colors.muted} /> : null}
+      <Text style={styles.message}>{message}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { paddingLeft: 20, marginBottom: 12 },
-  slot: {
+  card: {
     width: 172,
     aspectRatio: 16 / 9,
+    marginLeft: 20,
+    marginBottom: 12,
+  },
+  slot: {
     borderWidth: 1.5,
     borderStyle: 'dashed',
     borderColor: '#4A4C55',
