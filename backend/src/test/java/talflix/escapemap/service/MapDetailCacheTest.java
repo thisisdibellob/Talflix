@@ -116,6 +116,6 @@ class MapDetailCacheTest {
     private CachedMapDetail detail(int likeCount) {
         return new CachedMapDetail(
                 1L, mapId, "990301", Quality.GOOD, Difficulty.NORMAL, Playtime.TIME_10M, "캐시 테스트",
-                null, 1, "제작자", Language.KOREA, List.of(Genre.JUMP), null, likeCount, 0, 0);
+                null, 1, "제작자", Language.KOREA, List.of(Genre.JUMP), null, Licence.FREE, likeCount, 0, 0);
     }
 }

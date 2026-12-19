@@ -17,6 +17,7 @@ import talflix.escapemap.controller.EscapeMapController;
 import talflix.escapemap.domain.EscapeMap;
 import talflix.escapemap.domain.type.*;
 import talflix.escapemap.dto.DetailMapInfoResponse;
+import talflix.escapemap.exception.MapDownloadNotAllowedException;
 import talflix.escapemap.repository.EscapeMapRepository;
 import talflix.member.domain.Member;
 import talflix.member.dto.MyPageRequest;
@@ -31,6 +32,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
@@ -123,8 +125,8 @@ class MapDetailCacheIntegrationTest {
         controller.like(principal, map.getUuid());
         controller.zzim(principal, map.getUuid());
         // 같은 날 두 번 받아도 다운로드 수는 1이다.
-        controller.download(principal, map.getUuid());
-        controller.download(principal, map.getUuid());
+        controller.download(principal, map.getUuid(), null);
+        controller.download(principal, map.getUuid(), null);
         CONNECTIONS.set(0);
 
         DetailMapInfoResponse added = detail();
@@ -135,6 +137,7 @@ class MapDetailCacheIntegrationTest {
         assertThat(added.likeCount()).isEqualTo(1);
         assertThat(added.favoriteCount()).isEqualTo(1);
         assertThat(added.downloadCount()).isEqualTo(1);
+        assertThat(added.downloadable()).isTrue();
 
         controller.unlike(principal, map.getUuid());
         controller.removeZzim(principal, map.getUuid());
@@ -147,7 +150,33 @@ class MapDetailCacheIntegrationTest {
         assertThat(removed.favoriteCount()).isZero();
     }
 
+    @Test
+    void downloadableAndDownloadFollowClientPlatformPolicy() {
+        // BLANK 라이선스 맵은 iOS에서는 차단되고 Android(및 헤더 없음)에서는 허용된다.
+        assertThat(controller.info(principal, map.getUuid(), "ios").downloadable()).isFalse();
+        assertThat(controller.info(principal, map.getUuid(), "IOS").downloadable()).isFalse();
+        assertThat(controller.info(principal, map.getUuid(), "android").downloadable()).isTrue();
+        assertThat(controller.info(principal, map.getUuid(), null).downloadable()).isTrue();
+
+        assertThatThrownBy(() -> controller.download(principal, map.getUuid(), "ios"))
+                .isInstanceOf(MapDownloadNotAllowedException.class);
+        assertThat(detail().downloadCount()).isZero();
+
+        EscapeMap permittedMap = escapeMapRepository.save(EscapeMap.create(
+                "990302", Quality.GOOD, Difficulty.NORMAL, Playtime.TIME_10M, "허용 테스트", null, 0,
+                "캐시 제작자", Language.KOREA, List.of(Genre.JUMP), Licence.PERMITTED, null, null));
+        try {
+            mapDetailCache.refresh(permittedMap.getUuid());
+            assertThat(controller.info(principal, permittedMap.getUuid(), "ios").downloadable()).isTrue();
+            assertThat(controller.download(principal, permittedMap.getUuid(), "ios").getStatusCode().value())
+                    .isEqualTo(200);
+        } finally {
+            escapeMapRepository.deleteById(permittedMap.getId());
+            mapDetailCache.refresh(permittedMap.getUuid());
+        }
+    }
+
     private DetailMapInfoResponse detail() {
-        return controller.info(principal, map.getUuid());
+        return controller.info(principal, map.getUuid(), null);
     }
 }

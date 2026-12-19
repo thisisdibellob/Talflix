@@ -12,9 +12,11 @@ import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignReques
 import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
 import talflix.activity.service.MapActivityService;
 import talflix.escapemap.domain.EscapeMap;
+import talflix.escapemap.domain.type.ClientPlatform;
 import talflix.escapemap.dto.MapDownloadResponse;
 import talflix.escapemap.exception.DailyDownloadLimitExceededException;
 import talflix.escapemap.exception.EscapeMapNotFoundException;
+import talflix.escapemap.exception.MapDownloadNotAllowedException;
 import talflix.escapemap.repository.EscapeMapRepository;
 import talflix.member.domain.Member;
 import talflix.member.repository.MemberRepository;
@@ -42,21 +44,31 @@ public class MapDownloadService {
 
     @Transactional
     public MapDownloadResponse createDownloadUrl(UUID memberId, UUID mapId) {
+        return createDownloadUrl(memberId, mapId, ClientPlatform.ANDROID);
+    }
+
+    @Transactional
+    public MapDownloadResponse createDownloadUrl(UUID memberId, UUID mapId, ClientPlatform platform) {
         Member member = memberRepository.findByIdForUpdate(memberId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.UNAUTHORIZED,
                         "로그인이 필요합니다."
                 ));
 
-        LocalDate today = LocalDate.now(DOWNLOAD_ZONE);
-        if (!member.tryConsumeDownload(today)) {
-            throw new DailyDownloadLimitExceededException(member.getMaxDownloadCount());
-        }
-
         EscapeMap escapeMap = escapeMapRepository.findByUuid(mapId)
                 .orElseThrow(() ->
                         new EscapeMapNotFoundException(mapId.toString())
                 );
+
+        // 다운로드가 거부된 요청은 일일 한도를 차감하지 않는다.
+        if (!escapeMap.isDownloadable(platform)) {
+            throw new MapDownloadNotAllowedException();
+        }
+
+        LocalDate today = LocalDate.now(DOWNLOAD_ZONE);
+        if (!member.tryConsumeDownload(today)) {
+            throw new DailyDownloadLimitExceededException(member.getMaxDownloadCount());
+        }
 
         String objectKey =
                 "escape-maps/" + escapeMap.getCode() + ".mcworld";
