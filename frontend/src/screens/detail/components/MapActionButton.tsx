@@ -46,7 +46,7 @@ const idleContent: Record<
   { icon: LegacyIconName; label: string }
 > = {
   download: { icon: 'download', label: '다운로드' },
-  externalSource: { icon: 'externalLink', label: '출처에서 다운로드' },
+  externalSource: { icon: 'externalLink', label: '다운로드' },
   unavailable: { icon: 'download', label: '다운로드 불가' },
   done: { icon: 'check', label: '다운로드 완료' },
   failed: { icon: 'retry', label: '다시 시도' },
@@ -80,7 +80,6 @@ function progressLabel(download: MapDownload, percent: number | null) {
 }
 
 function captionText(mode: Mode, download?: MapDownload): string | null {
-  if (mode === 'externalSource') return '제작자 출처 페이지로 이동해요';
   if (mode === 'unavailable') return '출처 링크가 등록되지 않은 맵이에요';
   if (mode === 'failed') return '다운로드하지 못했어요';
   if (mode === 'connectFolder') return '연결하면 앱에서 바로 실행할 수 있어요';
