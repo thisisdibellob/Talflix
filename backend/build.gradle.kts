@@ -53,6 +53,10 @@ dependencies {
 
 	// 레디스 Valkey
 	implementation ("org.springframework.boot:spring-boot-starter-data-redis")
+
+	// 모니터링: Actuator + Prometheus 메트릭 노출
+	implementation("org.springframework.boot:spring-boot-starter-actuator")
+	runtimeOnly("io.micrometer:micrometer-registry-prometheus")
 }
 
 tasks.withType<Test> {

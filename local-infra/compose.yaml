@@ -61,7 +61,41 @@ services:
       mc mb --ignore-existing local/talflix-local;
       "
 
+  # 모니터링: 메트릭 수집
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    container_name: talflix-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - talflix-prometheus-data:/prometheus
+    extra_hosts:
+      - "host.docker.internal:host-gateway"  # 리눅스에서도 호스트 앱에 접근하도록
+
+  # 모니터링: 대시보드
+  grafana:
+    image: grafana/grafana:12.1.0
+    container_name: talflix-grafana
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: talflix-local  # 로컬 전용
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - talflix-grafana-data:/var/lib/grafana
+
 volumes:
   talflix-postgres-data:
   talflix-valkey-data:
   talflix-minio-data:
+  talflix-prometheus-data:
+  talflix-grafana-data:
