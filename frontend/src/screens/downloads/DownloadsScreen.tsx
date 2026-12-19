@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { RootStackScreenProps } from '../../app/navigation/types';
 import { useAuth } from '../../app/providers/AuthProvider';
 import { useMemberMaps } from '../../app/providers/MemberMapsProvider';
@@ -30,6 +31,7 @@ import {
 type Props = RootStackScreenProps<'Downloads'>;
 
 export function DownloadsScreen({ navigation }: Props) {
+  const insets = useSafeAreaInsets();
   const { isAuthenticated } = useAuth();
   const { downloads, downloadLimit, refreshMemberMaps } = useMemberMaps();
   const { refreshing, error, refresh, needsFolderAccess, requestFolderAccess } =
@@ -166,7 +168,7 @@ export function DownloadsScreen({ navigation }: Props) {
         )}
         refreshing={refreshing}
         onRefresh={refresh}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
         ListHeaderComponent={
           <>
             {error ? (
@@ -217,7 +219,6 @@ export function DownloadsScreen({ navigation }: Props) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  list: { paddingBottom: 40 },
   status: { margin: 24 },
   message: { color: colors.muted, textAlign: 'center', lineHeight: 22 },
   retry: { color: colors.point, textAlign: 'center', marginTop: 10 },
