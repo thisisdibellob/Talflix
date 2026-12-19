@@ -72,4 +72,5 @@ export type EscapeMapDetail = {
   downloadCount: number;
   recommendMaps: SimpleMapInfo[];
   imageUrls: string[];
+  downloadable: boolean;
 };

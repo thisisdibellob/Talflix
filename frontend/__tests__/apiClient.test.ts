@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import {
   clearStoredTokens,
   loadStoredTokens,
@@ -133,6 +134,17 @@ describe('apiRequest authentication retry', () => {
         '서버에 연결할 수 없습니다. 네트워크와 서버 상태를 확인해 주세요.',
         0,
       ),
+    );
+  });
+
+  it('sends the X-Client-Platform header with the current OS', async () => {
+    const fetchMock = jest.fn().mockResolvedValue(response(200, { ok: true }));
+    globalThis.fetch = fetchMock;
+
+    await apiRequest('/api/escape-map/test-id', {}, { authenticated: true });
+
+    expect(fetchMock.mock.calls[0][1].headers['X-Client-Platform']).toBe(
+      Platform.OS,
     );
   });
 });
