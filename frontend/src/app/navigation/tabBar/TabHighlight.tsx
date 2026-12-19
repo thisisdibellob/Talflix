@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, I18nManager, StyleSheet, View } from 'react-native';
+import { isLiquidGlassSupported } from '@callstack/liquid-glass';
 import { useNavigationState } from '@react-navigation/native';
 import { TAB_BAR_PADDING, TAB_PRESS_SCALE, TAB_RADIUS } from './tabBarStyle';
 
@@ -63,7 +64,10 @@ const styles = StyleSheet.create({
     start: 0,
     top: 0,
     bottom: 0,
-    backgroundColor: '#42444B',
+    // 글래스 위에서는 뒤 배경이 비치도록 반투명하게 둔다
+    backgroundColor: isLiquidGlassSupported
+      ? 'rgba(255, 255, 255, 0.14)'
+      : '#42444B',
     borderRadius: TAB_RADIUS,
     borderCurve: 'continuous',
   },
