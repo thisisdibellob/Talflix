@@ -1,0 +1,11 @@
+# dashboards 폴더의 JSON 대시보드 자동 등록
+apiVersion: 1
+
+providers:
+  - name: talflix
+    folder: Talflix
+    type: file
+    disableDeletion: false
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards

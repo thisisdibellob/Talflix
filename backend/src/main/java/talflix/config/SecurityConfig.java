@@ -35,6 +35,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorize -> authorize
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/", "/post", "/privacy").permitAll()
+                        // Prometheus 수집용. 관리 포트(127.0.0.1:8090)에서만 열려 있어서 외부에서는 접근할 수 없다
+                        .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/prometheus").permitAll()
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/members/signup",
