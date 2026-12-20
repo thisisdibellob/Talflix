@@ -1,10 +1,10 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import {
-  LegacyIcon,
-  type LegacyIconName,
-} from '../../../components/LegacyIcon';
+import { LegacyIcon } from '../../../components/LegacyIcon';
 import { colors } from '../../../constants/theme';
+import { FavoriteIcon } from './FavoriteIcon';
+import { LikeIcon } from './LikeIcon';
+import { RollingCount } from './RollingCount';
 
 type Props = {
   favorite: boolean;
@@ -15,29 +15,26 @@ type Props = {
   onShare: () => void;
 };
 
+const LABEL_HEIGHT = 15;
+
 function Action({
   icon,
   label,
-  active = false,
-  large = false,
   onPress,
 }: {
-  icon: LegacyIconName;
-  label: string;
-  active?: boolean;
-  large?: boolean;
+  icon: React.ReactNode;
+  label: React.ReactNode;
   onPress: () => void;
 }) {
   return (
     <Pressable style={styles.action} onPress={onPress}>
-      <View style={styles.icon}>
-        <LegacyIcon
-          name={icon}
-          size={large ? 33 : 28}
-          color={active ? colors.point : colors.muted}
-        />
+      {/* 애니메이션 중 교체되는 뷰가 터치를 받으면 연타가 씹히므로 버튼이 직접 받는다. */}
+      <View pointerEvents="none" style={styles.icon}>
+        {icon}
       </View>
-      <Text style={styles.label}>{label}</Text>
+      <View pointerEvents="none" style={styles.labelBox}>
+        {label}
+      </View>
     </Pressable>
   );
 }
@@ -54,19 +51,26 @@ export function ReactionBar({
   return (
     <View style={styles.container}>
       <Action
-        icon={favorite ? 'check' : 'plus'}
-        label="찜하기"
-        active={favorite}
-        large
+        icon={<FavoriteIcon favorite={favorite} />}
+        label={<Text style={styles.label}>찜하기</Text>}
         onPress={onToggleFavorite}
       />
       <Action
-        icon={liked ? 'likeFill' : 'like'}
-        label={`${likeCount}`}
-        active={liked}
+        icon={<LikeIcon liked={liked} />}
+        label={
+          <RollingCount
+            value={likeCount}
+            height={LABEL_HEIGHT}
+            style={styles.label}
+          />
+        }
         onPress={onToggleLike}
       />
-      <Action icon="share" label="공유" onPress={onShare} />
+      <Action
+        icon={<LegacyIcon name="share" size={28} color={colors.muted} />}
+        label={<Text style={styles.label}>공유</Text>}
+        onPress={onShare}
+      />
     </View>
   );
 }
@@ -86,12 +90,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  labelBox: { alignSelf: 'stretch', marginTop: 2 },
   label: {
-    height: 15,
+    height: LABEL_HEIGHT,
     color: colors.muted,
     fontSize: 10,
-    lineHeight: 15,
-    marginTop: 2,
+    lineHeight: LABEL_HEIGHT,
     textAlign: 'center',
   },
 });
